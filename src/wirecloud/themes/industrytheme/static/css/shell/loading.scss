@@ -67,6 +67,13 @@
     }
 }
 
+// Once loaded, the loading window is only made transparent (it is never removed), so the
+// indicator would keep animating, invisible, and force the browser to render frames at
+// the display refresh rate for as long as the page stays open.
+#loading-window:not(.in) #loading-indicator > span {
+    animation: none;
+}
+
 @keyframes wc-loading {
     from {
         transform: translateX(-100%);
