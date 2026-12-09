@@ -52,7 +52,7 @@ def test_mcp_wheel_keeps_application_and_assets_and_enforces_dependencies(regula
         assert Version("3.11") in python and Version("3.9") not in python and Version("4.0") not in python
         requirements = [Requirement(value) for value in metadata.get_all("Requires-Dist")]
         unconditional = {str(value) for value in requirements if not value.marker}
-        assert {"mcp==2.3.0", "fastapi==0.115.8", "starlette==0.45.3", "sse-starlette==3.0.3"} <= unconditional
+        assert {"mcp==2.3.0", "fastapi==0.166.0", "starlette==1.10.0", "sse-starlette==3.7.1"} <= unconditional
         assert "fastapi>=0.100" in unconditional and "jinja2" in unconditional
         assert "café" in metadata.get_payload(decode=True).decode("utf-8")
 
@@ -72,7 +72,7 @@ def test_mcp_wheel_record_hashes_and_sizes_are_valid(regular_wheel):
             assert digest == "sha256=" + base64.urlsafe_b64encode(hashlib.sha256(contents).digest()).rstrip(b"=").decode()
 
 
-@pytest.mark.parametrize("text", ["fastapi==0.115.8", "mcp>=2.3.0", "mcp==2.3.0; python_version >= '3.11'"])
+@pytest.mark.parametrize("text", ["fastapi==0.166.0", "mcp>=2.3.0", "mcp==2.3.0; python_version >= '3.11'"])
 def test_mcp_wheel_requires_unconditional_pinned_sdk(regular_wheel, text, tmp_path):
     constraints = tmp_path / "constraints.txt"
     constraints.write_text(text)
