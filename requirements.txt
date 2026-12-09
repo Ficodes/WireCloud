@@ -2,7 +2,6 @@
 fastapi
 uvicorn[standard]
 pymongo
-python-jose[cryptography]
 passlib[bcrypt]
 python-multipart
 aiocache
@@ -13,7 +12,7 @@ orjson
 lxml
 markdown
 user_agents
-PyJWT
+PyJWT[crypto]
 aiohttp
 jinja2
 rdflib
