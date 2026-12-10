@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "AGPL-3.0-or-later"}
 dependencies = [
-    "fastapi>=0.166.0",  # starlette>=1.6: avisos de seguridad de 0.45.x
+    "fastapi>=0.166.0",  # requires starlette>=1.6, which fixes the security advisories of 0.45.x
     "uvicorn[standard]",
     "pymongo",
     "passlib[bcrypt]",
