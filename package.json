@@ -34,5 +34,11 @@
     "dependencies": {
         "gridstack": "^13.2.0",
         "monaco-editor": "^0.52.2"
+    },
+    "overrides": {
+        "test-exclude": {
+            "glob": "^15.0.3",
+            "minimatch": "^11.0.12"
+        }
     }
 }
