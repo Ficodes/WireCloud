@@ -18,6 +18,12 @@ COPY . .
 RUN python -m pip install --upgrade pip \
     && python -m pip wheel . -w /wheels --no-deps
 
+# Export the exact dependency versions recorded in uv.lock, with their hashes,
+# with and without the optional MCP extra.
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
+RUN uv export --locked --no-emit-project -o /wheels/requirements.txt \
+    && uv export --locked --no-emit-project --extra mcp -o /wheels/requirements-mcp.txt
+
 FROM python:3.11-slim AS runtime
 ARG WIRECLOUD_INSTALL_MCP=false
 
@@ -28,13 +34,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY --from=builder /wheels /wheels
-# requirements.txt pins every dependency (generated with uv); it is used as
-# constraints so the image is reproducible with or without MCP.
-COPY requirements.txt /tmp/requirements.txt
-RUN wheel=$(ls /wheels/wirecloud-*.whl) \
-    && if [ "$WIRECLOUD_INSTALL_MCP" = "true" ]; then wheel="$wheel[mcp]"; fi \
-    && python -m pip install --no-cache-dir -c /tmp/requirements.txt "$wheel" \
-    && rm -rf /wheels /tmp/requirements.txt
+# Install the locked dependencies first, then the WireCloud wheel itself, so the
+# image is reproducible.
+RUN requirements=/wheels/requirements.txt \
+    && if [ "$WIRECLOUD_INSTALL_MCP" = "true" ]; then requirements=/wheels/requirements-mcp.txt; fi \
+    && python -m pip install --no-cache-dir --require-hashes -r "$requirements" \
+    && python -m pip install --no-cache-dir --no-deps /wheels/wirecloud-*.whl \
+    && rm -rf /wheels
 
 COPY docker/settings.py /app/docker/settings.py
 COPY docker/entrypoint.sh /app/docker/entrypoint.sh

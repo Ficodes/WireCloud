@@ -20,13 +20,14 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: uv.lock
 
       - name: Install core dependencies
-        # The lock file includes the optional MCP SDK; remove it to test the core alone.
+        # Locked versions from uv.lock, without the optional MCP SDK.
         run: |
-          python -m pip install -r requirements.txt
-          python -m pip uninstall -y mcp
+          python -m pip install uv==0.13.13
+          uv export --locked --no-emit-project --extra test -o /tmp/requirements.txt
+          python -m pip install --require-hashes -r /tmp/requirements.txt
 
       - name: Test without optional MCP dependencies
         run: python -m pytest tests -q
@@ -49,10 +50,13 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: uv.lock
 
       - name: Install tested OAuth and MCP dependencies
-        run: python -m pip install -r requirements.txt
+        run: |
+          python -m pip install uv==0.13.13
+          uv export --locked --no-emit-project --extra test --extra mcp -o /tmp/requirements.txt
+          python -m pip install --require-hashes -r /tmp/requirements.txt
 
       - name: Require the MCP SDK
         # Missing optional dependencies must fail this job instead of skipping MCP tests.
@@ -106,7 +110,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: "pip"
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: uv.lock
 
       - name: Set up Node.js
         uses: actions/setup-node@v6
@@ -117,7 +121,9 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
+          python -m pip install uv==0.13.13
+          uv export --locked --no-emit-project --extra test --extra mcp -o /tmp/requirements.txt
+          python -m pip install --require-hashes -r /tmp/requirements.txt
 
       - name: Require the MCP SDK for complete coverage
         run: python -c "from mcp.server import MCPServer"

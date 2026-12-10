@@ -15,11 +15,10 @@ GitHub release wheel:
 python -m pip install './wirecloud-2.0.0-py3-none-any.whl[mcp]'
 ```
 
-When installing from source, add `-c requirements.txt` to get exactly the
-dependency versions tested by CI:
+When installing from source:
 
 ```bash
-python -m pip install -c requirements.txt '.[mcp]'
+python -m pip install '.[mcp]'
 ```
 
 See [release wheels](installation.md#install-from-a-release-wheel). Installations

@@ -56,9 +56,9 @@ contains the complete application and compiled frontend and translation
 catalogs, so installation needs Python but does not need Node.js or npm. The MCP
 plugin is installed with the same wheel through the `mcp` extra.
 
-The wheel declares version ranges for its dependencies. To install exactly the
-versions tested by CI, download the release's `requirements.txt` and pass it as
-constraints with `-c requirements.txt`, as the Docker image does.
+The wheel declares version ranges for its dependencies, so pip chooses the
+versions. The Docker image, instead, installs exactly the versions locked in the
+repository's `uv.lock`.
 
 ### Install from PyPI (planned)
 
