@@ -40,6 +40,19 @@ from wirecloud.oauth2provider.pages import page_headers
 from wirecloud.platform.routes import render_wirecloud
 
 
+_BROWSER_BINDING = re.compile(r"[A-Za-z0-9_-]{43}")
+
+
+def _browser_binding(request: Request) -> str:
+    """Return the browser binding token from the cookie, or a new one.
+
+    Only values with the shape of auth.random_token() are reused, so the cookie
+    that is set again never carries arbitrary client-supplied content.
+    """
+    browser = request.cookies.get("wc_oauth_browser", "")
+    return browser if _BROWSER_BINDING.fullmatch(browser) else auth.random_token()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     provider = app.dependency_overrides.get(get_session, get_session)
@@ -311,7 +324,7 @@ async def authorize(request: Request, db: DBDep) -> RedirectResponse:
     if not scopes or not set(scopes).issubset(resource.scopes) or len(q.get("state", "")) > 2048:
         auth.oauth_error("invalid_scope", "Unknown or empty scopes")
     handle, csrf = auth.random_token(), auth.random_token()
-    browser = request.cookies.get("wc_oauth_browser") or auth.random_token()
+    browser = _browser_binding(request)
     await crud.create_attempt(
         db,
         {
@@ -638,7 +651,7 @@ async def connections(request: Request, db: DBDep) -> Response:
             auth.public_base(request) + "/auth/login?" + urlencode({"return_to": request.url.path}), 302
         )
     csrf = auth.random_token()
-    browser = request.cookies.get("wc_oauth_browser") or auth.random_token()
+    browser = _browser_binding(request)
     await crud.create_attempt(
         db,
         {
