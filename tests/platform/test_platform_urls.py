@@ -19,7 +19,7 @@ def test_platform_url_patterns_shape():
     assert isinstance(root, URLTemplate)
     assert root.urlpattern == "/"
     assert root.defaults == {}
-    assert context.urlpattern == "/api/context/"
+    assert context.urlpattern == "/api/context"
     assert workspace.urlpattern == "/workspace/{owner}/{name}"
 
 

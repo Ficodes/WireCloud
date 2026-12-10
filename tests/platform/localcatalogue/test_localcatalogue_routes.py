@@ -90,14 +90,14 @@ async def test_get_resource_collection_route(app_client, monkeypatch):
         return [resource]
 
     monkeypatch.setattr(routes, "get_catalogue_resource_versions_for_user", _versions)
-    response = await app_client.get("/api/resources/", headers={"accept": "application/json"})
+    response = await app_client.get("/api/resources", headers={"accept": "application/json"})
     assert response.status_code == 200
     assert response.json()["acme/widget/1.0.0"]["name"] == "widget"
 
 
 async def test_create_resource_permission_denied(app_client):
     response = await app_client.post(
-        "/api/resources/",
+        "/api/resources",
         content=b"zip",
         headers={"content-type": "application/octet-stream", "accept": "application/json"},
     )
@@ -115,7 +115,7 @@ async def test_create_resource_octet_and_json_branches(app_client, monkeypatch, 
 
     monkeypatch.setattr(routes, "WgtFile", lambda *_args, **_kwargs: (_ for _ in ()).throw(zipfile.BadZipfile()))
     bad_zip = await app_client.post(
-        "/api/resources/",
+        "/api/resources",
         content=b"not-zip",
         headers={"content-type": "application/octet-stream", "accept": "application/json"},
     )
@@ -135,7 +135,7 @@ async def test_create_resource_octet_and_json_branches(app_client, monkeypatch, 
 
     monkeypatch.setattr(routes, "WIRECLOUD_PROXY", _BadProxy())
     cannot_download = await app_client.post(
-        "/api/resources/",
+        "/api/resources",
         content=b'{"url":"https://marketplace.example.org/widget.wgt"}',
         headers={"content-type": "application/json", "accept": "application/json"},
     )
@@ -285,7 +285,7 @@ async def test_create_resource_restrictions_and_errors(app_client, monkeypatch, 
     assert force_conflict.status_code == 409
 
     exists = await app_client.post(
-        "/api/resources/",
+        "/api/resources",
         content=b"zip-content",
         headers={"content-type": "application/octet-stream", "accept": "application/json"},
     )
@@ -296,7 +296,7 @@ async def test_create_resource_restrictions_and_errors(app_client, monkeypatch, 
 
     monkeypatch.setattr(routes, "install_component", _raise_badzip)
     bad_zip_install = await app_client.post(
-        "/api/resources/",
+        "/api/resources",
         content=b"zip-content",
         headers={"content-type": "application/octet-stream", "accept": "application/json"},
     )
@@ -309,7 +309,7 @@ async def test_create_resource_restrictions_and_errors(app_client, monkeypatch, 
 
     monkeypatch.setattr(routes, "install_component", _raise_eacces)
     eacces = await app_client.post(
-        "/api/resources/",
+        "/api/resources",
         content=b"zip-content",
         headers={"content-type": "application/octet-stream", "accept": "application/json"},
     )
@@ -320,7 +320,7 @@ async def test_create_resource_restrictions_and_errors(app_client, monkeypatch, 
 
     monkeypatch.setattr(routes, "install_component", _raise_parse)
     parse_error = await app_client.post(
-        "/api/resources/",
+        "/api/resources",
         content=b"zip-content",
         headers={"content-type": "application/octet-stream", "accept": "application/json"},
     )
@@ -331,7 +331,7 @@ async def test_create_resource_restrictions_and_errors(app_client, monkeypatch, 
 
     monkeypatch.setattr(routes, "install_component", _raise_invalid)
     invalid = await app_client.post(
-        "/api/resources/",
+        "/api/resources",
         content=b"zip-content",
         headers={"content-type": "application/octet-stream", "accept": "application/json"},
     )
@@ -342,7 +342,7 @@ async def test_create_resource_restrictions_and_errors(app_client, monkeypatch, 
 
     monkeypatch.setattr(routes, "install_component", _raise_feature)
     unsupported = await app_client.post(
-        "/api/resources/",
+        "/api/resources",
         content=b"zip-content",
         headers={"content-type": "application/octet-stream", "accept": "application/json"},
     )
@@ -493,7 +493,7 @@ async def test_create_resource_direct_branches(monkeypatch):
         def __init__(self, mimetype):
             self.state = SimpleNamespace(mimetype=mimetype)
             self.POST = {"users": "alice,bob", "groups": "devs"}
-            self.url = SimpleNamespace(path="/api/resources/", query="", scheme="https", netloc="wirecloud.example.org")
+            self.url = SimpleNamespace(path="/api/resources", query="", scheme="https", netloc="wirecloud.example.org")
 
         async def form(self, max_part_size=None):
             return self._form_data
@@ -712,7 +712,7 @@ async def test_create_resource_direct_embedded_and_streaming_branches(monkeypatc
         def __init__(self):
             self.state = SimpleNamespace(mimetype="application/json")
             self.POST = {"users": "", "groups": ""}
-            self.url = SimpleNamespace(path="/api/resources/", query="", scheme="https", netloc="wirecloud.example.org")
+            self.url = SimpleNamespace(path="/api/resources", query="", scheme="https", netloc="wirecloud.example.org")
             self._body = b'{"url":"https://marketplace.example.org/widget.wgt"}'
 
         async def body(self):
@@ -797,7 +797,7 @@ async def test_create_resource_remaining_branch_arcs(monkeypatch):
         def __init__(self):
             self.state = SimpleNamespace(mimetype="application/json")
             self.POST = {"users": "", "groups": ""}
-            self.url = SimpleNamespace(path="/api/resources/", query="", scheme="https", netloc="wirecloud.example.org")
+            self.url = SimpleNamespace(path="/api/resources", query="", scheme="https", netloc="wirecloud.example.org")
             self._body = b'{"url":"https://marketplace.example.org/widget.wgt"}'
 
         async def body(self):
@@ -900,7 +900,7 @@ async def test_create_resource_empty_stream_iterator_branch(monkeypatch):
         def __init__(self):
             self.state = SimpleNamespace(mimetype="application/json")
             self.POST = {"users": "", "groups": ""}
-            self.url = SimpleNamespace(path="/api/resources/", query="", scheme="https", netloc="wirecloud.example.org")
+            self.url = SimpleNamespace(path="/api/resources", query="", scheme="https", netloc="wirecloud.example.org")
             self._body = b'{"url":"https://marketplace.example.org/widget.wgt"}'
 
         async def body(self):
@@ -955,7 +955,7 @@ async def test_create_resource_real_streaming_response_empty_iterator(monkeypatc
         def __init__(self):
             self.state = SimpleNamespace(mimetype="application/json")
             self.POST = {"users": "", "groups": ""}
-            self.url = SimpleNamespace(path="/api/resources/", query="", scheme="https", netloc="wirecloud.example.org")
+            self.url = SimpleNamespace(path="/api/resources", query="", scheme="https", netloc="wirecloud.example.org")
             self._body = b'{"url":"https://marketplace.example.org/widget.wgt"}'
 
         async def body(self):
@@ -1108,3 +1108,9 @@ async def test_massive_resource_update_branches(monkeypatch):
     ok = await handler(SimpleNamespace(), req, user_perm, "acme", "widget", "1.0")
     assert isinstance(ok, routes.MassiveUpdateResponse)
     assert ok.total_resources_updated == 3
+
+
+def test_objectid_convertor():
+    convertor = routes.ObjectIdConvertor()
+    assert convertor.convert("507f1f77bcf86cd799439011") == "507f1f77bcf86cd799439011"
+    assert convertor.to_string("507f1f77bcf86cd799439011") == "507f1f77bcf86cd799439011"

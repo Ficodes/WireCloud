@@ -47,7 +47,7 @@ def parse_values(preferences: list[PlatformPreferenceModel]) -> dict[str, dict[s
 
 
 @preferences_router.get(
-    "/preferences/platform/",
+    "/preferences/platform",
     summary=docs.get_platform_preference_collection_summary,
     description=docs.get_platform_preference_collection_description,
     response_model=dict[str, dict[str, Union[bool, str]]],
@@ -72,7 +72,7 @@ async def get_platform_preferences(db: DBDep, request: Request, user: UserDepNoC
 
 
 @preferences_router.post(
-    "/preferences/platform/",
+    "/preferences/platform",
     summary=docs.create_platform_preference_collection_summary,
     description=docs.create_platform_preference_collection_description,
     status_code=204,
@@ -102,7 +102,7 @@ async def create_platform_preferences(db: DBDep, user: UserDep,
 
 
 @preferences_router.get(
-    "/workspace/{workspace_id}/preferences/",
+    "/workspace/{workspace_id}/preferences",
     summary=docs.get_workspace_preference_collection_summary,
     description=docs.get_workspace_preference_collection_description,
     response_model=dict[str, WorkspacePreference],
@@ -134,7 +134,7 @@ async def get_workspace_preferences(db: DBDep, request: Request, user: UserDepNo
 
 
 @preferences_router.post(
-    "/workspace/{workspace_id}/preferences/",
+    "/workspace/{workspace_id}/preferences",
     summary=docs.create_workspace_preference_collection_summary,
     description=docs.create_workspace_preference_collection_description,
     status_code=204,
@@ -240,7 +240,7 @@ async def create_workspace_preferences(db: DBDep, request: Request, user: UserDe
 
 
 @preferences_router.get(
-    "/workspace/{workspace_id}/tab/{tab_id}/preferences/",
+    "/workspace/{workspace_id}/tab/{tab_id}/preferences",
     summary=docs.get_tab_preference_collection_summary,
     description=docs.get_tab_preference_collection_description,
     response_model=dict[str, WorkspacePreference],
@@ -281,7 +281,7 @@ async def get_tab_preferences(db: DBDep, request: Request, user: UserDepNoCSRF, 
 
 
 @preferences_router.post(
-    "/workspace/{workspace_id}/tab/{tab_id}/preferences/",
+    "/workspace/{workspace_id}/tab/{tab_id}/preferences",
     summary=docs.create_tab_preference_collection_summary,
     description=docs.create_tab_preference_collection_description,
     status_code=204,

@@ -76,7 +76,7 @@ async def test_get_market_collection(app_client, monkeypatch, auth_user):
     monkeypatch.setattr(routes, "get_markets_for_user", _markets)
     monkeypatch.setattr(routes, "get_market_user", _market_user)
 
-    response = await app_client.get("/api/markets/", headers={"accept": "application/json"})
+    response = await app_client.get("/api/markets", headers={"accept": "application/json"})
     assert response.status_code == 200
     payload = response.json()
     assert payload[0]["name"] == "local"
@@ -94,7 +94,7 @@ async def test_create_market_collection_branches(app_client, monkeypatch, auth_u
 
     monkeypatch.setattr(routes, "get_user_with_all_info_by_username", _missing_target)
     invalid = await app_client.post(
-        "/api/markets/",
+        "/api/markets",
         json={"name": "local", "type": "wirecloud", "title": "Local", "url": "https://example.org", "public": True, "user": "other"},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -107,7 +107,7 @@ async def test_create_market_collection_branches(app_client, monkeypatch, auth_u
 
     monkeypatch.setattr(routes, "get_user_with_all_info_by_username", _target)
     denied = await app_client.post(
-        "/api/markets/",
+        "/api/markets",
         json={"name": "local", "type": "wirecloud", "title": "Local", "url": "https://example.org", "public": True, "user": "other"},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -120,7 +120,7 @@ async def test_create_market_collection_branches(app_client, monkeypatch, auth_u
 
     monkeypatch.setattr(routes, "create_market", _create_false)
     conflict = await app_client.post(
-        "/api/markets/",
+        "/api/markets",
         json={"name": "local", "type": "wirecloud", "title": "Local", "url": "https://example.org", "public": True, "user": "other"},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -141,7 +141,7 @@ async def test_create_market_collection_branches(app_client, monkeypatch, auth_u
     monkeypatch.setattr(routes, "create_market", _create_true)
     monkeypatch.setattr(routes, "get_market_managers", _managers)
     ok = await app_client.post(
-        "/api/markets/",
+        "/api/markets",
         json={"name": "local", "type": "wirecloud", "title": "Local", "url": "https://example.org", "public": True, "user": "other"},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -153,7 +153,7 @@ async def test_create_market_collection_branches(app_client, monkeypatch, auth_u
 
     monkeypatch.setattr(routes, "get_market_managers", _managers_own)
     own = await app_client.post(
-        "/api/markets/",
+        "/api/markets",
         json={"name": "own", "type": "wirecloud", "title": "Own", "url": "https://own.example.org", "public": False},
         headers={"accept": "application/json", "content-type": "application/json"},
     )

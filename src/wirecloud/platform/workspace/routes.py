@@ -56,7 +56,7 @@ workspaces_router = APIRouter()
 
 
 @workspaces_router.get(
-    "/",
+    "",
     summary=docs.get_workspace_collection_summary,
     description=docs.get_workspace_collection_description,
     response_model=list[WorkspaceData],
@@ -76,7 +76,7 @@ async def get_workspace_list_route(db: DBDep, user: UserDepNoCSRF) -> list[Works
 
 
 @workspaces_router.post(
-    "/",
+    "",
     summary=docs.create_workspace_collection_summary,
     description=docs.create_workspace_collection_description,
     response_model=WorkspaceGlobalData,
@@ -173,7 +173,7 @@ async def create_workspace_collection(db: DBDep, user: UserDep, request: Request
 
 
 @workspace_router.get(
-    "/{workspace_id}/",
+    "/{workspace_id}",
     summary=docs.get_workspace_entry_id_summary,
     description=docs.get_workspace_entry_id_description,
     response_model=WorkspaceGlobalData,
@@ -197,7 +197,7 @@ async def get_workspace_entry_with_id(db: DBDep, user: UserDepNoCSRF, request: R
 
 
 @workspace_router.get(
-    "/{owner}/{name}/",
+    "/{owner}/{name}",
     summary=docs.get_workspace_entry_owner_name_summary,
     description=docs.get_workspace_entry_owner_name_description,
     response_model=WorkspaceGlobalData,
@@ -220,7 +220,7 @@ async def get_workspace_entry_with_owner_and_name(db: DBDep, user: UserDepNoCSRF
 
 
 @workspace_router.post(
-    "/{workspace_id}/",
+    "/{workspace_id}",
     summary=docs.update_workspace_entry_summary,
     description=docs.update_workspace_entry_description,
     status_code=204,
@@ -287,7 +287,7 @@ async def create_workspace_entry(db: DBDep, user: UserDep, request: Request, wor
 
 
 @workspace_router.delete(
-    "/{workspace_id}/",
+    "/{workspace_id}",
     summary=docs.delete_workspace_entry_summary,
     description=docs.delete_workspace_entry_description,
     status_code=204,
@@ -324,7 +324,7 @@ async def delete_workspace_entry(db: DBDep, user: UserDep, request: Request, wor
 
 
 @workspace_router.post(
-    "/{workspace_id}/tabs/",
+    "/{workspace_id}/tabs",
     summary=docs.create_tab_collection_summary,
     description=docs.create_tab_collection_description,
     response_model=TabData,
@@ -389,7 +389,7 @@ async def create_tab_collection(db: DBDep, user: UserDep, request: Request, work
 
 
 @workspace_router.get(
-    "/{workspace_id}/tab/{tab_id}/",
+    "/{workspace_id}/tab/{tab_id}",
     summary=docs.get_tab_entry_summary,
     description=docs.get_tab_entry_description,
     response_model=TabData,
@@ -425,7 +425,7 @@ async def get_tab_entry(db: DBDep, user: UserDepNoCSRF, request: Request,
 
 
 @workspace_router.post(
-    "/{workspace_id}/tab/{tab_id}/",
+    "/{workspace_id}/tab/{tab_id}",
     summary=docs.update_tab_entry_summary,
     description=docs.update_tab_entry_description,
     status_code=204,
@@ -496,7 +496,7 @@ async def create_tab_entry(db: DBDep, user: UserDep, request: Request,
 
 
 @workspace_router.delete(
-    "/{workspace_id}/tab/{tab_id}/",
+    "/{workspace_id}/tab/{tab_id}",
     summary=docs.delete_tab_entry_summary,
     description=docs.delete_tab_entry_description,
     status_code=204,
@@ -549,7 +549,7 @@ async def delete_tab_entry(db: DBDep, user: UserDep, request: Request,
 
 
 @workspace_router.post(
-    "/{to_ws_id}/merge/",
+    "/{to_ws_id}/merge",
     summary=docs.process_mashup_merge_service_summary,
     description=docs.process_mashup_merge_service_description,
     status_code=204,
@@ -658,7 +658,7 @@ def check_json_fields(json_data, fields):
 
 
 @workspace_router.post(
-    "/{workspace_id}/publish/",
+    "/{workspace_id}/publish",
     summary=docs.process_publish_service_summary,
     description=docs.process_publish_service_description,
     response_model=MACD,

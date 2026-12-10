@@ -76,7 +76,7 @@ async def test_platform_preferences_routes(app_client, monkeypatch, auth_state):
     async def _prefs():
         return [SimpleNamespace(name="lang", value="es"), SimpleNamespace(name="theme", value="default")]
 
-    ok = await app_client.get("/api/preferences/platform/", headers={"accept": "application/json"})
+    ok = await app_client.get("/api/preferences/platform", headers={"accept": "application/json"})
     assert ok.status_code == 200
     assert ok.json()["lang"]["value"] == "es"
 
@@ -85,11 +85,11 @@ async def test_platform_preferences_routes(app_client, monkeypatch, auth_state):
     async def _none():
         return None
 
-    missing = await app_client.get("/api/preferences/platform/", headers={"accept": "application/json"})
+    missing = await app_client.get("/api/preferences/platform", headers={"accept": "application/json"})
     assert missing.status_code == 404
 
     auth_state["user"] = None
-    anon = await app_client.get("/api/preferences/platform/", headers={"accept": "application/json"})
+    anon = await app_client.get("/api/preferences/platform", headers={"accept": "application/json"})
     assert anon.status_code == 200
     assert anon.json() == {}
 
@@ -101,7 +101,7 @@ async def test_platform_preferences_routes(app_client, monkeypatch, auth_state):
 
     monkeypatch.setattr(routes, "update_preferences", _update_preferences)
     post = await app_client.post(
-        "/api/preferences/platform/",
+        "/api/preferences/platform",
         json={"lang": {"value": "es"}},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -115,7 +115,7 @@ async def test_get_workspace_preferences_route(app_client, monkeypatch):
     async def _none_workspace():
         return None
 
-    missing = await app_client.get("/api/workspace/507f1f77bcf86cd799439011/preferences/", headers={"accept": "application/json"})
+    missing = await app_client.get("/api/workspace/507f1f77bcf86cd799439011/preferences", headers={"accept": "application/json"})
     assert missing.status_code == 404
 
     ws_inaccessible = _workspace(accessible=False)
@@ -124,7 +124,7 @@ async def test_get_workspace_preferences_route(app_client, monkeypatch):
     async def _workspace_obj(value):
         return value
 
-    denied = await app_client.get("/api/workspace/507f1f77bcf86cd799439011/preferences/", headers={"accept": "application/json"})
+    denied = await app_client.get("/api/workspace/507f1f77bcf86cd799439011/preferences", headers={"accept": "application/json"})
     assert denied.status_code == 403
 
     ws = _workspace(accessible=True)
@@ -134,7 +134,7 @@ async def test_get_workspace_preferences_route(app_client, monkeypatch):
     async def _pref_values():
         return {"public": {"inherit": False, "value": "true"}}
 
-    ok = await app_client.get("/api/workspace/507f1f77bcf86cd799439011/preferences/", headers={"accept": "application/json"})
+    ok = await app_client.get("/api/workspace/507f1f77bcf86cd799439011/preferences", headers={"accept": "application/json"})
     assert ok.status_code == 200
     assert ok.json()["public"]["value"] == "true"
 
@@ -243,7 +243,7 @@ async def test_create_workspace_preferences_route(app_client, monkeypatch):
     }
 
     ok = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439011/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/preferences",
         json=payload,
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -264,7 +264,7 @@ async def test_create_workspace_preferences_route(app_client, monkeypatch):
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda _user, _ws, perm: perm in ("WORKSPACE.PREFERENCES.EDIT", "WORKSPACE.SHARE"))
     calls["change"] = calls["commit"] = calls["update_ws"] = 0
     ok_public_string = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439011/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/preferences",
         json={"public": "false"},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -278,14 +278,14 @@ async def test_create_workspace_preferences_route(app_client, monkeypatch):
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda _db, _wid: _workspace_obj(ws_non_shareable))
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda _user, _ws, perm: perm == "WORKSPACE.PREFERENCES.EDIT")
     denied = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439011/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/preferences",
         json={"sharelist": "[]"},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
     assert denied.status_code == 403
 
     denied_public = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439011/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/preferences",
         json={"public": "true"},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -294,7 +294,7 @@ async def test_create_workspace_preferences_route(app_client, monkeypatch):
     ws_non_editable = _workspace(editable=False, accessible=True)
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda _db, _wid: _workspace_obj(ws_non_editable))
     denied_edit = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439011/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/preferences",
         json={"title": "x"},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -306,7 +306,7 @@ async def test_create_workspace_preferences_route(app_client, monkeypatch):
         return None
 
     missing = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439011/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/preferences",
         json={"title": "x"},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -317,7 +317,7 @@ async def test_create_workspace_preferences_route(app_client, monkeypatch):
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda _user, _ws, perm: perm == "WORKSPACE.PREFERENCES.EDIT")
     calls["change"] = calls["commit"] = calls["update_ws"] = 0
     ok_requireauth = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439011/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/preferences",
         json={"requireauth": {"inherit": False, "value": "false"}},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -332,7 +332,7 @@ async def test_create_workspace_preferences_route(app_client, monkeypatch):
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda _user, _ws, perm: perm in ("WORKSPACE.PREFERENCES.EDIT", "WORKSPACE.SHARE"))
     calls["change"] = calls["commit"] = calls["clear_users"] = calls["clear_groups"] = calls["update_ws"] = 0
     sharelist_object = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439011/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/preferences",
         json={"sharelist": {"inherit": False, "value": "[]"}},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -348,7 +348,7 @@ async def test_create_workspace_preferences_route(app_client, monkeypatch):
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda _user, _ws, perm: perm in ("WORKSPACE.PREFERENCES.EDIT", "WORKSPACE.SHARE"))
     calls["change"] = calls["commit"] = calls["update_ws"] = 0
     simple_update = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439011/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/preferences",
         json={"title": "plain"},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -373,7 +373,7 @@ async def test_tab_preferences_routes(app_client, monkeypatch):
         return {"initiallayout": {"inherit": True, "value": "{}"}}
 
     ok_get = await app_client.get(
-        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences",
         headers={"accept": "application/json"},
     )
     assert ok_get.status_code == 200
@@ -383,7 +383,7 @@ async def test_tab_preferences_routes(app_client, monkeypatch):
     ws_inaccessible.tabs = {"tab1": _tab("tab1")}
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda _db, _wid: _workspace_obj(ws_inaccessible))
     denied_get = await app_client.get(
-        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences",
         headers={"accept": "application/json"},
     )
     assert denied_get.status_code == 403
@@ -392,7 +392,7 @@ async def test_tab_preferences_routes(app_client, monkeypatch):
     ws_missing_tab.tabs = {}
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda _db, _wid: _workspace_obj(ws_missing_tab))
     missing_tab = await app_client.get(
-        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences",
         headers={"accept": "application/json"},
     )
     assert missing_tab.status_code == 404
@@ -403,7 +403,7 @@ async def test_tab_preferences_routes(app_client, monkeypatch):
         return None
 
     missing_ws = await app_client.get(
-        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences",
         headers={"accept": "application/json"},
     )
     assert missing_ws.status_code == 404
@@ -419,7 +419,7 @@ async def test_tab_preferences_routes(app_client, monkeypatch):
 
     monkeypatch.setattr(routes, "update_tab_preferences", _update_tab)
     ok_post = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences",
         json={"initiallayout": {"inherit": False, "value": "{}"}},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -428,7 +428,7 @@ async def test_tab_preferences_routes(app_client, monkeypatch):
 
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda _user, _ws, perm: False)
     denied_post = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences",
         json={"initiallayout": {"inherit": False, "value": "{}"}},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -441,7 +441,7 @@ async def test_create_tab_preferences_missing_branches(app_client, monkeypatch):
 
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda _db, _wid: _none_workspace())
     missing_ws = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences",
         json={"initiallayout": {"inherit": False, "value": "{}"}},
         headers={"accept": "application/json", "content-type": "application/json"},
     )
@@ -455,7 +455,7 @@ async def test_create_tab_preferences_missing_branches(app_client, monkeypatch):
 
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda _db, _wid: _workspace_obj())
     missing_tab = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences/",
+        "/api/workspace/507f1f77bcf86cd799439011/tab/tab1/preferences",
         json={"initiallayout": {"inherit": False, "value": "{}"}},
         headers={"accept": "application/json", "content-type": "application/json"},
     )

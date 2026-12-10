@@ -111,6 +111,31 @@ class LocaleWSMiddleware:
         return None
 
 
+class APITrailingSlashMiddleware:
+    """Serve API paths written with a trailing slash as if they had none.
+
+    API routes are declared and documented without a trailing slash. Earlier
+    versions declared some of them with one, so clients may still use that
+    form: it is answered directly instead of with a redirect, which many
+    clients do not follow on POST.
+    """
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] in ("http", "websocket"):
+            path = scope["path"]
+            if path.startswith("/api/") and path.endswith("/"):
+                scope = dict(scope)
+                scope["path"] = path.rstrip("/")
+                raw_path = scope.get("raw_path")
+                if raw_path:
+                    scope["raw_path"] = raw_path.rstrip(b"/")
+
+        await self.app(scope, receive, send)
+
+
 class ContentTypeUTF8Middleware(BaseHTTPMiddleware):
     def __init__(self, app: FastAPI):
         super().__init__(app)
@@ -133,3 +158,4 @@ def install_all_middlewares(app: FastAPI) -> None:
     app.add_middleware(LocaleWSMiddleware)
     app.add_middleware(GZipMiddleware)
     app.add_middleware(ContentTypeUTF8Middleware)
+    app.add_middleware(APITrailingSlashMiddleware)

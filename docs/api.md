@@ -34,7 +34,7 @@ Send the token in the standard header:
 
 ```bash
 curl --header 'Authorization: Bearer eyJ...' \
-  https://wirecloud.example.com/api/workspaces/
+  https://wirecloud.example.com/api/workspaces
 ```
 
 API login tokens are issued without the browser-session CSRF requirement. They expire after `SESSION_AGE` seconds and can be invalidated server-side. Do not put tokens in URLs unless an endpoint specifically requires it; URLs are commonly retained in logs and browser history.

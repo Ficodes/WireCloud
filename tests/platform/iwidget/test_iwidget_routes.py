@@ -103,7 +103,7 @@ async def test_get_widget_instance_collection_route(app_client, db_session, monk
         return None
 
     monkeypatch.setattr(routes, "get_workspace_by_id", _none)
-    missing_ws = await app_client.get("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/")
+    missing_ws = await app_client.get("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances")
     assert missing_ws.status_code == 404
 
     ws = _workspace()
@@ -113,13 +113,13 @@ async def test_get_widget_instance_collection_route(app_client, db_session, monk
         return v
 
     ws.tabs = {}
-    missing_tab = await app_client.get("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/")
+    missing_tab = await app_client.get("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances")
     assert missing_tab.status_code == 404
 
     ws = _workspace(widgets={"a": _iwidget("a")}, accessible=False, editable=True)
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _value(ws))
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda *_args, **_kwargs: True)
-    forbidden = await app_client.get("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/")
+    forbidden = await app_client.get("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances")
     assert forbidden.status_code == 403
 
     ws = _workspace(widgets={"a": _iwidget("a"), "b": _iwidget("b")}, accessible=True, editable=True)
@@ -131,7 +131,7 @@ async def test_get_widget_instance_collection_route(app_client, db_session, monk
         return _widget_data("a")
 
     monkeypatch.setattr(routes, "get_widget_instance_data", _widget_instance_data)
-    ok = await app_client.get("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/")
+    ok = await app_client.get("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances")
     assert ok.status_code == 200
     assert len(ok.json()) == 2
 
@@ -143,7 +143,7 @@ async def test_create_widget_instance_collection_route(app_client, db_session, m
         return None
 
     monkeypatch.setattr(routes, "get_workspace_by_id", _none)
-    missing_ws = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=payload)
+    missing_ws = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=payload)
     assert missing_ws.status_code == 404
 
     ws = _workspace()
@@ -153,13 +153,13 @@ async def test_create_widget_instance_collection_route(app_client, db_session, m
     async def _value(v):
         return v
 
-    missing_tab = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=payload)
+    missing_tab = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=payload)
     assert missing_tab.status_code == 404
 
     ws = _workspace(editable=False)
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _value(ws))
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda *_args, **_kwargs: True)
-    forbidden = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=payload)
+    forbidden = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=payload)
     assert forbidden.status_code == 403
 
     ws = _workspace(editable=True)
@@ -170,7 +170,7 @@ async def test_create_widget_instance_collection_route(app_client, db_session, m
     async def _raise_notfound():
         raise routes.NotFound()
 
-    notfound = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=payload)
+    notfound = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=payload)
     assert notfound.status_code == 422
 
     monkeypatch.setattr(routes, "save_widget_instance", lambda *_args, **_kwargs: _raise_type())
@@ -178,7 +178,7 @@ async def test_create_widget_instance_collection_route(app_client, db_session, m
     async def _raise_type():
         raise TypeError("bad")
 
-    bad = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=payload)
+    bad = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=payload)
     assert bad.status_code == 400
 
     monkeypatch.setattr(routes, "save_widget_instance", lambda *_args, **_kwargs: _raise_value())
@@ -186,7 +186,7 @@ async def test_create_widget_instance_collection_route(app_client, db_session, m
     async def _raise_value():
         raise ValueError("bad")
 
-    invalid = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=payload)
+    invalid = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=payload)
     assert invalid.status_code == 422
 
     async def _saved(*_args, **_kwargs):
@@ -198,7 +198,7 @@ async def test_create_widget_instance_collection_route(app_client, db_session, m
         return _widget_data("ok")
 
     monkeypatch.setattr(routes, "get_widget_instance_data", _widget_instance_data)
-    created = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=payload)
+    created = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=payload)
     assert created.status_code == 201
     assert created.json()["id"] == "ok"
 
@@ -212,7 +212,7 @@ async def test_create_widget_instance_invalid_layout_key_returns_422(app_client,
         return v
 
     payload = {"title": "Widget", "widget": "acme/widget/1.0.0", "layouts": {"not-a-number": {"w": 1, "h": 1}}}
-    response = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=payload)
+    response = await app_client.post("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=payload)
     assert response.status_code == 422
 
 
@@ -223,7 +223,7 @@ async def test_update_widget_instance_collection_route(app_client, db_session, m
         return None
 
     monkeypatch.setattr(routes, "get_workspace_by_id", _none)
-    missing_ws = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=payload)
+    missing_ws = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=payload)
     assert missing_ws.status_code == 404
 
     ws = _workspace()
@@ -233,13 +233,13 @@ async def test_update_widget_instance_collection_route(app_client, db_session, m
     async def _value(v):
         return v
 
-    missing_tab = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=payload)
+    missing_tab = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=payload)
     assert missing_tab.status_code == 404
 
     ws = _workspace(editable=False)
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _value(ws))
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda *_args, **_kwargs: True)
-    forbidden = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=payload)
+    forbidden = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=payload)
     assert forbidden.status_code == 403
 
     ws = _workspace(editable=True)
@@ -250,7 +250,7 @@ async def test_update_widget_instance_collection_route(app_client, db_session, m
     async def _response():
         return routes.Response(status_code=409)
 
-    early = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=payload)
+    early = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=payload)
     assert early.status_code == 409
 
     monkeypatch.setattr(routes, "update_widget_instance", lambda *_args, **_kwargs: _raise_type())
@@ -258,7 +258,7 @@ async def test_update_widget_instance_collection_route(app_client, db_session, m
     async def _raise_type():
         raise TypeError("bad")
 
-    type_err = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=payload)
+    type_err = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=payload)
     assert type_err.status_code == 400
 
     monkeypatch.setattr(routes, "update_widget_instance", lambda *_args, **_kwargs: _raise_value())
@@ -266,7 +266,7 @@ async def test_update_widget_instance_collection_route(app_client, db_session, m
     async def _raise_value():
         raise ValueError("bad")
 
-    value_err = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=payload)
+    value_err = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=payload)
     assert value_err.status_code == 422
 
     called = {"n": 0}
@@ -276,12 +276,12 @@ async def test_update_widget_instance_collection_route(app_client, db_session, m
 
     monkeypatch.setattr(routes, "update_widget_instance", lambda *_args, **_kwargs: _none())
     monkeypatch.setattr(routes, "change_workspace", _change_workspace)
-    ok = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=payload)
+    ok = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=payload)
     assert ok.status_code == 204
     assert called["n"] == 1
 
     called["n"] = 0
-    empty = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/", json=[])
+    empty = await app_client.put("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances", json=[])
     assert empty.status_code == 204
     assert called["n"] == 0
 
@@ -395,7 +395,7 @@ async def test_snap_to_grid_persists_after_reload(app_client, db_session, monkey
             return None
 
         monkeypatch.setattr(workspace_crud, "update_workspace_in_index", _skip_search_index)
-        url = f"/api/workspace/{workspace.id}/tab/tab-0/widget_instances/"
+        url = f"/api/workspace/{workspace.id}/tab/tab-0/widget_instances"
         layout = {
             "x": 5, "y": 0, "w": 7, "h": 13, "minimized": False,
             "titlevisible": True, "fulldragboard": False, "visible": True, "dock": None,
@@ -403,10 +403,10 @@ async def test_snap_to_grid_persists_after_reload(app_client, db_session, monkey
         if collection:
             response = await app_client.put(url, json=[{"id": "w1", "layouts": {"2": layout}}])
         else:
-            response = await app_client.post(url + "w1", json={"layouts": {"2": layout}})
+            response = await app_client.post(url + "/w1", json={"layouts": {"2": layout}})
         assert response.status_code == 204
 
-        reloaded = await app_client.get(url + "w1")
+        reloaded = await app_client.get(url + "/w1")
         assert reloaded.status_code == 200
         assert reloaded.json()["layouts"]["2"] == {**layout, "dock_mode": "overlay", "dock_open": False}
         assert reloaded.json()["layouts"]["0"]["dock"] == "right"

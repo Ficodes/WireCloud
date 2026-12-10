@@ -38,7 +38,7 @@ iwidget_router = APIRouter()
 
 
 @iwidget_router.get(
-    "/{workspace_id}/tab/{tab_id}/widget_instances/",
+    "/{workspace_id}/tab/{tab_id}/widget_instances",
     summary=docs.get_widget_instance_collection_summary,
     description=docs.get_widget_instance_collection_description,
     response_model=list[WidgetInstanceData],
@@ -83,7 +83,7 @@ async def get_widget_instance_collection(db: DBDep, user: UserDepNoCSRF, request
 
 
 @iwidget_router.post(
-    "/{workspace_id}/tab/{tab_id}/widget_instances/",
+    "/{workspace_id}/tab/{tab_id}/widget_instances",
     summary=docs.create_widget_instance_collection_summary,
     description=docs.create_widget_instance_collection_description,
     status_code=201,
@@ -147,7 +147,7 @@ async def create_widget_instance_collection(db: DBDep, user: UserDep, request: R
 
 
 @iwidget_router.put(
-    "/{workspace_id}/tab/{tab_id}/widget_instances/",
+    "/{workspace_id}/tab/{tab_id}/widget_instances",
     summary=docs.update_widget_instance_collection_summary,
     description=docs.update_widget_instance_collection_description,
     status_code=204,
