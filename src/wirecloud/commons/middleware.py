@@ -30,15 +30,30 @@ DEFAULT_LANGUAGE = getattr(settings, "DEFAULT_LANGUAGE", "en")
 AVAILABLE_LANGUAGES = [lang[0] for lang in settings.LANGUAGES]
 
 
+def _match_available_language(tag: str) -> Optional[str]:
+    """Return the available language for a language tag, or None.
+
+    Tags are compared case-insensitively (RFC 5646). A tag that is not
+    available as such falls back to shorter prefixes, as in the lookup scheme
+    of RFC 4647: es-ES and es-419 match es, zh-Hant-TW matches zh-Hant.
+    """
+    available = {code.lower(): code for code in AVAILABLE_LANGUAGES}
+    subtags = tag.lower().split("-")
+    for length in range(len(subtags), 0, -1):
+        language = available.get("-".join(subtags[:length]))
+        if language is not None:
+            return language
+    return None
+
+
 def get_language_from_req_data(accept_lang_header: Optional[str], lang_param: Optional[str], cookie: Optional[str]) -> str:
     if accept_lang_header is None:
         browser_language = DEFAULT_LANGUAGE
     else:
-        # Parse the header and get a list of languages sorted by priority
+        # Parse the header and get a list of available languages with their quality
         languages = []
         for lang in accept_lang_header.split(","):
             parts = lang.strip().split(";")
-            lang = parts[0].strip()
             quality = 1.0
             if len(parts) == 2:
                 if parts[1].strip().startswith("q="):
@@ -46,19 +61,13 @@ def get_language_from_req_data(accept_lang_header: Optional[str], lang_param: Op
                         quality = float(parts[1].strip()[2:])
                     except ValueError:
                         pass
-            if lang in AVAILABLE_LANGUAGES:
-                languages.append((lang, quality))
+            language = _match_available_language(parts[0].strip())
+            if language is not None and quality > 0:
+                languages.append((language, quality))
 
-        # Sort the languages by quality
+        # The highest quality wins; on a tie, the first one in the header (stable sort)
         languages.sort(key=lambda x: x[1], reverse=True)
-
-        language = None
-        for lang, _ in languages:
-            if lang in AVAILABLE_LANGUAGES:
-                language = lang
-                break
-
-        browser_language = language if language is not None else DEFAULT_LANGUAGE
+        browser_language = languages[0][0] if languages else DEFAULT_LANGUAGE
 
     if lang_param in AVAILABLE_LANGUAGES:
         language = lang_param
