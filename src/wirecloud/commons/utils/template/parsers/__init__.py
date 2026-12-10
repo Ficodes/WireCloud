@@ -25,7 +25,6 @@ import rdflib
 
 from wirecloud.commons.utils.template.base import ObsoleteFormatError, TemplateFormatError, TemplateParseException
 from wirecloud.commons.utils.template.schemas.macdschemas import *
-from wirecloud.database import Id
 from wirecloud.platform.wiring.schemas import WiringInput, WiringOutput
 from wirecloud.translation import find_request_language
 from wirecloud.commons.utils.template.parsers.json import JSONTemplateParser
@@ -50,7 +49,7 @@ class TemplateParser(object):
     _parser = None
     parsers = (ApplicationMashupTemplateParser, JSONTemplateParser, RDFTemplateParser)
 
-    def __init__(self, template: Union[str, bytes, dict, etree.Element, rdflib.Graph], base: str = None):
+    def __init__(self, template: str | bytes | dict | etree.Element | rdflib.Graph, base: str = None):
         self.base = base
 
         for parser in self.parsers:
@@ -93,13 +92,13 @@ class TemplateParser(object):
     def get_resource_info(self) -> MACD:
         return self._parser.get_resource_info()
 
-    def get_absolute_url(self, url: str, base: Optional[str] = None) -> str:
+    def get_absolute_url(self, url: str, base: str | None = None) -> str:
         if base is None:
             base = self.base
 
         return urljoin(base, url)
 
-    def get_resource_processed_info(self, base: Optional[str] = None, lang: Optional[str] = None,
+    def get_resource_processed_info(self, base: str | None = None, lang: str | None = None,
                                     process_urls: bool = True, translate: bool = True,
                                     process_variables: bool = False) -> MACD:
         info = deepcopy(self.get_resource_info())
@@ -107,7 +106,7 @@ class TemplateParser(object):
         if translate and lang is None:
             lang = find_request_language() or "en"
 
-        variables: dict[str, Union[MACDPreference, MACDProperty, WiringInput, WiringOutput]] = {}
+        variables: dict[str, MACDPreference | MACDProperty | WiringInput | WiringOutput] = {}
         if info.type == MACType.widget or info.type == MACType.operator:
             for pref in info.preferences:
                 variables[pref.name] = pref

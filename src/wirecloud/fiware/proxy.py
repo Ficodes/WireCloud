@@ -17,7 +17,6 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import asyncio
-from typing import Union
 from urllib.parse import quote_plus, urlparse
 
 from wirecloud import settings
@@ -31,7 +30,7 @@ from wirecloud.proxy.utils import ValidationError
 from wirecloud.translation import gettext as _
 
 
-def get_header_or_query(request: ProxyRequestData, header: str, delete: bool = False) -> Union[str, None]:
+def get_header_or_query(request: ProxyRequestData, header: str, delete: bool = False) -> str | None:
     query_param = '__' + header.replace('-', '_').lower()
     url_query_params = urlparse(request.url).query
     url_query_dict = dict(param.split('=') for param in url_query_params.split('&') if '=' in param)

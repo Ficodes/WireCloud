@@ -17,7 +17,6 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from fastapi import Request
-from typing import Optional
 
 from wirecloud.catalogue.search import add_resource_to_index
 from wirecloud.commons.utils.wgt import WgtFile
@@ -35,14 +34,14 @@ class WirecloudCatalogueManager(MarketManager):
     _name: str = None
     _options: MarketOptions = None
 
-    def __init__(self, user: Optional[str], name: str, options: MarketOptions):
+    def __init__(self, user: str | None, name: str, options: MarketOptions):
         super().__init__(user, name, options)
         self._user = user
         self._name = name
         self._options = options
 
-    async def publish(self, db: DBSession, endpoint: Optional[MarketEndpoint], wgt_file: WgtFile, user: User,
-                      request: Optional[Request] = None, template: Optional[MACD] = None):
+    async def publish(self, db: DBSession, endpoint: MarketEndpoint | None, wgt_file: WgtFile, user: User,
+                      request: Request | None = None, template: MACD | None = None):
         if self._name == 'local':
             added, resource = await install_component(db, wgt_file, users=[user])
             if not added:

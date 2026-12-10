@@ -17,13 +17,9 @@ from wirecloud.commons.utils.template.schemas.macdschemas import (
     MACDMashupResourceLayout,
     MACDOperator,
     MACDPreference,
-    MACDPreferenceListOption,
-    MACDTab,
     MACDWidget,
-    MACDWidgetContents,
     MACType,
 )
-from wirecloud.platform.wiring.schemas import WiringInput, WiringOutput
 from wirecloud.platform.wiring.schemas import WiringOperator
 
 

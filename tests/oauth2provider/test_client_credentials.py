@@ -6,7 +6,8 @@ import pytest
 from fastapi import Request
 from httpx import BasicAuth
 
-from test_oauth import oauth_app, oauth_client, login_user, AUDIENCE
+from test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
+from test_oauth import login_user, AUDIENCE
 from wirecloud import settings
 from wirecloud.commons.auth.crud import invalidate_token
 from wirecloud.oauth2provider import require_access, service

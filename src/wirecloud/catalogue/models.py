@@ -20,7 +20,6 @@ import random
 
 from pydantic import BaseModel, Field
 from datetime import datetime
-from typing import Optional
 
 from wirecloud.settings import cache
 from wirecloud.commons.utils.template.schemas.macdschemas import MACD
@@ -29,10 +28,10 @@ from wirecloud.database import Id
 
 class XHTML(BaseModel):
     uri: str
-    code: Optional[str] = ''
-    code_timestamp: Optional[int] = None
+    code: str | None = ''
+    code_timestamp: int | None = None
     url: str
-    content_type: Optional[str]
+    content_type: str | None
     use_platform_style: bool
     cacheable: bool
 
@@ -56,8 +55,8 @@ class DBCatalogueResource(BaseModel, populate_by_name=True):
     template_uri: str
     popularity: float
     description: MACD
-    creator_id: Optional[Id]
+    creator_id: Id | None
 
-    xhtml: Optional[XHTML] = None
+    xhtml: XHTML | None = None
     users: list[Id] = []
     groups: list[Id] = []

@@ -17,11 +17,11 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
-from typing import Optional, Annotated, Any
+from typing import Annotated, Any
 from datetime import datetime, timezone
 
-from wirecloud.commons.auth.crud import get_user_by_id, get_all_user_groups
-from wirecloud.commons.auth.schemas import User, UserAll
+from wirecloud.commons.auth.crud import get_all_user_groups
+from wirecloud.commons.auth.schemas import UserAll
 from wirecloud.database import Id, DBSession
 from wirecloud.platform.iwidget.models import WidgetInstance
 from wirecloud.platform.preferences.schemas import WorkspacePreference
@@ -65,7 +65,7 @@ class Tab(BaseModel, populate_by_name=True):
     name: str
     title: str
     visible: bool = False
-    last_modified: Optional[datetime] = datetime.now(timezone.utc)
+    last_modified: datetime | None = datetime.now(timezone.utc)
     widgets: dict[str, WidgetInstance] = {}
     preferences: list[DBTabPreference] = []
 
@@ -96,7 +96,7 @@ class Workspace(BaseModel, populate_by_name=True):
     name: str
     title: str
     creation_date: datetime = datetime.now(timezone.utc)
-    last_modified: Optional[datetime] = datetime.now(timezone.utc)
+    last_modified: datetime | None = datetime.now(timezone.utc)
     searchable: bool = True
     public: bool = False
     creator: Id
@@ -133,7 +133,7 @@ class Workspace(BaseModel, populate_by_name=True):
     def is_shared(self) -> bool:
         return self.public or len(self.users) > 1 or len(self.groups) > 0
 
-    async def is_accessible_by(self, db: DBSession, user: Optional[UserAll]) -> bool:
+    async def is_accessible_by(self, db: DBSession, user: UserAll | None) -> bool:
         if user is None:
             return self.public and not self.requireauth
         if user.has_perm("WORKSPACE.VIEW"):

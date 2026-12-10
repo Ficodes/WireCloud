@@ -44,6 +44,7 @@ test = [
     "mongomock-motor",
     "httpx",
     "asgi-lifespan",
+    "ruff>=0.17.7",
 ]
 migration = [
     "pymysql>=1.1.0",
@@ -132,3 +133,16 @@ directory = "htmlcov"
 
 [tool.coverage.xml]
 output = "coverage.xml"
+
+[tool.ruff]
+target-version = "py311"
+extend-exclude = ["src/wirecloud/dist", "node_modules"]
+
+[tool.ruff.lint]
+select = [
+    # Unused imports
+    "F401",
+    # Modern typing syntax for the supported Python versions: X | None instead of
+    # Optional[X], A | B instead of Union[A, B], list/dict instead of typing.List/Dict
+    "UP006", "UP007", "UP035", "UP045",
+]

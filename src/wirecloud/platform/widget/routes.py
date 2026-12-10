@@ -17,7 +17,6 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import os
-from typing import Optional
 
 from fastapi import APIRouter, Request, Path, Response, Query
 from fastapi.responses import HTMLResponse
@@ -66,7 +65,7 @@ async def get_widget_html(db: DBDep, request: Request, vendor: Vendor = Path(pat
                               pattern=r"^(?:[1-9]\d*\.|0\.)*(?:[1-9]\d*|0)(?:(?:a|b|rc)[1-9]\d*)?(-dev.*)?$",
                               description=docs.get_widget_html_version_description),
                           mode: str = Query(default='classic', description=docs.get_widget_html_mode_description),
-                          theme: Optional[str] = Query(default=None,
+                          theme: str | None = Query(default=None,
                                                        description=docs.get_widget_html_theme_description)):
     resource = await get_catalogue_resource_with_xhtml(db, vendor, name, version)
     if not resource or resource.resource_type() != 'widget':
@@ -104,7 +103,7 @@ async def get_widget_file(db: DBDep, request: Request, vendor: Vendor = Path(pat
                               description=docs.get_widget_file_version_description),
                             entrypoint: bool = Query(default=False, description=docs.get_widget_file_entrypoint_description),
                           mode: str = Query(default='classic', description=docs.get_widget_file_mode_description),
-                          theme: Optional[str] = Query(default=None, description=docs.get_widget_file_theme_description),
+                          theme: str | None = Query(default=None, description=docs.get_widget_file_theme_description),
                           file_path: str = Path(description=docs.get_widget_file_path_description)):
 
     if ".." in file_path:
@@ -152,7 +151,7 @@ async def get_widget_file(db: DBDep, request: Request, vendor: Vendor = Path(pat
     status_code=200,
     response_class=HTMLResponse
 )
-async def get_missing_widget_html(request: Request, theme: Optional[str] = Query(default=None,
+async def get_missing_widget_html(request: Request, theme: str | None = Query(default=None,
                                                                                  description=docs.get_missing_widget_html_theme_description)):
     if theme is None:
         theme = get_current_theme(request)

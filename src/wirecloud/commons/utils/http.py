@@ -33,7 +33,7 @@ from lxml import etree
 from fastapi import Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from typing import Optional, Union, Any
+from typing import Any
 from collections.abc import Callable
 from urllib.parse import urljoin, unquote, urlparse, quote
 
@@ -44,7 +44,7 @@ from wirecloud.translation import gettext as _
 
 class HTTPError(BaseModel):
     description: str
-    details: Union[str, dict[str, Any], None] = None
+    details: str | dict[str, Any] | None = None
 
 
 class XHTMLResponse(Response):
@@ -59,7 +59,7 @@ class NotFound(Exception):
     pass
 
 
-def get_html_basic_error_response(request: Optional[Request], mimetype: str, status_code: int, context: dict) -> str:
+def get_html_basic_error_response(request: Request | None, mimetype: str, status_code: int, context: dict) -> str:
     from wirecloud.platform.routes import render_wirecloud
 
     try:
@@ -72,7 +72,7 @@ def get_html_basic_error_response(request: Optional[Request], mimetype: str, sta
         ).body.decode("utf-8")
 
 
-def get_xml_error_response(request: Optional[Request], mimetype: str, status_code: int, context: dict) -> str:
+def get_xml_error_response(request: Request | None, mimetype: str, status_code: int, context: dict) -> str:
     doc = etree.Element('error')
 
     description = etree.Element('description')
@@ -108,7 +108,7 @@ def get_xml_error_response(request: Optional[Request], mimetype: str, status_cod
     return etree.tostring(doc, pretty_print=False, method='xml')
 
 
-def get_json_error_response(request: Optional[Request], mimetype: str, status_code: int, context: dict) -> str:
+def get_json_error_response(request: Request | None, mimetype: str, status_code: int, context: dict) -> str:
     body = {
         'description': str(context['error_msg'])
     }
@@ -118,7 +118,7 @@ def get_json_error_response(request: Optional[Request], mimetype: str, status_co
     return json.dumps(body).decode("utf-8")
 
 
-def get_plain_text_error_response(request: Optional[Request], mimetype: str, status_code: int, context: dict) -> str:
+def get_plain_text_error_response(request: Request | None, mimetype: str, status_code: int, context: dict) -> str:
     return "%s" % context['error_msg']
 
 
@@ -132,7 +132,7 @@ ERROR_FORMATTERS = {
 }
 
 
-def build_response(request: Request, status_code: int, context: Union[dict[str, Any]], formatters: dict[str, Callable],
+def build_response(request: Request, status_code: int, context: dict[str, Any], formatters: dict[str, Callable],
                    headers: dict[str, str] = None) -> Response:
     if request.headers.get('X-Requested-With', '') == 'XMLHttpRequest':
         content_type = 'application/json; charset=utf-8'
@@ -158,7 +158,7 @@ def build_response(request: Request, status_code: int, context: Union[dict[str, 
 
 
 def build_error_response(request: Request, status_code: int, error_msg: str, extra_formats: dict = None,
-                         headers: dict[str, str] = None, details: Union[str, dict[str, Any]] = None,
+                         headers: dict[str, str] = None, details: str | dict[str, Any] = None,
                          context: dict = None) -> Response:
     if extra_formats is not None:
         formatters = extra_formats.copy()
@@ -263,7 +263,7 @@ def authentication_required(csrf: bool = True):
 
         @wraps(handler)
         async def wrapper(*args, **kwargs):
-            user: Optional[UserAll] = kwargs.get(user_param) if user_param_existed else kwargs.pop(user_param)
+            user: UserAll | None = kwargs.get(user_param) if user_param_existed else kwargs.pop(user_param)
             request: Request = kwargs.get(request_param) if request_param_existed else kwargs.pop(request_param)
 
             if user is None:
@@ -342,7 +342,7 @@ def consumes(mime_types: list[str]):
 _servername = None
 
 
-def get_current_scheme(request: Optional[Request] = None) -> str:
+def get_current_scheme(request: Request | None = None) -> str:
     from wirecloud import settings
 
     if getattr(settings, 'FORCE_PROTO', None) is not None:
@@ -357,7 +357,7 @@ def force_trailing_slash(url):
     return url if url[-1] == '/' else url + '/'
 
 
-def get_current_domain(request: Optional[Request] = None) -> str:
+def get_current_domain(request: Request | None = None) -> str:
     from wirecloud import settings
 
     # Server name
@@ -389,13 +389,13 @@ def get_current_domain(request: Optional[Request] = None) -> str:
         return servername
 
 
-def get_absolute_reverse_url(viewname: str, request: Optional[Request] = None, **kwargs) -> str:
+def get_absolute_reverse_url(viewname: str, request: Request | None = None, **kwargs) -> str:
     url = get_relative_reverse_url(viewname, request, **kwargs)
 
     return urljoin(get_current_scheme(request) + '://' + get_current_domain(request), url)
 
 
-def get_relative_reverse_url(viewname: str, request: Optional[Request] = None, **kwargs) -> str:
+def get_relative_reverse_url(viewname: str, request: Request | None = None, **kwargs) -> str:
     from wirecloud.platform.plugins import get_plugin_urls
 
     patterns = get_plugin_urls()
@@ -416,7 +416,7 @@ def get_relative_reverse_url(viewname: str, request: Optional[Request] = None, *
     return mount_path + url
 
 
-def resolve_url_name(path: str) -> Optional[tuple[str, dict[str, str]]]:
+def resolve_url_name(path: str) -> tuple[str, dict[str, str]] | None:
     from wirecloud.platform.plugins import get_plugin_urls
 
     for name, url in get_plugin_urls().items():
@@ -489,7 +489,7 @@ def http_date(timestamp: int) -> str:
     return formatdate(timestamp)
 
 
-def get_absolute_static_url(url, request: Optional[Request] = None, versioned: bool = False):
+def get_absolute_static_url(url, request: Request | None = None, versioned: bool = False):
     scheme = get_current_scheme(request)
     base = urljoin(scheme + '://' + get_current_domain(request), '/static')
 

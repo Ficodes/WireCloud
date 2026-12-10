@@ -18,7 +18,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional, Union
+from typing import Any
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
@@ -64,8 +64,8 @@ class WireCloudMCPServer(MCPServer):
         ]
 
     async def call_tool(
-        self, name: str, arguments: dict[str, Any], context: Optional[Context[Any, Any]]
-    ) -> Union[CallToolResult, InputRequiredResult]:
+        self, name: str, arguments: dict[str, Any], context: Context[Any, Any] | None
+    ) -> CallToolResult | InputRequiredResult:
         spec = TOOL_MAP.get(name)
         if spec is not None:
             try:

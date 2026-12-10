@@ -19,7 +19,7 @@
 import argparse
 import os
 from pathlib import Path
-from typing import Callable
+from collections.abc import Callable
 
 from wirecloud.platform.plugins import get_plugins
 

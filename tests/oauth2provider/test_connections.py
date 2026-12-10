@@ -17,14 +17,15 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from datetime import datetime, timedelta
-from typing import Collection
+from collections.abc import Collection
 
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 from lxml import html
 
-from oauth2provider.test_oauth import oauth_app, oauth_client, login_user, authorize_client, exchange, AUDIENCE
+from oauth2provider.test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
+from oauth2provider.test_oauth import login_user, authorize_client, exchange, AUDIENCE
 from wirecloud.database import DBSession
 from wirecloud.oauth2provider import crud, service
 

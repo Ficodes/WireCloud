@@ -15,8 +15,10 @@ from fastapi import FastAPI
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import ValidationError
 
-from oauth2provider.test_oauth import oauth_app, oauth_client, AUDIENCE
-from test_mcp import mcp_setup, token_for_client, package
+from oauth2provider.test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
+from oauth2provider.test_oauth import AUDIENCE
+from test_mcp import mcp_setup  # noqa: F401  (pytest fixtures)
+from test_mcp import token_for_client, package
 from wirecloud import settings
 from wirecloud.database import get_session
 from wirecloud.mcp import middleware, validators

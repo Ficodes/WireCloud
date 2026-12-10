@@ -18,7 +18,8 @@
 
 
 from datetime import timedelta
-from typing import Any, AsyncIterator, Awaitable, Callable
+from typing import Any
+from collections.abc import AsyncIterator, Awaitable, Callable
 from unittest.mock import AsyncMock
 from urllib.parse import parse_qs, urlsplit
 

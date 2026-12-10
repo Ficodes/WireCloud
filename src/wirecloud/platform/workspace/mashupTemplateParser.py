@@ -16,7 +16,6 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional, Union
 from bson import ObjectId
 from fastapi import Request
 
@@ -135,7 +134,7 @@ def _create_new_behaviour(mashup_description: WiringVisualDescription, title: st
 
 
 def _remap_connection_endpoints(source_mapping: dict, target_mapping: dict,
-                                description: Union[WiringVisualDescription, WiringBehaviour]) -> None:
+                                description: WiringVisualDescription | WiringBehaviour) -> None:
     connections = []
 
     for connection in description.connections:
@@ -149,7 +148,7 @@ def _remap_connection_endpoints(source_mapping: dict, target_mapping: dict,
 
 
 async def fill_workspace_using_template(db: DBSession, request: Request, user_func: User, workspace: Workspace,
-                                        template: TemplateParser, resource_owner: Optional[UserAll] = None) -> None:
+                                        template: TemplateParser, resource_owner: UserAll | None = None) -> None:
     from wirecloud.platform.widget.utils import get_or_add_widget_from_catalogue
     user = workspace.creator
 
@@ -358,9 +357,9 @@ async def fill_workspace_using_template(db: DBSession, request: Request, user_fu
 
 
 async def build_workspace_from_template(db: DBSession, request: Request, template: TemplateParser, user: UserAll,
-                                        allow_renaming: bool = False, new_name: Optional[str] = None,
-                                        new_title: Optional[str] = None, searchable: bool = True,
-                                        public: bool = False, resource_owner: Optional[UserAll] = None) -> Optional[Workspace]:
+                                        allow_renaming: bool = False, new_name: str | None = None,
+                                        new_title: str | None = None, searchable: bool = True,
+                                        public: bool = False, resource_owner: UserAll | None = None) -> Workspace | None:
     if (new_name is None or new_name.strip() == '') and (new_title is None or new_title.strip() == ''):
         processed_info = template.get_resource_processed_info(process_urls=False)
         new_name = processed_info.name

@@ -234,8 +234,9 @@ async def get_operator_html(db: DBDep, request: Request,
     return cached_response.get_response()
 
 
-# Resolve the forward reference used by WiringOperatorVariables after both models are loaded.
-from wirecloud.platform.workspace.schemas import CacheVariableData
+# Resolve the forward reference used by WiringOperatorVariables after both models are loaded:
+# model_rebuild() looks CacheVariableData up in this module's namespace.
+from wirecloud.platform.workspace.schemas import CacheVariableData  # noqa: E402, F401
 
 WiringOperatorVariables.model_rebuild()
 

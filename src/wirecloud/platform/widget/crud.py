@@ -16,13 +16,12 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional
 
 from wirecloud.database import DBSession, Id
 from wirecloud.platform.widget.models import Widget
 
 
-async def get_widget_from_resource(db: DBSession, resource_id: Id) -> Optional[Widget]:
+async def get_widget_from_resource(db: DBSession, resource_id: Id) -> Widget | None:
     query = {"resource": resource_id}
 
     widget = await db.client.widgets.find_one(query)

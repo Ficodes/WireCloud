@@ -19,8 +19,8 @@ from pydantic import ValidationError
 from starlette.background import BackgroundTask
 from starlette.responses import Response, StreamingResponse
 
-from oauth2provider.test_oauth import oauth_app, oauth_client
-from test_mcp import mcp_setup, token_for_client, adapter, package
+from test_mcp import mcp_setup  # noqa: F401  (pytest fixtures)
+from test_mcp import token_for_client, adapter, package
 from wirecloud.catalogue.crud import get_catalogue_resource
 from wirecloud.database import DBSession, Id
 from wirecloud.mcp.utils import redact
@@ -29,6 +29,7 @@ from wirecloud.mcp import packages
 from wirecloud.mcp.schemas import Install, WiringPlacement
 from wirecloud.platform.wiring.schemas import WiringConnectionEndpoint
 from wirecloud.platform.workspace.crud import get_workspace_by_id
+from oauth2provider.test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 
 
 def repack(content, changes=None, files=None, remove=()):

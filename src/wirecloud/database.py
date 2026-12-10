@@ -20,7 +20,8 @@ from fastapi import Depends
 from pymongo import AsyncMongoClient
 from pymongo.asynchronous.client_session import AsyncClientSession
 from pymongo.errors import OperationFailure
-from typing import AsyncIterator, Annotated, Any, Optional
+from typing import Annotated, Any
+from collections.abc import AsyncIterator
 
 import logging
 
@@ -146,7 +147,7 @@ async def close() -> None:
     await client.close()
 
 
-_transactions_supported: Optional[bool] = None
+_transactions_supported: bool | None = None
 
 async def check_transactions_supported() -> bool:
     global _transactions_supported

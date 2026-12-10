@@ -16,7 +16,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Any, Optional, Union
+from typing import Any
 from fastapi import Request, Response
 
 from wirecloud.catalogue.crud import get_catalogue_resource, get_catalogue_resource_by_id
@@ -45,8 +45,8 @@ def parse_value_from_text(info: dict, value) -> Any:
         return str(value)
 
 
-def process_initial_value(vardef: Union[MACDProperty, MACDPreference],
-                          initial_value: Union[str, WidgetVariables, None] = None) -> Any:
+def process_initial_value(vardef: MACDProperty | MACDPreference,
+                          initial_value: str | WidgetVariables | None = None) -> Any:
     if (isinstance(vardef, MACDProperty) or not vardef.readonly) and initial_value is not None:
         value = initial_value
     elif vardef.value is not None:
@@ -59,8 +59,8 @@ def process_initial_value(vardef: Union[MACDProperty, MACDPreference],
     return value
 
 
-async def update_widget_value(db: DBSession, iwidget: WidgetInstance, data: Union[WidgetInstanceDataCreate, WidgetInstanceDataUpdate], user: UserAll,
-                              required: bool = False) -> Optional[CatalogueResource]:
+async def update_widget_value(db: DBSession, iwidget: WidgetInstance, data: WidgetInstanceDataCreate | WidgetInstanceDataUpdate, user: UserAll,
+                              required: bool = False) -> CatalogueResource | None:
     if data.widget != '' and data.widget is not None:
         (widget_vendor, widget_name, widget_version) = data.widget.split('/')
         resource = await get_catalogue_resource(db, widget_vendor, widget_name, widget_version)
@@ -83,7 +83,7 @@ async def update_widget_value(db: DBSession, iwidget: WidgetInstance, data: Unio
     return None
 
 
-async def update_title_value(db: DBSession, iwidget: WidgetInstance, data: Union[WidgetInstanceDataCreate, WidgetInstanceDataUpdate]) -> None:
+async def update_title_value(db: DBSession, iwidget: WidgetInstance, data: WidgetInstanceDataCreate | WidgetInstanceDataUpdate) -> None:
     if data.title is not None:
         if data.title.strip() == '':
             resource = await get_catalogue_resource_by_id(db, iwidget.resource)
@@ -111,7 +111,7 @@ def update_permissions(iwidget: WidgetInstance, data: WidgetInstanceDataUpdate) 
         update_boolean_value(permissions, data, 'move')
 
 async def set_initial_values(db: DBSession, iwidget: WidgetInstance,
-                             initial_values: dict[str, Union[str, WidgetVariables]], iwidget_info: MACDWidget,
+                             initial_values: dict[str, str | WidgetVariables], iwidget_info: MACDWidget,
                              user: User) -> None:
     for vardef in (iwidget_info.preferences + iwidget_info.properties):
         if vardef.name in initial_values:
@@ -121,7 +121,7 @@ async def set_initial_values(db: DBSession, iwidget: WidgetInstance,
         await iwidget.set_variable_value(db, vardef.name, process_initial_value(vardef, initial_value), user)
 
 
-def update_layouts(iwidget: WidgetInstance, layouts: dict[str, Optional[WidgetLayoutUpdate]]) -> None:
+def update_layouts(iwidget: WidgetInstance, layouts: dict[str, WidgetLayoutUpdate | None]) -> None:
     # For each key -> value: value is None deletes iwidget.layouts[key] (ignore if missing); otherwise merge
     # the non-None fields of the update into the existing WidgetLayout (or into a fresh WidgetLayout() when
     # the key is new). An explicit dock=None clears docking. Invalid (non-decimal) keys are rejected by
@@ -147,7 +147,7 @@ def first_id_widget_instance(widgets: dict[str, WidgetInstance]) -> int:
 
 async def save_widget_instance(db: DBSession, workspace: Workspace, iwidget: WidgetInstanceDataCreate, user: UserAll, tab: Tab,
                        initial_variable_values: dict[str, WidgetVariables] = None,
-                       commit: bool = True, resource_owner: Optional[UserAll] = None) -> WidgetInstance:
+                       commit: bool = True, resource_owner: UserAll | None = None) -> WidgetInstance:
 
     new_iwidget = WidgetInstance(
         id=tab.id + '-' + str(first_id_widget_instance(tab.widgets)),
@@ -177,7 +177,7 @@ def get_widget_instances_from_workspace(workspace: Workspace) -> list[WidgetInst
     return [widget for tab in workspace.tabs.values() for widget in tab.widgets.values()]
 
 
-async def update_widget_instance(db: DBSession, request: Request,  data: WidgetInstanceDataUpdate, user: UserAll, workspace: Workspace, tab: Tab, update_cache: bool = True) -> Optional[Response]:
+async def update_widget_instance(db: DBSession, request: Request,  data: WidgetInstanceDataUpdate, user: UserAll, workspace: Workspace, tab: Tab, update_cache: bool = True) -> Response | None:
     if data.id is None:
         raise ValueError('Missing id field')
 

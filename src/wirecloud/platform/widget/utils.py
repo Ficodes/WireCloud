@@ -16,7 +16,7 @@ import urllib
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional, Union, Any
+from typing import Any
 from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
 from urllib.request import url2pathname
 import errno
@@ -76,7 +76,7 @@ def process_requirements(requirements: list[MACDRequirement]) -> dict[str, dict[
 
 
 async def get_or_add_widget_from_catalogue(db: DBSession, vendor: Vendor, name: Name, version: Version,
-                                           user: UserAll) -> Optional[tuple[Widget, CatalogueResource]]:
+                                           user: UserAll) -> tuple[Widget, CatalogueResource] | None:
     resource_list = await get_catalogue_resources_with_regex(db, vendor, name, version)
     for resource in resource_list:
         if resource.is_available_for(user):
@@ -85,8 +85,7 @@ async def get_or_add_widget_from_catalogue(db: DBSession, vendor: Vendor, name: 
     return None
 
 
-def xpath(tree: _ElementTree, query: str, xmlns: Any) -> Union[
-    list[_Element], list[str], str, float, bool, _Element, None]:
+def xpath(tree: _ElementTree, query: str, xmlns: Any) -> list[_Element] | list[str] | str | float | bool | _Element | None:
     if xmlns is None:
         query = query.replace('xhtml:', '')
         return tree.xpath(query)
@@ -134,9 +133,9 @@ async def get_widget_api_files(request: Request, theme: str) -> list[str]:
     return list(widget_api_files)
 
 
-async def fix_widget_code(widget_code: Union[str, bytes], content_type: str, request: Request, encoding: str,
+async def fix_widget_code(widget_code: str | bytes, content_type: str, request: Request, encoding: str,
                           use_platform_style: bool, index_url: str, requirements, mode: str, theme: str, macversion: int,
-                          vendor: Vendor, name: Name, version: Version) -> Optional[bytes]:
+                          vendor: Vendor, name: Name, version: Version) -> bytes | None:
     # This line is here for raising UnicodeDecodeError in case the widget_code is not encoded using the specified encoding
     widget_code.decode(encoding)
 
@@ -207,7 +206,7 @@ async def fix_widget_code(widget_code: Union[str, bytes], content_type: str, req
 
 
 async def process_widget_code(db: DBSession, request: Request, resource: CatalogueResourceXHTML, mode: str,
-                              theme: Optional[str]) -> Union[HTMLResponse, Response]:
+                              theme: str | None) -> HTMLResponse | Response:
     if theme is None:
         theme = get_current_theme(request)
 

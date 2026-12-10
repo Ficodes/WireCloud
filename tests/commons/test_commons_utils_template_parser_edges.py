@@ -19,7 +19,7 @@ from wirecloud.commons.utils.template.schemas.macdschemas import (
     MACDWidgetContents,
     MACType,
 )
-from wirecloud.platform.wiring.schemas import WiringComponents, WiringVisualDescription
+from wirecloud.platform.wiring.schemas import WiringVisualDescription
 from wirecloud.platform.wiring.utils import get_wiring_skeleton
 
 

@@ -21,7 +21,8 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
-from typing import Callable, Any, Optional
+from typing import Any
+from collections.abc import Callable
 import json
 import re
 from bson import ObjectId
@@ -30,8 +31,7 @@ import traceback
 from wirecloud.catalogue.utils import add_packaged_resource, create_widget_on_resource_creation, \
     deploy_operators_on_resource_creation
 from wirecloud.commons.auth.crud import get_user_by_username
-from wirecloud.commons.utils.template.base import default_desktop_screen_size_id, \
-    is_legacy_default_screen_sizes
+from wirecloud.commons.utils.template.base import is_legacy_default_screen_sizes
 from wirecloud.commons.utils.template.schemas.macdschemas import MACDWidget, MACDOperator, MACDMashup
 from wirecloud.platform.workspace.models import WorkspaceAccessPermissions, DBWorkspacePreference
 from wirecloud.platform.workspace.layout_migration import merge_existing_layouts, \
@@ -436,7 +436,7 @@ def _as_bool(value: Any) -> bool:
     return str(value).strip().lower() in {"1", "true", "yes", "on"}
 
 
-def _as_datetime(value: Any) -> Optional[datetime]:
+def _as_datetime(value: Any) -> datetime | None:
     """Normalize Django database datetime values across supported SQL backends."""
     if value is None:
         return None

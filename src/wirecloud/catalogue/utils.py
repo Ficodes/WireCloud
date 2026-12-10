@@ -24,7 +24,7 @@ import logging
 from urllib.parse import urljoin
 from urllib.request import pathname2url, url2pathname
 import time
-from typing import Union, IO, Optional
+from typing import IO
 from datetime import datetime, timezone
 from fastapi import Request
 
@@ -155,7 +155,7 @@ def check_invalid_embedded_resources(wgt_file: WgtFile, resource_info: MACD) -> 
             raise InvalidContents(_('Invalid embedded file: %s') % embedded_resource.src, details=e)
 
 
-def check_packaged_resource(wgt_file: WgtFile, resource_info: Optional[MACD] = None):
+def check_packaged_resource(wgt_file: WgtFile, resource_info: MACD | None = None):
     if resource_info is None:
         template_contents = wgt_file.get_template()
         try:
@@ -193,9 +193,9 @@ def check_packaged_resource(wgt_file: WgtFile, resource_info: Optional[MACD] = N
     check_invalid_embedded_resources(wgt_file, resource_info)
 
 
-async def add_packaged_resource(db: DBSession, file: Union[str, IO[bytes]], user: Optional[User],
-                                wgt_file: Optional[WgtFile] = None, template: Optional[TemplateParser] = None,
-                                deploy_only: bool = False) -> Optional[CatalogueResource]:
+async def add_packaged_resource(db: DBSession, file: str | IO[bytes], user: User | None,
+                                wgt_file: WgtFile | None = None, template: TemplateParser | None = None,
+                                deploy_only: bool = False) -> CatalogueResource | None:
     close_wgt = False
     if wgt_file is None:
         wgt_file = WgtFile(file)
@@ -251,8 +251,8 @@ async def add_packaged_resource(db: DBSession, file: Union[str, IO[bytes]], user
         return resource
 
 
-async def get_resource_data(db: DBSession, resource: CatalogueResource, user: Optional[User],
-                            request: Optional[Request] = None) -> CatalogueResourceDataSummary:
+async def get_resource_data(db: DBSession, resource: CatalogueResource, user: User | None,
+                            request: Request | None = None) -> CatalogueResourceDataSummary:
     """Gets all the information related to the given resource."""
     resource_info = resource.get_processed_info(request)
 
@@ -317,8 +317,8 @@ async def get_resource_data(db: DBSession, resource: CatalogueResource, user: Op
     )
 
 
-async def get_resource_group_data(db: DBSession, resources: list[CatalogueResource], user: Optional[User],
-                                  request: Optional[Request] = None) -> CatalogueResourceDataSummaryGroup:
+async def get_resource_group_data(db: DBSession, resources: list[CatalogueResource], user: User | None,
+                                  request: Request | None = None) -> CatalogueResourceDataSummaryGroup:
     data = CatalogueResourceDataSummaryGroup(
         vendor=resources[0].vendor,
         name=resources[0].short_name,
@@ -334,7 +334,7 @@ async def get_resource_group_data(db: DBSession, resources: list[CatalogueResour
     return data
 
 
-async def get_latest_resource_version(db: DBSession, name: str, vendor: str) -> Optional[CatalogueResource]:
+async def get_latest_resource_version(db: DBSession, name: str, vendor: str) -> CatalogueResource | None:
     resources = await get_all_catalogue_resource_versions(db, vendor, name)
     if len(resources) > 0:
         newest_version = Version(resources[0].version)
@@ -385,7 +385,7 @@ async def update_resource_catalogue_cache(db: DBSession) -> None:
 
 
 # TODO Use user permissions apart from these checks
-async def check_vendor_permissions(db: DBSession, user: Optional[UserAll], vendor: str) -> bool:
+async def check_vendor_permissions(db: DBSession, user: UserAll | None, vendor: str) -> bool:
     if user is None:
         return False
 

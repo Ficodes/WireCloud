@@ -24,7 +24,8 @@ import ipaddress
 import socket
 from dataclasses import dataclass
 from datetime import timedelta
-from typing import Any, Collection, Mapping, NoReturn, Optional
+from typing import Any, NoReturn
+from collections.abc import Collection, Mapping
 from urllib.parse import urlsplit
 
 import httpx
@@ -61,7 +62,7 @@ class OAuthPrincipal:
     user: UserAll
     client_id: str
     grant_id: str
-    session_id: Optional[str]
+    session_id: str | None
     audience: str
     scopes: frozenset[str]
 
@@ -305,7 +306,7 @@ async def authenticate_client(
     return client
 
 
-async def active_grant(db: DBSession, grant_id: str) -> Optional[tuple[dict[str, Any], UserAll]]:
+async def active_grant(db: DBSession, grant_id: str) -> tuple[dict[str, Any], UserAll] | None:
     grant = await crud.get_unrevoked_grant(db, grant_id)
     if grant is None or utc(grant["expires_at"]) <= now():
         return None
@@ -340,7 +341,7 @@ async def active_grant(db: DBSession, grant_id: str) -> Optional[tuple[dict[str,
     return grant, user
 
 
-async def verify_access_token(db: DBSession, token: str, audience: str) -> Optional[OAuthPrincipal]:
+async def verify_access_token(db: DBSession, token: str, audience: str) -> OAuthPrincipal | None:
     record = await crud.get_token_by_id(db, digest(token), kind="access")
     if record is None or utc(record["expires_at"]) <= now():
         return None

@@ -20,7 +20,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import logging
-from typing import Any, Awaitable, Callable
+from typing import Any
+from collections.abc import Awaitable, Callable
 
 from bson.errors import InvalidId
 from fastapi import HTTPException, Request

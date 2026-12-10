@@ -55,13 +55,13 @@ def possible_int(value):
 class RDFTemplateParser(object):
     _type: MACType
     _info: MACD
-    _graph: Optional[rdflib.Graph] = None
+    _graph: rdflib.Graph | None = None
     _parsed: bool = False
-    _rootURI: Optional[rdflib.term.Node] = None
+    _rootURI: rdflib.term.Node | None = None
     _translation_indexes: dict[str, list[MACDTranslationIndexUsage]] = {}
     _translations: dict[str, dict[str, str]] = {}
 
-    def __init__(self, template: Union[bytes, str, rdflib.Graph]):
+    def __init__(self, template: bytes | str | rdflib.Graph):
         if isinstance(template, rdflib.Graph):
             self._graph = template
         else:
@@ -152,8 +152,8 @@ class RDFTemplateParser(object):
         else:
             return ''
 
-    def _get_field(self, namespace: rdflib.Namespace, element: str, subject: Union[rdflib.term.Node, str],
-                   required: bool = True, id_: bool = False, default: Optional[str] = '') -> Union[str, rdflib.term.Node]:
+    def _get_field(self, namespace: rdflib.Namespace, element: str, subject: rdflib.term.Node | str,
+                   required: bool = True, id_: bool = False, default: str | None = '') -> str | rdflib.term.Node:
         fields = self._graph.objects(subject, namespace[element])
         for field_element in fields:
             result = str(field_element) if not id_ else field_element
@@ -382,7 +382,7 @@ class RDFTemplateParser(object):
 
             self._info.wiring.operators[operator_info.id] = operator_info
 
-    def _parse_wiring_components(self, element: rdflib.term.Node, behaviour: Union[WiringVisualDescription, WiringBehaviour]) -> None:
+    def _parse_wiring_components(self, element: rdflib.term.Node, behaviour: WiringVisualDescription | WiringBehaviour) -> None:
         for entity_view in self._graph.objects(element, WIRE_M['hasComponentView']):
             type_ = self._get_field(WIRE, 'type', entity_view)
             id_ = self._get_field(WIRE, 'id', entity_view)
@@ -409,7 +409,7 @@ class RDFTemplateParser(object):
                 component_view_description.position = position
 
     def _parse_position(self, node: rdflib.term.Node, relation_name: str = 'hasPosition',
-                        default: Union[WiringConnectionHandlePositionType, WiringPosition, None] = None) -> Optional[WiringPosition]:
+                        default: WiringConnectionHandlePositionType | WiringPosition | None = None) -> WiringPosition | None:
         position_node = self._get_field(WIRE_M, relation_name, node, id_=True, default=None, required=False)
         if position_node is not None:
             return WiringPosition(
@@ -429,7 +429,7 @@ class RDFTemplateParser(object):
         return "%s/%s/%s" % (endpoint.type, endpoint.id, endpoint.endpoint)
 
     def _parse_wiring_connections(self, element: rdflib.term.Node,
-                                  behaviour: Union[WiringVisualDescription, WiringBehaviour]) -> None:
+                                  behaviour: WiringVisualDescription | WiringBehaviour) -> None:
         for connection in self._graph.objects(element, WIRE_M['hasConnectionView']):
             for source in self._graph.objects(connection, WIRE_M['hasSourceEndpoint']):
                 sourcename = self._join_endpoint_name(source)

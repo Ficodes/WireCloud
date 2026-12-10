@@ -4,8 +4,6 @@ import io
 import json
 import sys
 import zipfile
-from types import SimpleNamespace
-from typing import Optional
 from unittest.mock import AsyncMock
 from urllib.parse import parse_qs, urlsplit
 
@@ -19,7 +17,8 @@ from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
 from starlette.requests import Request
 
-from oauth2provider.test_oauth import oauth_app, oauth_client, authorize_client, exchange, login_user, AUDIENCE
+from oauth2provider.test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
+from oauth2provider.test_oauth import authorize_client, exchange, login_user, AUDIENCE
 from wirecloud import settings
 from wirecloud.oauth2provider import service as delegated
 from wirecloud.commons.auth.crud import invalidate_token
@@ -122,7 +121,7 @@ async def test_connection_defaults_to_all_scopes_and_honors_explicit_scopes(
     mcp_setup: tuple[FastAPI, WirecloudMCPPlugin],
     oauth_client: AsyncClient,
     db_session: DBSession,
-    requested_scope: Optional[str],
+    requested_scope: str | None,
 ) -> None:
     challenge = await oauth_client.post("/mcp", json={})
     assert challenge.status_code == 401

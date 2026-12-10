@@ -380,7 +380,6 @@ def test_get_ajax_endpoints_paths(monkeypatch):
         return f"{prefix or ''}{urltemplate.urlpattern}|{suffix}"
 
     monkeypatch.setattr(core_plugins, "build_url_template", _build_url_template)
-    monkeypatch.setattr(core_plugins, "get_absolute_reverse_url", lambda *_args, **_kwargs: "https://wc/oidc/callback")
     monkeypatch.setattr(core_plugins.settings, "OID_CONNECT_ENABLED", False)
 
     endpoints = plugin.get_ajax_endpoints("classic", request)

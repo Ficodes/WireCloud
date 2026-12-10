@@ -34,14 +34,13 @@ Contents:
 """
 
 from functools import reduce
-from typing import Union
 
 
 class InvalidMimeType(Exception):
     pass
 
 
-def parse_mime_type(mime_type: str, split_type: bool = False) -> Union[tuple[str, str, dict[str, str]], tuple[str, dict[str, str]]]:
+def parse_mime_type(mime_type: str, split_type: bool = False) -> tuple[str, str, dict[str, str]] | tuple[str, dict[str, str]]:
     """Parses a mime-type into its component parts.
 
     If split_type is True, this method carves up a mime-type and returns a

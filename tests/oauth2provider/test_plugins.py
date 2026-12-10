@@ -5,7 +5,8 @@ from datetime import timedelta
 import pytest
 from fastapi import Request
 
-from oauth2provider.test_oauth import oauth_app, oauth_client, login_user, AUDIENCE
+from oauth2provider.test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
+from oauth2provider.test_oauth import login_user, AUDIENCE
 from wirecloud import settings
 from wirecloud.database import DBDep
 from wirecloud.oauth2provider import OAuthResource, register_resource, require_access

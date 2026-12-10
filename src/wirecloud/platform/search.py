@@ -16,7 +16,6 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional
 from datetime import datetime
 
 from elasticsearch.helpers import async_bulk
@@ -98,7 +97,7 @@ class SearchWorkspaceOutputResponse(BaseModel):
 
 
 class SearchWorkspaceOutput(SearchWorkspaceOutputResponse):
-    searchable: Optional[bool]
+    searchable: bool | None
     users: list[str]
     groups: list[str]
 
@@ -118,7 +117,7 @@ def clean_workspace_out(hit: dict) -> SearchWorkspaceOutputResponse:
     )
 
 
-async def search_workspaces(db: DBSession, user: UserAll, querytext: str, pagenum: int, max_results: int, order_by: Optional[tuple[str]] = None):
+async def search_workspaces(db: DBSession, user: UserAll, querytext: str, pagenum: int, max_results: int, order_by: tuple[str] | None = None):
     must_clauses = []
     filter_clauses = [{"term": {"searchable": True}}]
 

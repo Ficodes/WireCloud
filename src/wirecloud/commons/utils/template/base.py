@@ -18,7 +18,7 @@
 
 import json
 import re
-from typing import Any, Union, Optional
+from typing import Any
 from pydantic import BaseModel, Field
 
 from wirecloud.commons.utils.template import docs
@@ -26,8 +26,8 @@ from wirecloud.commons.utils.template import docs
 
 class Contact(BaseModel):
     name: str = Field(description=docs.contact_name_description)
-    email: Optional[str] = Field(description=docs.contact_email_description, default=None)
-    url: Optional[str] = Field(description=docs.contact_url_description, default=None)
+    email: str | None = Field(description=docs.contact_email_description, default=None)
+    url: str | None = Field(description=docs.contact_url_description, default=None)
 
 
 __all__ = ('is_valid_name', 'is_valid_vendor', 'is_valid_version')
@@ -92,7 +92,7 @@ def parse_contact_info(text: str) -> Contact:
     return contact
 
 
-def parse_contacts_info(info: Union[str, list[str], tuple[str, ...], list[dict]]) -> list[Contact]:
+def parse_contacts_info(info: str | list[str] | tuple[str, ...] | list[dict]) -> list[Contact]:
     contacts = []
 
     if isinstance(info, str):
@@ -208,7 +208,7 @@ def default_desktop_screen_size_id() -> int:
     return best.get('id', 0)
 
 
-def parse_screen_sizes_value(value: Any) -> Optional[list]:
+def parse_screen_sizes_value(value: Any) -> list | None:
     """Best-effort decode of a 'screenSizes' preference value (a JSON-encoded list, or already a
     list) into a list of dicts. Returns None when the value is missing/empty or cannot be
     interpreted as a non-empty list."""

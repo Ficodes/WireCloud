@@ -8,7 +8,7 @@ import pytest
 from fastapi import Request
 
 from oauth2provider.test_oauth import (
-    oauth_app, oauth_client, login_user, authorize_client, exchange, AUDIENCE,
+    login_user, authorize_client, exchange, AUDIENCE,
 )
 from oauth2provider.test_edge_cases import metadata_transport
 from wirecloud import settings
@@ -16,6 +16,7 @@ from wirecloud.commons.auth import routes as auth_routes
 from wirecloud.oauth2provider import require_access, service
 from wirecloud.oauth2provider.plugins import OAuth2ProviderPlugin
 from wirecloud.platform.plugins import ImproperlyConfigured, URLTemplate
+from test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 
 
 async def pending_consent(client, **changes):

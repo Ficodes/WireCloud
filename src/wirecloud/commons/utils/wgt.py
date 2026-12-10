@@ -20,7 +20,7 @@ from io import BytesIO
 import os
 import re
 from shutil import rmtree
-from typing import Optional, IO, Union
+from typing import IO
 from urllib.request import pathname2url
 import zipfile
 
@@ -41,7 +41,7 @@ class WgtFile:
 
     _zip: zipfile.ZipFile
 
-    def __init__(self, _file: Union[str, IO[bytes], bytes]):
+    def __init__(self, _file: str | IO[bytes] | bytes):
         if isinstance(_file, bytes):
             _file = BytesIO(_file)
 
@@ -56,7 +56,7 @@ class WgtFile:
     def namelist(self) -> list[str]:
         return self._zip.namelist()
 
-    def get_underlying_file(self) -> Optional[IO[bytes]]:
+    def get_underlying_file(self) -> IO[bytes] | None:
         return self._zip.fp
 
     def read(self, path: str) -> bytes:
@@ -136,7 +136,7 @@ class WgtFile:
                 outfile.write(self._zip.read(name))
                 outfile.close()
 
-    def update_config(self, contents: Union[str, bytes]) -> None:
+    def update_config(self, contents: str | bytes) -> None:
         # Encode contents if needed
         if isinstance(contents, str):
             contents = contents.encode('utf-8')

@@ -17,7 +17,8 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from contextlib import asynccontextmanager
-from typing import AsyncIterator, Literal, Optional
+from typing import Literal
+from collections.abc import AsyncIterator
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Query, Body, Path
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -102,8 +103,8 @@ async def begin_login(
     request: Request,
     db: DBDep,
     return_to: str = Query("/", description=docs.begin_login_return_to_description),
-    next_url: Optional[str] = Query(None, alias="next", description=docs.begin_login_next_description),
-    prompt: Optional[Literal["login", "select_account", "consent", "none"]] = Query(
+    next_url: str | None = Query(None, alias="next", description=docs.begin_login_next_description),
+    prompt: Literal["login", "select_account", "consent", "none"] | None = Query(
         None, description=docs.begin_login_prompt_description
     ),
 ) -> RedirectResponse:

@@ -19,7 +19,8 @@
 import os
 import base64
 import logging
-from typing import Optional, Callable, Union, Any
+from typing import Any
+from collections.abc import Callable
 from urllib.parse import quote, urlparse, urljoin
 
 from fastapi import FastAPI, Request
@@ -56,7 +57,7 @@ class FIWAREBAEManager(MarketManager):
     _name: str = None
     _options: MarketOptions = None
 
-    def __init__(self, user: Optional[str], name: str, options: MarketOptions):
+    def __init__(self, user: str | None, name: str, options: MarketOptions):
         super().__init__(user, name, options)
 
         if user is None:
@@ -96,7 +97,7 @@ class FiWareWirecloudPlugin(WirecloudPlugin):
 
     AUTH_TOKEN = None
 
-    def __init__(self, app: Optional[FastAPI]):
+    def __init__(self, app: FastAPI | None):
         super().__init__(app)
 
     def get_market_classes(self):
@@ -123,8 +124,8 @@ class FiWareWirecloudPlugin(WirecloudPlugin):
             )
         }
 
-    async def get_platform_context_current_values(self, db: DBSession, request: Optional[Request], user: Optional[UserAll],
-                                                  session: Optional[Session]):
+    async def get_platform_context_current_values(self, db: DBSession, request: Request | None, user: UserAll | None,
+                                                  session: Session | None):
         if getattr(settings, "OID_CONNECT_PLUGIN", "") != "fiware" or not IDM_SUPPORT_ENABLED:
             return {
                 'fiware_version': fiware.__version__
@@ -220,8 +221,8 @@ class FiWareWirecloudPlugin(WirecloudPlugin):
         return {"fiware": get_keyrock_authorization_url}
 
     def get_idm_get_token_functions(self) -> dict[str, Callable]:
-        async def get_keyrock_token(code: Optional[str], refresh_token: Optional[str],
-                                    redirect_uri: Optional[str]) -> dict[str, Union[str, int]]:
+        async def get_keyrock_token(code: str | None, refresh_token: str | None,
+                                    redirect_uri: str | None) -> dict[str, str | int]:
             if not code and not refresh_token:
                 raise ValueError("Either code or refresh_token must be provided")
 
@@ -261,7 +262,7 @@ class FiWareWirecloudPlugin(WirecloudPlugin):
         return {"fiware": get_keyrock_token}
 
     def get_idm_get_user_functions(self) -> dict[str, Callable]:
-        async def get_keyrock_user_info(token_data: dict[str, Union[str, int]]) -> dict[str, Union[str, dict]]:
+        async def get_keyrock_user_info(token_data: dict[str, str | int]) -> dict[str, str | dict]:
             if not token_data:
                 raise ValueError("Access token must be provided")
 

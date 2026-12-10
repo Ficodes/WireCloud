@@ -17,7 +17,7 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from datetime import datetime
-from typing import Optional, Any, Union, Annotated
+from typing import Any, Annotated
 
 from pydantic import BaseModel, model_validator, Field, field_serializer, StringConstraints
 
@@ -36,7 +36,7 @@ class TabData(BaseModel):
     visible: bool = False
     widgets: list[WidgetInstanceData] = []
     preferences: dict[str, TabPreference] = {}
-    last_modified: Optional[datetime] = datetime.now()
+    last_modified: datetime | None = datetime.now()
 
     @field_serializer("last_modified")
     def serialize_last_modified(self, dt: datetime, _info) -> int:
@@ -85,11 +85,11 @@ class WorkspaceGlobalData(WorkspaceData):
 
 
 class WorkspaceCreate(BaseModel):
-    name: Optional[str] = Field(default='', pattern=r'^[^/]+$')
-    title: Optional[str] = ''
-    workspace: Optional[str] = ''
-    mashup: Optional[str] = ''
-    preferences: Optional[dict[str, Union[str, WorkspacePreference]]] = {}
+    name: str | None = Field(default='', pattern=r'^[^/]+$')
+    title: str | None = ''
+    workspace: str | None = ''
+    mashup: str | None = ''
+    preferences: dict[str, str | WorkspacePreference] | None = {}
     allow_renaming: bool = False
     dry_run: bool = False
 
@@ -127,9 +127,9 @@ class IdMapping(BaseModel):
 class CacheEntry(BaseModel):
     type: str
     secure: bool
-    value: Optional[str] = None
-    default: Optional[str] = None
-    readonly: Optional[bool] = None
+    value: str | None = None
+    default: str | None = None
+    readonly: bool | None = None
     hidden: bool = False
 
 
@@ -154,7 +154,7 @@ class TabCreate(BaseModel):
 
 
 class TabCreateEntry(TabCreate):
-    visible: Optional[bool] = None
+    visible: bool | None = None
 
 
 class MashupMergeService(BaseModel):

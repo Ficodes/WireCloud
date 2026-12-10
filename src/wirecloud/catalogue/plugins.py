@@ -18,7 +18,7 @@
 
 import os
 import logging
-from typing import Optional, Callable
+from collections.abc import Callable
 from fastapi import FastAPI
 
 from wirecloud.platform.plugins import WirecloudPlugin
@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 class WirecloudCataloguePlugin(WirecloudPlugin):
     urls = catalogue_patterns
 
-    def __init__(self, app: Optional[FastAPI]):
+    def __init__(self, app: FastAPI | None):
         super().__init__(app)
 
         if app is None:

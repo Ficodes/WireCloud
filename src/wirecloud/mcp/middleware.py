@@ -17,7 +17,7 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import json
-from typing import Collection, Optional, Sequence
+from collections.abc import Collection, Sequence
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -99,7 +99,7 @@ class MCPAuthenticationMiddleware:
                 call_context.reset(context)
 
 
-async def read_request_body(receive: Receive) -> Optional[bytes]:
+async def read_request_body(receive: Receive) -> bytes | None:
     """Read a bounded ASGI body; leave malformed JSON for the SDK to report."""
     body = bytearray()
     while True:
@@ -128,7 +128,7 @@ class ReplayBody:
         return await self.receive()
 
 
-def scope_challenge(body: bytes, principal: OAuthPrincipal, audience: str) -> Optional[JSONResponse]:
+def scope_challenge(body: bytes, principal: OAuthPrincipal, audience: str) -> JSONResponse | None:
     try:
         message = json.loads(body)
     except ValueError:

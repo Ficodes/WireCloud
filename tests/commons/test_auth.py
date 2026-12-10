@@ -18,7 +18,6 @@
 
 from base64 import b64encode
 from datetime import datetime, timedelta, timezone
-from typing import Optional
 
 import jwt
 from bson import ObjectId
@@ -30,7 +29,7 @@ from wirecloud.commons.auth.schemas import UserAll, UserCreate
 from wirecloud.database import Id
 
 
-def _make_request(*, query: str = "", headers: Optional[dict[str, str]] = None) -> Request:
+def _make_request(*, query: str = "", headers: dict[str, str] | None = None) -> Request:
     scope_headers = []
     for key, value in (headers or {}).items():
         scope_headers.append((key.lower().encode("latin-1"), value.encode("latin-1")))

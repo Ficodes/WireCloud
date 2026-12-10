@@ -16,11 +16,10 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional
 from urllib.parse import quote, urlsplit
 
 
-def page_headers(form_redirect_uri: Optional[str] = None) -> dict[str, str]:
+def page_headers(form_redirect_uri: str | None = None) -> dict[str, str]:
     form_actions = "'self'"
     if form_redirect_uri is not None:
         callback = urlsplit(form_redirect_uri)

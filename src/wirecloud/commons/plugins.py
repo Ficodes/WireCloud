@@ -17,7 +17,8 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from argparse import _SubParsersAction
-from typing import Any, Callable, Optional
+from typing import Any
+from collections.abc import Callable
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
@@ -44,7 +45,7 @@ from wirecloud.platform.plugins import WirecloudPlugin, URLTemplate
 
 
 class WirecloudCommonsPlugin(WirecloudPlugin):
-    def __init__(self, app: Optional[FastAPI]):
+    def __init__(self, app: FastAPI | None):
         super().__init__(app)
 
         if app is None:

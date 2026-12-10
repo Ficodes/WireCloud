@@ -16,7 +16,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional, Callable
+from collections.abc import Callable
 import logging
 from fastapi import FastAPI
 
@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 class WirecloudProxyPlugin(WirecloudPlugin):
     urls = proxy_patterns
 
-    def __init__(self, app: Optional[FastAPI]):
+    def __init__(self, app: FastAPI | None):
         super().__init__(app)
 
         if app is None:

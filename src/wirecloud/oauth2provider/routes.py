@@ -23,7 +23,8 @@ import json
 import re
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
-from typing import Annotated, Any, AsyncIterator, Optional
+from typing import Annotated, Any
+from collections.abc import AsyncIterator
 from urllib.parse import urlencode, urlsplit
 
 from fastapi import APIRouter, FastAPI, Request, HTTPException, Query
@@ -73,7 +74,7 @@ async def oauth_error_handler(request: Request, exc: auth.OAuthError) -> JSONRes
     return JSONResponse(exc.detail, exc.status_code, headers=headers)
 
 
-async def browser_identity(request: Request, db: DBSession) -> tuple[Optional[UserAll], Token]:
+async def browser_identity(request: Request, db: DBSession) -> tuple[UserAll | None, Token]:
     # A browser consent is never authenticated by a bearer token or URL argument.
     token = await get_token_contents(request.cookies.get("token", ""), request, db, csrf=False)
     user = await get_user(db, token, False)

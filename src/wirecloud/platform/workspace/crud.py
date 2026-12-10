@@ -18,7 +18,6 @@
 
 from datetime import timezone, datetime
 from bson import ObjectId
-from typing import Optional, Union
 import os
 from copy import deepcopy
 from io import BytesIO
@@ -49,7 +48,7 @@ from wirecloud.platform.workspace.utils import create_tab, _workspace_cache_key,
 from wirecloud.translation import gettext as _
 
 
-async def get_workspace_list(db: DBSession, user: Optional[UserAll]) -> list[Workspace]:
+async def get_workspace_list(db: DBSession, user: UserAll | None) -> list[Workspace]:
     if user is not None:
         if user.has_perm("WORKSPACE.VIEW"):
             query = {}
@@ -72,7 +71,7 @@ async def get_workspace_list(db: DBSession, user: Optional[UserAll]) -> list[Wor
 
 
 async def create_empty_workspace(db: DBSession, title: str, user: User, allow_renaming: bool = False,
-                                 name: str = None, translate: bool = True) -> Optional[Workspace]:
+                                 name: str = None, translate: bool = True) -> Workspace | None:
     if name is None or name == '':
         name = URLify(title)
 
@@ -95,7 +94,7 @@ async def create_empty_workspace(db: DBSession, title: str, user: User, allow_re
     return workspace
 
 
-async def get_workspace_by_id(db: DBSession, workspace_id: Id) -> Optional[Workspace]:
+async def get_workspace_by_id(db: DBSession, workspace_id: Id) -> Workspace | None:
     query = {"_id": ObjectId(workspace_id)}
     workspace = await db.client.workspaces.find_one(query)
     if workspace is None:
@@ -104,13 +103,13 @@ async def get_workspace_by_id(db: DBSession, workspace_id: Id) -> Optional[Works
     return Workspace.model_validate(workspace)
 
 
-async def create_workspace(db: DBSession, request: Optional[Request], owner: UserAll,
-                           mashup: Union[str, WgtFile, Workspace],
-                           mashup_user: Optional[UserAll] = None,
+async def create_workspace(db: DBSession, request: Request | None, owner: UserAll,
+                           mashup: str | WgtFile | Workspace,
+                           mashup_user: UserAll | None = None,
                            new_name: str = None,
-                           new_title: str = None, preferences: dict[str, Union[str, WorkspacePreference]] = {},
+                           new_title: str = None, preferences: dict[str, str | WorkspacePreference] = {},
                            searchable: bool = True, public: bool = False,
-                           allow_renaming: bool = False, dry_run: bool = False) -> Optional[Workspace]:
+                           allow_renaming: bool = False, dry_run: bool = False) -> Workspace | None:
     if type(mashup) == str:
         values = mashup.split('/', 3)
         if len(values) != 3:
@@ -242,7 +241,7 @@ async def insert_workspace(db: DBSession, workspace: Workspace) -> None:
     await db.client.workspaces.insert_one(data)
 
 
-async def change_workspace(db: DBSession, workspace: Workspace, user: Optional[User]) -> None:
+async def change_workspace(db: DBSession, workspace: Workspace, user: User | None) -> None:
     from wirecloud.platform.workspace.concurrency import conditional_query, check_write
     await cache.delete(_workspace_cache_key(workspace, user))
     await cache.delete(_variable_values_cache_key(workspace, user))
@@ -263,7 +262,7 @@ async def change_workspace(db: DBSession, workspace: Workspace, user: Optional[U
     await update_workspace_in_index(db, workspace)
 
 
-async def get_workspace_by_username_and_name(db: DBSession, creator_username: str, name: str) -> Optional[Workspace]:
+async def get_workspace_by_username_and_name(db: DBSession, creator_username: str, name: str) -> Workspace | None:
     creator = await get_user_by_username(db, creator_username)
     if creator is None:
         return None
@@ -343,7 +342,7 @@ async def update_all_workspaces_with_widgets(db: DBSession, user: UserAll, vendo
 
 
 async def update_all_workspaces_with_operators(db: DBSession, user: UserAll, request: Request, vendor: str, name: str,
-                                               new_version: str) -> Union[Response, MassiveUpdateResponse]:
+                                               new_version: str) -> Response | MassiveUpdateResponse:
     workspaces = await get_all_workspaces(db)
     new_operator_uri = f"{vendor}/{name}/{new_version}"
     updated_operators = 0
@@ -380,7 +379,7 @@ async def update_all_workspaces_with_operators(db: DBSession, user: UserAll, req
 
 
 async def update_all_workspaces_with_resources(db: DBSession, user: UserAll, request: Request,
-                                              resource: CatalogueResource) -> Union[Response, MassiveUpdateResponse]:
+                                              resource: CatalogueResource) -> Response | MassiveUpdateResponse:
     vendor = resource.vendor
     name = resource.short_name
     new_version = resource.version

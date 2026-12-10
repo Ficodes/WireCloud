@@ -17,7 +17,6 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import base64
-from typing import Union
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa, ec, ed25519
 from cryptography.hazmat.backends import default_backend
@@ -28,7 +27,7 @@ def decode_base64_url(data: str) -> bytes:
     return base64.urlsafe_b64decode(data)
 
 
-def format_jwks_key(key_data: dict[str, Union[str, list[str]]]) -> bytes:
+def format_jwks_key(key_data: dict[str, str | list[str]]) -> bytes:
     if 'kty' not in key_data or key_data['kty'] not in ['RSA', 'EC', 'OKP', 'oct']:
         raise ValueError('Only RSA keys are supported')
 

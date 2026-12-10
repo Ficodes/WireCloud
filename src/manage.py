@@ -21,7 +21,7 @@ import asyncio
 import argparse
 import sys
 from pathlib import Path
-from typing import Optional, Callable
+from collections.abc import Callable
 
 # Add the parent directory to the path to allow importing src module
 # This allows the script to work when run as "python manage.py" or "python -m src.manage"
@@ -39,7 +39,7 @@ from wirecloud.platform.plugins import get_management_commands
 
 _commands: dict[str, Callable[[argparse.Namespace], None]] = {}
 
-def _parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
+def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     global _commands
 
     parser = argparse.ArgumentParser(prog="manage.py",
@@ -51,7 +51,7 @@ def _parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-async def main(argv: Optional[list[str]] = None) -> int:
+async def main(argv: list[str] | None = None) -> int:
     await validate_settings()
     args = _parse_args(argv)
 

@@ -23,14 +23,13 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from starlette.datastructures import Headers, QueryParams
 from starlette.requests import cookie_parser
 
-from typing import Optional
 from wirecloud import settings
 
 DEFAULT_LANGUAGE = getattr(settings, "DEFAULT_LANGUAGE", "en")
 AVAILABLE_LANGUAGES = [lang[0] for lang in settings.LANGUAGES]
 
 
-def _match_available_language(tag: str) -> Optional[str]:
+def _match_available_language(tag: str) -> str | None:
     """Return the available language for a language tag, or None.
 
     Tags are compared case-insensitively (RFC 5646). A tag that is not
@@ -46,7 +45,7 @@ def _match_available_language(tag: str) -> Optional[str]:
     return None
 
 
-def get_language_from_req_data(accept_lang_header: Optional[str], lang_param: Optional[str], cookie: Optional[str]) -> str:
+def get_language_from_req_data(accept_lang_header: str | None, lang_param: str | None, cookie: str | None) -> str:
     if accept_lang_header is None:
         browser_language = DEFAULT_LANGUAGE
     else:

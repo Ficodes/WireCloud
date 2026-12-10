@@ -4,7 +4,6 @@ import errno
 import io
 import zipfile
 import copy
-from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest

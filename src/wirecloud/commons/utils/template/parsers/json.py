@@ -19,7 +19,6 @@
 import orjson as json
 
 from pydantic import ValidationError
-from typing import Union
 from wirecloud.commons.utils.template.schemas.macdschemas import MACD, MACDWidget, MACDOperator, MACDMashup, MACDTranslationIndexUsage, MACType, Name, Vendor, Version
 from wirecloud.commons.utils.template.base import TemplateParseException
 from wirecloud.commons.utils.translation import get_trans_index
@@ -29,7 +28,7 @@ from wirecloud.translation import gettext as _
 class JSONTemplateParser(object):
     _info: MACD
 
-    def __init__(self, template: Union[str, bytes, dict]):
+    def __init__(self, template: str | bytes | dict):
         info: dict
         if isinstance(template, str) or isinstance(template, bytes):
             info = json.loads(template)

@@ -19,7 +19,7 @@
 import aiohttp
 import logging
 from fastapi import FastAPI, Request
-from typing import Callable, Optional, Union
+from collections.abc import Callable
 from urllib.parse import urlparse, quote
 
 from wirecloud import settings
@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 IDM_SUPPORT_ENABLED = False
 
 class WirecloudKeycloakPlugin(WirecloudPlugin):
-    def __init__(self, app: Optional[FastAPI]):
+    def __init__(self, app: FastAPI | None):
         super().__init__(app)
 
         if app is None:
@@ -80,8 +80,8 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
             )
         }
 
-    async def get_platform_context_current_values(self, db: DBSession, request: Optional[Request], user: Optional[UserAll],
-                                                  session: Optional[Session]):
+    async def get_platform_context_current_values(self, db: DBSession, request: Request | None, user: UserAll | None,
+                                                  session: Session | None):
         if getattr(settings, "OID_CONNECT_PLUGIN", "") != "keycloak" or not IDM_SUPPORT_ENABLED:
             return {}
 
@@ -118,8 +118,8 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
 
 
     def get_idm_get_token_functions(self) -> dict[str, Callable]:
-        async def get_oidc_token(code: Optional[str], refresh_token: Optional[str],
-                                 redirect_uri: Optional[str], login_context: Optional[dict] = None) -> dict[str, Union[str, int]]:
+        async def get_oidc_token(code: str | None, refresh_token: str | None,
+                                 redirect_uri: str | None, login_context: dict | None = None) -> dict[str, str | int]:
             if not code and not refresh_token:
                 raise ValueError("Either code or refresh_token must be provided")
 
@@ -194,7 +194,7 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
 
 
     def get_idm_get_user_functions(self) -> dict[str, Callable]:
-        async def get_oidc_user_info(token_data: dict[str, Union[str, int]]) -> dict[str, Union[str, dict]]:
+        async def get_oidc_user_info(token_data: dict[str, str | int]) -> dict[str, str | dict]:
             if not token_data:
                 raise ValueError("Access token must be provided")
 

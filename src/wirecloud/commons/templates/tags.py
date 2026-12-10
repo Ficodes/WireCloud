@@ -19,7 +19,6 @@
 import orjson
 import os
 from gettext import GNUTranslations
-from typing import Optional
 import gettext as gt
 from importlib import import_module
 from fastapi import Request
@@ -58,7 +57,7 @@ def get_static_path(theme: str, view: str, request: Request, path: str) -> str:
 def get_url_from_view(request: Request, view: str, **kwargs) -> str:
     return get_absolute_reverse_url(view, request, **kwargs)
 
-def get_wirecloud_bootstrap(context: dict, available_themes: list[dict[str, str]], view: Optional[str] = None, plain: bool = False) -> str:
+def get_wirecloud_bootstrap(context: dict, available_themes: list[dict[str, str]], view: str | None = None, plain: bool = False) -> str:
     if view is None:
         view = context["VIEW_MODE"]
 

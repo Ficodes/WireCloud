@@ -16,7 +16,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional, Any
+from typing import Any
 from urllib.parse import urljoin
 
 from elasticsearch._async.helpers import async_bulk
@@ -189,7 +189,7 @@ def clean_resource_out(hit: dict, request: Request) -> ResourceOutResponse:
     )
 
 
-async def search_resources(request: Request, user: Optional[UserAll], querytext: str, pagenum: int = 1, maxresults: int = 30, scope: Optional[str] = None, order_by: Optional[tuple[str]] = None) -> Optional['SearchResponse']:
+async def search_resources(request: Request, user: UserAll | None, querytext: str, pagenum: int = 1, maxresults: int = 30, scope: str | None = None, order_by: tuple[str] | None = None) -> "SearchResponse | None":
     must_clauses = []
     filter_clauses = []
     if querytext:

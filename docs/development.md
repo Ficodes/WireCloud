@@ -61,6 +61,18 @@ pytest --cov
 pytest --cov --cov-report=html
 ```
 
+### Lint
+
+CI checks the Python code with [ruff](https://docs.astral.sh/ruff/), configured
+in `pyproject.toml`: unused imports and typing syntax for Python 3.11+
+(`str | None` instead of `Optional[str]`, `list[str]` instead of `List[str]`).
+Most findings are fixed automatically:
+
+```bash
+ruff check .
+ruff check --fix .
+```
+
 ### OAuth and MCP integration
 
 CI runs the full backend suite on Python 3.11 and 3.13 with the pinned MCP

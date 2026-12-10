@@ -18,7 +18,6 @@
 
 import os
 import markdown
-from typing import Optional
 from fastapi import APIRouter, Path, Query, Request, Response
 from urllib.parse import urljoin
 from urllib.request import pathname2url, url2pathname
@@ -153,7 +152,7 @@ async def create_resource(db: DBDep, request: Request, user: UserDep):
 async def get_resources(user: UserDepNoCSRF, request: Request,
                         q: str = Query(default='', description=docs.get_resources_entries_q_description),
                         orderby: str = Query(default='-creation_date', description=docs.get_resources_entries_orderby_description),
-                        scope: Optional[str] = Query(default=None, description=docs.get_resources_entries_scope_description),
+                        scope: str | None = Query(default=None, description=docs.get_resources_entries_scope_description),
                         pagenum: int = Query(default=1, description=docs.get_resources_entries_pagenum_description),
                         maxresults: int = Query(default=30, description=docs.get_resources_entries_maxresults_description)):
     if scope:
@@ -374,7 +373,7 @@ async def get_resource_changelog(db: DBDep,
                                                    pattern=r"^[^/]+$"),
                                  version: Version = Path(description=docs.get_resource_changelog_version_description,
                                                        pattern=r"^(?:[1-9]\d*\.|0\.)*(?:[1-9]\d*|0)(?:(?:a|b|rc)[1-9]\d*)?(-dev.*)?$"),
-                                 from_version: Optional[Version] = Query(None,
+                                 from_version: Version | None = Query(None,
                                                                          description=docs.get_resource_changelog_from_version_description,
                                                                          pattern=r"^(?:[1-9]\d*\.|0\.)*(?:[1-9]\d*|0)(?:(?:a|b|rc)[1-9]\d*)?(-dev.*)?$",
                                                                          alias='from')):

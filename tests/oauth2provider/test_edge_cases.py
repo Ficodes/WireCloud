@@ -12,10 +12,11 @@ import httpx
 import pytest
 
 from oauth2provider.test_oauth import (
-    oauth_app, oauth_client, login_user, authorize_client, exchange, AUDIENCE,
+    login_user, authorize_client, exchange, AUDIENCE,
 )
 from wirecloud import settings
 from wirecloud.oauth2provider import service
+from test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 
 
 def metadata_transport(monkeypatch, document, addresses=("93.184.216.34",), status=200):

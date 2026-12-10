@@ -17,7 +17,7 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from pydantic import BaseModel, Field, model_serializer
-from typing import Any, Optional
+from typing import Any
 
 from wirecloud.catalogue.crud import get_catalogue_resource_by_id
 from wirecloud.commons.auth.schemas import User
@@ -25,35 +25,35 @@ from wirecloud.database import Id, DBSession
 
 
 class WidgetLayout(BaseModel):
-    x: Optional[int] = Field(default=None, ge=0)   # None => auto position (GridStack autoPosition)
-    y: Optional[int] = Field(default=None, ge=0)
+    x: int | None = Field(default=None, ge=0)   # None => auto position (GridStack autoPosition)
+    y: int | None = Field(default=None, ge=0)
     w: int = Field(default=1, ge=1)
     h: int = Field(default=1, ge=1)
     minimized: bool = False
     titlevisible: bool = True
     fulldragboard: bool = False
     visible: bool = True
-    dock: Optional[str] = None
-    dock_mode: Optional[str] = "overlay"
+    dock: str | None = None
+    dock_mode: str | None = "overlay"
     dock_open: bool = False
 
 
 class WidgetPermissionsConfig(BaseModel):
-    close: Optional[bool] = None
-    configure: Optional[bool] = None
-    move: Optional[bool] = None
-    rename: Optional[bool] = None
-    resize: Optional[bool] = None
-    minimize: Optional[bool] = None
-    upgrade: Optional[bool] = None
+    close: bool | None = None
+    configure: bool | None = None
+    move: bool | None = None
+    rename: bool | None = None
+    resize: bool | None = None
+    minimize: bool | None = None
+    upgrade: bool | None = None
 
     def filtered_dict(self):
         return {k: v for k, v in self.model_dump().items() if v is not None}
 
 
 class WidgetPermissions(BaseModel):
-    editor: Optional[WidgetPermissionsConfig] = None
-    viewer: Optional[WidgetPermissionsConfig] = {}
+    editor: WidgetPermissionsConfig | None = None
+    viewer: WidgetPermissionsConfig | None = {}
 
     @model_serializer()
     def serialize(self):

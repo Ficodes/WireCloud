@@ -22,7 +22,8 @@ import secrets
 import inspect
 from urllib.parse import urlencode
 from bson import ObjectId
-from typing import Any, Callable, Union, Optional
+from typing import Any
+from collections.abc import Callable
 from secrets import compare_digest
 from hashlib import pbkdf2_hmac
 from base64 import b64decode, b64encode
@@ -64,7 +65,7 @@ async def consume_login_attempt(request: Request, db: DBSession) -> dict[str, An
 
 login_scheme = OAuth2PasswordBearer(scheme_name="User authentication", tokenUrl="api/auth/login/", auto_error=False)
 
-Token = Union[dict[str, Union[str, int, bool, dict[str, Union[str, int, bool, None]], None]], None]
+Token = dict[str, str | int | bool | dict[str, str | int | bool | None] | None] | None
 
 async def get_token_contents(token: Annotated[str, Depends(login_scheme)], request: Request, db: DBDep, csrf: bool) -> Token:
     if token is None:
@@ -134,7 +135,7 @@ async def get_token_contents_no_csrf(token: Annotated[str, Depends(login_scheme)
     return await get_token_contents(token, request, db, csrf=False)
 
 
-async def get_user(db: DBDep, token: Token, real_user: bool) -> Union[UserAll, None]:
+async def get_user(db: DBDep, token: Token, real_user: bool) -> UserAll | None:
     if token is None:
         return None
 
@@ -149,19 +150,19 @@ async def get_user(db: DBDep, token: Token, real_user: bool) -> Union[UserAll, N
     return user
 
 
-async def get_user_csrf(db: DBDep, token: Annotated[Token, Depends(get_token_contents_csrf)]) -> Union[UserAll, None]:
+async def get_user_csrf(db: DBDep, token: Annotated[Token, Depends(get_token_contents_csrf)]) -> UserAll | None:
     return await get_user(db, token, False)
 
 
-async def get_user_no_csrf(db: DBDep, token: Annotated[Token, Depends(get_token_contents_no_csrf)]) -> Union[UserAll, None]:
+async def get_user_no_csrf(db: DBDep, token: Annotated[Token, Depends(get_token_contents_no_csrf)]) -> UserAll | None:
     return await get_user(db, token, False)
 
 
-async def get_real_user_csrf(db: DBDep, token: Annotated[Token, Depends(get_token_contents_csrf)]) -> Union[UserAll, None]:
+async def get_real_user_csrf(db: DBDep, token: Annotated[Token, Depends(get_token_contents_csrf)]) -> UserAll | None:
     return await get_user(db, token, True)
 
 
-async def get_real_user_no_csrf(db: DBDep, token: Annotated[Token, Depends(get_token_contents_no_csrf)]) -> Union[UserAll, None]:
+async def get_real_user_no_csrf(db: DBDep, token: Annotated[Token, Depends(get_token_contents_no_csrf)]) -> UserAll | None:
     return await get_user(db, token, True)
 
 
@@ -170,7 +171,7 @@ UserDepNoCSRF = Annotated[UserAll, Depends(get_user_no_csrf)]
 RealUserDep = Annotated[UserAll, Depends(get_real_user_csrf)]
 RealUserDepNoCSRF = Annotated[UserAll, Depends(get_real_user_no_csrf)]
 
-async def get_session(db: DBDep, request: Request, token: Token) -> Union[Session, None]:
+async def get_session(db: DBDep, request: Request, token: Token) -> Session | None:
     if token is None:
         return None
 
@@ -189,11 +190,11 @@ async def get_session(db: DBDep, request: Request, token: Token) -> Union[Sessio
     )
 
 
-async def get_session_csrf(db: DBDep, request: Request, token: Annotated[Token, Depends(get_token_contents_csrf)]) -> Union[Session, None]:
+async def get_session_csrf(db: DBDep, request: Request, token: Annotated[Token, Depends(get_token_contents_csrf)]) -> Session | None:
     return await get_session(db, request, token)
 
 
-async def get_session_no_csrf(db: DBDep, request: Request, token: Annotated[Token, Depends(get_token_contents_no_csrf)]) -> Union[Session, None]:
+async def get_session_no_csrf(db: DBDep, request: Request, token: Annotated[Token, Depends(get_token_contents_no_csrf)]) -> Session | None:
     return await get_session(db, request, token)
 
 
@@ -227,8 +228,8 @@ def hash_password(password: str) -> str:
     return f'{algorithm}${iterations}${salt}${b64encode(hashed_password).decode("ascii")}'
 
 
-async def make_oidc_provider_request(endpoint: str, data: Optional[dict] = None, auth: Optional[str] = None,
-                                     auth_type: str = "Bearer", query: Optional[dict] = None) -> dict:
+async def make_oidc_provider_request(endpoint: str, data: dict | None = None, auth: str | None = None,
+                                     auth_type: str = "Bearer", query: dict | None = None) -> dict:
     headers = {
         'Accept': 'application/json'
     }

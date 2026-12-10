@@ -1,3 +1,4 @@
+from wirecloud.commons.utils.template.base import default_desktop_screen_size_id
 import json
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -263,7 +264,7 @@ def test_migrate_widget_positions_to_layouts():
 
     # Legacy default screenSizes: the converted (12-column-targeted) layout is remapped to the
     # id of the platform's new default desktop screen size, not the old config id
-    desktop_id = str(commands.default_desktop_screen_size_id())
+    desktop_id = str(default_desktop_screen_size_id())
     legacy_layouts = commands._migrate_widget_positions_to_layouts(
         positions, legacy_default_screen_sizes=True, legacy_layout=3
     )
@@ -314,7 +315,7 @@ async def test_convert_layouts_cmd_migrates_and_is_idempotent(monkeypatch, db_se
     monkeypatch.setattr(commands, "get_session", _get_session)
 
     workspace_id = ObjectId()
-    desktop_id = str(commands.default_desktop_screen_size_id())
+    desktop_id = str(default_desktop_screen_size_id())
     doc = {
         "_id": workspace_id,
         "name": "ws",

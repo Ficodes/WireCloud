@@ -23,7 +23,8 @@ from urllib.parse import quote_plus
 import orjson as json
 from bson.errors import InvalidId
 from hashlib import sha1, md5
-from typing import Any, Optional, Callable
+from typing import Any
+from collections.abc import Callable
 from fastapi import FastAPI, Request
 
 import wirecloud.platform as platform
@@ -31,7 +32,6 @@ from wirecloud import settings
 from wirecloud.catalogue.crud import get_catalogue_resource
 from wirecloud.commons.auth.crud import get_user_groups, get_all_user_permissions, get_group_by_id
 from wirecloud.commons.auth.routes import admin_router
-from wirecloud.commons.utils.http import get_absolute_reverse_url
 from wirecloud.commons.utils.template.schemas.macdschemas import Vendor, Name, Version
 from wirecloud.commons.utils.wgt import WgtFile
 from wirecloud.database import DBSession
@@ -112,7 +112,7 @@ class WirecloudCorePlugin(WirecloudPlugin):
 
     urls = patterns
 
-    def __init__(self, app: Optional[FastAPI]):
+    def __init__(self, app: FastAPI | None):
         super().__init__(app)
 
         if app is None:
@@ -258,8 +258,8 @@ class WirecloudCorePlugin(WirecloudPlugin):
             ),
         }
 
-    async def get_platform_context_current_values(self, db: DBSession, request: Optional[Request], user: Optional[UserAll],
-                                            session: Optional[Session]):
+    async def get_platform_context_current_values(self, db: DBSession, request: Request | None, user: UserAll | None,
+                                            session: Session | None):
         if user:
             username = user.username
             fullname = user.get_full_name()

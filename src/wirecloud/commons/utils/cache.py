@@ -18,7 +18,6 @@
 
 import hashlib
 from datetime import datetime, timezone
-from typing import Union, Optional
 
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse, HTMLResponse
@@ -57,7 +56,7 @@ def patch_cache_headers(response: Response, timestamp: int=None, cache_timeout: 
 
     return response
 
-def check_if_modified_since(request: Request, time_last_modified: Optional[datetime]) -> bool:
+def check_if_modified_since(request: Request, time_last_modified: datetime | None) -> bool:
     if_modified_since = request.headers.get("If-Modified-Since")
 
     if if_modified_since is None or time_last_modified is None:
@@ -72,8 +71,8 @@ def check_if_modified_since(request: Request, time_last_modified: Optional[datet
     return time_last_modified > if_modified_since
 
 class CacheableData(BaseModel):
-    data: Union[WorkspaceGlobalData, str]
-    timestamp: Union[datetime, float] = None
+    data: WorkspaceGlobalData | str
+    timestamp: datetime | float = None
     timeout: int = 0
     content_type: str = 'application/json; charset=UTF-8'
 

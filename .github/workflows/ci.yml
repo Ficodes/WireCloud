@@ -27,6 +27,9 @@ jobs:
       - name: Install core dependencies
         run: python -m pip install -r requirements.txt -r requirements-test.txt
 
+      - name: Lint
+        run: ruff check --output-format=github .
+
       - name: Test without optional MCP dependencies
         run: python -m pytest tests -q
 

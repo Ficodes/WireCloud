@@ -17,7 +17,6 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import json
-from typing import Union
 
 from fastapi import APIRouter, Request, Response, Body, Path
 
@@ -42,7 +41,7 @@ from wirecloud.translation import gettext as _
 preferences_router = APIRouter()
 
 
-def parse_values(preferences: list[PlatformPreferenceModel]) -> dict[str, dict[str, Union[bool, str]]]:
+def parse_values(preferences: list[PlatformPreferenceModel]) -> dict[str, dict[str, bool | str]]:
     return {pref.name: {'inherit': False, 'value': pref.value} for pref in preferences}
 
 
@@ -50,7 +49,7 @@ def parse_values(preferences: list[PlatformPreferenceModel]) -> dict[str, dict[s
     "/preferences/platform",
     summary=docs.get_platform_preference_collection_summary,
     description=docs.get_platform_preference_collection_description,
-    response_model=dict[str, dict[str, Union[bool, str]]],
+    response_model=dict[str, dict[str, bool | str]],
     response_description=docs.get_platform_preference_collection_response_description,
     responses={
         200: {"content": {"application/json": {"example": docs.get_platform_preference_collection_response_example}}},
@@ -94,7 +93,7 @@ async def get_platform_preferences(db: DBDep, request: Request, user: UserDepNoC
 @authentication_required()
 @consumes(["application/json"])
 async def create_platform_preferences(db: DBDep, user: UserDep,
-                                      preferences: dict[str, Union[str, PlatformPreferenceCreateValue]] = Body(
+                                      preferences: dict[str, str | PlatformPreferenceCreateValue] = Body(
                                           description=docs.create_platform_preference_collection_platform_preference_create_description,
                                           examples=docs.create_platform_preference_collection_platform_preference_create_example)):
     create_obj = PlatformPreferenceCreate(preferences=preferences)
@@ -161,7 +160,7 @@ async def get_workspace_preferences(db: DBDep, request: Request, user: UserDepNo
 @consumes(["application/json"])
 async def create_workspace_preferences(db: DBDep, request: Request, user: UserDep, workspace_id: Id = Path(
     description=docs.create_workspace_preference_collection_workspace_id_description),
-                                       preferences: dict[str, Union[str, WorkspacePreference]] = Body(
+                                       preferences: dict[str, str | WorkspacePreference] = Body(
                                            description=docs.create_workspace_preference_collection_platform_preference_create_description,
                                            examples=docs.create_workspace_preference_collection_platform_preference_create_example)):
     workspace = await get_workspace_by_id(db, workspace_id)
@@ -304,7 +303,7 @@ async def get_tab_preferences(db: DBDep, request: Request, user: UserDepNoCSRF, 
 async def create_tab_preferences(db: DBDep, request: Request, user: UserDep, workspace_id: Id = Path(
     description=docs.create_tab_preference_collection_workspace_id_description), tab_id: str = Path(
     description=docs.create_tab_preference_collection_tab_id_description),
-                                 preferences: dict[str, Union[str, TabPreference]] = Body(
+                                 preferences: dict[str, str | TabPreference] = Body(
                                      description=docs.create_tab_preference_collection_platform_preference_create_description,
                                      examples=docs.create_tab_preference_collection_platform_preference_create_example)):
     workspace = await get_workspace_by_id(db, workspace_id)

@@ -18,7 +18,6 @@
 
 from datetime import datetime, timezone
 from types import SimpleNamespace
-import sys
 
 import pytest
 from bson import ObjectId

@@ -17,7 +17,8 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from dataclasses import dataclass
-from typing import Any, Awaitable, Callable
+from typing import Any
+from collections.abc import Awaitable, Callable
 
 from wirecloud.mcp import docs, schemas
 from wirecloud.mcp.operations import preferences, resources, widgets, wiring, workspaces

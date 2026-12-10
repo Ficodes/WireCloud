@@ -24,7 +24,7 @@ import posixpath
 import stat
 import zipfile
 from datetime import timedelta
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import HTTPException
 
@@ -41,7 +41,7 @@ EXTRACTED_LIMIT = 500 * 1024 * 1024
 
 
 def validate_package(
-    content: bytes, _depth: int = 0, _budget: Optional[list[int]] = None
+    content: bytes, _depth: int = 0, _budget: list[int] | None = None
 ) -> tuple[WgtFile, MACD]:
     if not content or len(content) > PACKAGE_LIMIT:
         raise HTTPException(413, "Package must contain at most 100 MiB")

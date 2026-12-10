@@ -18,7 +18,6 @@
 
 import os.path
 import zipfile
-from typing import Optional
 from io import BytesIO
 
 from fastapi import APIRouter, Response, Request, Body, Form, UploadFile, File, Path
@@ -690,9 +689,9 @@ async def publish_workspace(db: DBDep, user: UserDep, request: Request,
                             workspace_id: Id = Path(description=docs.process_publish_service_workspace_id_description),
                             json_data: str = Form(alias="json", description=docs.process_publish_service_json_data_description,
                                                   examples=[docs.process_publish_service_json_data_example]),
-                            image: Optional[UploadFile] = File(None,
+                            image: UploadFile | None = File(None,
                                                                     description=docs.process_publish_service_image_file_description),
-                            smartphoneimage: Optional[UploadFile] = File(None,
+                            smartphoneimage: UploadFile | None = File(None,
                                                                               description=docs.process_publish_service_smartphoneimage_file_description)):  # TODO: put schema in json_data
     if not user.has_perm("WORKSPACE.PUBLISH"):
         return build_error_response(request, 403, _("You do not have permission to publish workspaces"))

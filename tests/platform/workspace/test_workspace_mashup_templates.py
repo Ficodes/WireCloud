@@ -9,7 +9,6 @@ from wirecloud.commons.utils.template.schemas.macdschemas import (
     MACDMashupResource,
     MACDMashupResourceLayout,
     MACDMashupWithParametrization,
-    MACDParametrizationOptions,
     MACDParametrizationOptionsSource,
     MACDParametrizationOptionsStatus,
     MACType,

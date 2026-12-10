@@ -16,7 +16,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Annotated, Any, Optional
+from typing import Annotated, Any
 
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -26,17 +26,17 @@ ScreenSizeKey = Annotated[str, StringConstraints(pattern=r'^\d+$')]
 
 
 class WidgetLayoutUpdate(BaseModel):          # partial update, every field optional
-    x: Optional[int] = Field(default=None, ge=0)
-    y: Optional[int] = Field(default=None, ge=0)
-    w: Optional[int] = Field(default=None, ge=1)
-    h: Optional[int] = Field(default=None, ge=1)
-    minimized: Optional[bool] = None
-    titlevisible: Optional[bool] = None
-    fulldragboard: Optional[bool] = None
-    visible: Optional[bool] = None
-    dock: Optional[str] = Field(default=None, description="Dock position. Null undocks the widget; omit to keep its current docking.")
-    dock_mode: Optional[str] = None
-    dock_open: Optional[bool] = None
+    x: int | None = Field(default=None, ge=0)
+    y: int | None = Field(default=None, ge=0)
+    w: int | None = Field(default=None, ge=1)
+    h: int | None = Field(default=None, ge=1)
+    minimized: bool | None = None
+    titlevisible: bool | None = None
+    fulldragboard: bool | None = None
+    visible: bool | None = None
+    dock: str | None = Field(default=None, description="Dock position. Null undocks the widget; omit to keep its current docking.")
+    dock_mode: str | None = None
+    dock_open: bool | None = None
 
 
 class WidgetInstanceDataCreate(BaseModel):
@@ -45,7 +45,7 @@ class WidgetInstanceDataCreate(BaseModel):
     layouts: dict[ScreenSizeKey, WidgetLayout] = {}
     read_only: bool = False
     permissions: WidgetPermissions = WidgetPermissions()
-    variable_values: Optional[dict[str, WidgetVariables]] = None
+    variable_values: dict[str, WidgetVariables] | None = None
 
 
 class WidgetInstanceDataPreference(BaseModel):
@@ -66,9 +66,9 @@ class WidgetInstanceData(WidgetInstanceDataCreate):   # unchanged apart from rem
 
 
 class WidgetInstanceDataUpdate(BaseModel):
-    id: Optional[str] = None
-    tab: Optional[str] = None
-    title: Optional[str] = None
-    widget: Optional[str] = None
-    move: Optional[bool] = None                 # viewer "move" permission toggle (unchanged behaviour)
-    layouts: Optional[dict[ScreenSizeKey, Optional[WidgetLayoutUpdate]]] = None
+    id: str | None = None
+    tab: str | None = None
+    title: str | None = None
+    widget: str | None = None
+    move: bool | None = None                 # viewer "move" permission toggle (unchanged behaviour)
+    layouts: dict[ScreenSizeKey, WidgetLayoutUpdate | None] | None = None

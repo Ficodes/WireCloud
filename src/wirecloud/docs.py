@@ -17,7 +17,6 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import orjson as json
-from typing import Optional
 from wirecloud.commons.utils.http import get_xml_error_response, get_json_error_response, HTTPError
 
 title = "WireCloud"
@@ -78,16 +77,16 @@ error_response_xml_schema = {
 }
 
 
-def generate_error_response_xml_example(description: str, details: Optional[dict] = None) -> str:
+def generate_error_response_xml_example(description: str, details: dict | None = None) -> str:
     return get_xml_error_response(None, "", 0, context={"error_msg": description, "details": details})
 
 
-def generate_error_response_json_example(description: str, details: Optional[dict] = None) -> str:
+def generate_error_response_json_example(description: str, details: dict | None = None) -> str:
     return get_json_error_response(None, "", 0, context={"error_msg": description, "details": details})
 
 
 def generate_error_response_openapi_description(model_desc: str, description: str,
-                                                details: Optional[dict] = None, include_schema: bool = True) -> dict:
+                                                details: dict | None = None, include_schema: bool = True) -> dict:
     result = {"description": model_desc,
               "content": {
                   "application/json": {
@@ -143,7 +142,7 @@ def generate_auth_required_response_openapi_description(model_desc: str, include
                                                        include_schema=include_schema)
 
 
-def generate_permission_denied_response_openapi_description(model_desc: str, msg: Optional[str], include_schema: bool = True) -> dict:
+def generate_permission_denied_response_openapi_description(model_desc: str, msg: str | None, include_schema: bool = True) -> dict:
     if msg is None:
         msg = "Permission denied"
     return generate_error_response_openapi_description(model_desc, msg, include_schema=include_schema)

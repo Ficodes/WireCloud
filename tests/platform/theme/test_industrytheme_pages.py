@@ -14,12 +14,13 @@ from babel.messages.pofile import read_po
 from jinja2 import Environment, nodes
 from lxml import html
 
-from commons.test_http_exception_pages import error_client
-from oauth2provider.test_oauth import oauth_app, oauth_client, login_user, authorize_client, AUDIENCE
+from oauth2provider.test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
+from oauth2provider.test_oauth import login_user, authorize_client, AUDIENCE
 from wirecloud import settings
 from wirecloud.commons.utils import theme as theme_utils
 from wirecloud.mcp import docs as mcp_docs
 from wirecloud.oauth2provider import service
+from commons.test_http_exception_pages import error_client  # noqa: F401  (pytest fixtures)
 
 THEME_PATH = Path(theme_utils.themes.__file__).parent / "industrytheme"
 TEMPLATES = sorted((THEME_PATH / "templates").rglob("*.html"))

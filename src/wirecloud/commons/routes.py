@@ -17,7 +17,6 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import logging
-from typing import Optional
 from fastapi import APIRouter, Request, Query
 from fastapi.responses import Response
 from fastapi.exceptions import RequestValidationError
@@ -139,10 +138,10 @@ def get_js_catalogue(themeactive: str, language: str):
 @produces(["application/json"])
 async def search_resources(db: DBDep, user: UserDepNoCSRF, request: Request,
                            namespace: str = Query(description=docs.get_search_resources_namespace_description),
-                           q: Optional[str] = Query(default='', description=docs.get_search_resources_q_description),
+                           q: str | None = Query(default='', description=docs.get_search_resources_q_description),
                            pagenum: int = Query(default=1, description=docs.get_search_resources_pagenum_description),
                            maxresults: int = Query(default=30, description=docs.get_search_resources_maxresults_description),
-                           orderby: Optional[str] = Query(default='', description=docs.get_search_resources_orderby_description)):
+                           orderby: str | None = Query(default='', description=docs.get_search_resources_orderby_description)):
 
     if not is_available_search_engine(namespace):
         return build_error_response(request, 422,  _(f'Invalid search namespace {namespace}'))

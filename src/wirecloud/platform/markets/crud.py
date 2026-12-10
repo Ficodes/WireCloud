@@ -16,7 +16,6 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional
 
 from bson import ObjectId
 
@@ -27,7 +26,7 @@ from wirecloud.platform.markets.models import DBMarket as MarketModel
 from wirecloud.platform.markets.schemas import Market
 
 
-async def get_markets_for_user(db: DBSession, user: Optional[User]) -> list[Market]:
+async def get_markets_for_user(db: DBSession, user: User | None) -> list[Market]:
     if user is not None and user.has_perm("MARKETPLACE.VIEW"):
         query = {}
     else:
@@ -39,7 +38,7 @@ async def get_markets_for_user(db: DBSession, user: Optional[User]) -> list[Mark
     return resources
 
 
-async def get_market_user(db: DBSession, market: Market) -> Optional[User]:
+async def get_market_user(db: DBSession, market: Market) -> User | None:
     query = {"_id": ObjectId(market.user_id)}
     user = await db.client.users.find_one(query)
     if user is None:

@@ -17,7 +17,7 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from http.cookies import BaseCookie, SimpleCookie
-from typing import AsyncGenerator, Optional, Union
+from collections.abc import AsyncGenerator
 
 from pydantic import BaseModel
 from fastapi import Request, WebSocket
@@ -27,14 +27,14 @@ from wirecloud.platform.workspace.models import Workspace
 
 
 class ProxyRequestData(BaseModel, arbitrary_types_allowed=True):
-    workspace: Optional[Workspace] = None
-    component_type: Optional[str] = None
-    component_id: Optional[str] = None
+    workspace: Workspace | None = None
+    component_type: str | None = None
+    component_id: str | None = None
     headers: dict[str, str] = {}
-    data: Union[AsyncGenerator[bytes, None], bytes, None] = None
+    data: AsyncGenerator[bytes, None] | bytes | None = None
     method: str = "GET"
-    url: Optional[str] = None
-    original_request: Union[Request, WebSocket, None] = None
+    url: str | None = None
+    original_request: Request | WebSocket | None = None
     cookies: BaseCookie = SimpleCookie()
-    user: Optional[UserAll] = None
+    user: UserAll | None = None
     is_ws: bool = False

@@ -24,7 +24,7 @@ if sys.version_info < (3, 11):
 
 # Make sure the wirecloud directory is identified as a module
 try:
-    from wirecloud import __init__
+    from wirecloud import __init__  # noqa: F401  (only checks that the package can be imported)
 except ImportError:
     from pathlib import Path
 

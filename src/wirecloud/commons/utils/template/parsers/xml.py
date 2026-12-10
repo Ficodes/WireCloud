@@ -106,8 +106,8 @@ MSG_XPATH = 't:msg'
 class ApplicationMashupTemplateParser(object):
     _info: MACD
 
-    _doc: Optional[etree.Element] = None
-    _component_description: Optional[etree.Element] = None
+    _doc: etree.Element | None = None
+    _component_description: etree.Element | None = None
     _parsed: bool = False
 
     _info: MACD
@@ -115,7 +115,7 @@ class ApplicationMashupTemplateParser(object):
 
     _type: MACType
 
-    def __init__(self, template: Union[bytes, str, etree.Element]):
+    def __init__(self, template: bytes | str | etree.Element):
         if isinstance(template, bytes):
             self._doc = etree.fromstring(template)
         elif isinstance(template, str):
@@ -152,7 +152,7 @@ class ApplicationMashupTemplateParser(object):
     def _xpath(self, query: str, element: etree.Element) -> list[etree.Element]:
         return element.xpath(query, namespaces={'t': WIRECLOUD_TEMPLATE_NS})
 
-    def get_xpath(self, query: str, element: etree.Element, required: bool = True) -> Optional[etree.Element]:
+    def get_xpath(self, query: str, element: etree.Element, required: bool = True) -> etree.Element | None:
         elements = self._xpath(query, element)
 
         if len(elements) == 0 and required:
@@ -265,7 +265,7 @@ class ApplicationMashupTemplateParser(object):
 
             target.behaviours.append(behaviour_info)
 
-    def _parse_wiring_component_view_info(self, target: Union[WiringVisualDescription, WiringBehaviour],
+    def _parse_wiring_component_view_info(self, target: WiringVisualDescription | WiringBehaviour,
                                           components_element: etree.Element) -> None:
         for component in self._xpath(COMPONENT_XPATH, components_element):
             component_info = WiringComponent(
@@ -288,7 +288,7 @@ class ApplicationMashupTemplateParser(object):
             elif component.get('type') == 'operator':
                 target.components.operator[str(component.get('id'))] = component_info
 
-    def _parse_wiring_connection_view_info(self, target: Union[WiringVisualDescription, WiringBehaviour],
+    def _parse_wiring_connection_view_info(self, target: WiringVisualDescription | WiringBehaviour,
                                            connections_element: etree.Element) -> None:
         for connection in self._xpath(CONNECTION_XPATH, connections_element):
             connection_info = WiringVisualDescriptionConnection(
@@ -500,7 +500,7 @@ class ApplicationMashupTemplateParser(object):
                 multiuser=prop.get('multiuser', 'false').lower() == 'true'
             ))
 
-    def _parse_preference_values(self, element: etree.Element) -> dict[str, Optional[str]]:
+    def _parse_preference_values(self, element: etree.Element) -> dict[str, str | None]:
         values = {}
 
         for preference in self._xpath(PREFERENCE_VALUE_XPATH, element):

@@ -16,7 +16,6 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Union
 
 from wirecloud.settings import cache
 from wirecloud.commons.auth.crud import get_user_preferences, set_user_preferences
@@ -65,7 +64,7 @@ async def update_preferences(db: DBSession, user: User, preferences: PlatformPre
 
 
 async def update_workspace_preferences(db: DBSession, user: User, workspace: Workspace,
-                                       preferences: dict[str, Union[str, WorkspacePreference]],
+                                       preferences: dict[str, str | WorkspacePreference],
                                        invalidate_cache: bool = True) -> None:
 
     changes = False
@@ -117,7 +116,7 @@ async def update_workspace_preferences(db: DBSession, user: User, workspace: Wor
 
 
 async def update_tab_preferences(db: DBSession, user: User, workspace: Workspace, tab: Tab,
-                                 preferences: dict[str, Union[str, TabPreference]]):
+                                 preferences: dict[str, str | TabPreference]):
     changes = False
     current_preferences = {}
     for current_preference in tab.preferences:

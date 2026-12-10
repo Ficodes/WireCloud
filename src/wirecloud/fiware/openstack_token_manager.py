@@ -18,7 +18,6 @@
 
 import aiohttp
 import asyncio
-from typing import Optional
 
 from wirecloud import settings
 from wirecloud.commons.auth.crud import update_user
@@ -119,7 +118,7 @@ class OpenStackTokenManager:
     def __init__(self, url: str):
         self.url = url
 
-    async def get_token(self, db: DBSession, user: UserAll, tenant_id: Optional[str]) -> str:
+    async def get_token(self, db: DBSession, user: UserAll, tenant_id: str | None) -> str:
         tenant_id = "__default__" if tenant_id is None else tenant_id
         if "openstack_token" in user.idm_data and tenant_id in user.idm_data["openstack_token"]:
             return user.idm_data["openstack_token"][tenant_id]
@@ -149,7 +148,7 @@ class OpenStackTokenManager:
 
         return os_token
 
-    async def get_openstack_token(self, username: str, idm_token: str, tenant_id: Optional[str]) -> str:
+    async def get_openstack_token(self, username: str, idm_token: str, tenant_id: str | None) -> str:
         # We love FIWARE process to get the token <3
 
         # Fist we get an initial token

@@ -17,7 +17,6 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import re
-from typing import Optional
 
 import wirecloud.catalogue.utils as catalogue_utils
 from wirecloud.commons.auth.models import Group
@@ -33,7 +32,7 @@ from wirecloud.commons.utils.http import PermissionDenied
 from wirecloud.commons.utils.template.writers.json import write_json_description
 
 
-async def install_resource(db: DBSession, wgt_file: WgtFile, executor_user: Optional[UserAll], restricted: bool = False) -> CatalogueResource:
+async def install_resource(db: DBSession, wgt_file: WgtFile, executor_user: UserAll | None, restricted: bool = False) -> CatalogueResource:
     if not isinstance(wgt_file, WgtFile):
         raise TypeError('wgt_file must be a WgtFile')
 
@@ -63,7 +62,7 @@ async def install_resource(db: DBSession, wgt_file: WgtFile, executor_user: Opti
     return resource
 
 
-async def install_component(db: DBSession, file_contents: WgtFile, executor_user: Optional[UserAll] = None,
+async def install_component(db: DBSession, file_contents: WgtFile, executor_user: UserAll | None = None,
                             public: bool = False, users: list[User] = [], groups: list[Group] = [],
                             restricted: bool = False) -> tuple[bool, CatalogueResource]:
     resource = await install_resource(db, file_contents, executor_user, restricted=restricted)

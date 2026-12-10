@@ -16,15 +16,12 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional
 
 from bson import ObjectId
 
-from wirecloud.catalogue.schemas import (CatalogueResourceCreate, CatalogueResource, CatalogueResourceBase,
-                                             CatalogueResourceType, CatalogueResourceXHTML)
+from wirecloud.catalogue.schemas import (CatalogueResourceCreate, CatalogueResource, CatalogueResourceType, CatalogueResourceXHTML)
 from wirecloud.catalogue.models import DBCatalogueResource as CatalogueResourceModel
 from wirecloud.catalogue.models import XHTML
-from wirecloud.commons.auth.crud import get_all_user_groups
 from wirecloud.commons.auth.models import Group
 from wirecloud.commons.auth.schemas import UserAll, User
 from wirecloud.commons.utils.template.schemas.macdschemas import (MACD, Vendor, Name, Version)
@@ -74,7 +71,7 @@ async def create_catalogue_resource(db: DBSession, resource: CatalogueResourceCr
     return result_schema
 
 
-async def get_catalogue_resource(db: DBSession, vendor: Vendor, short_name: Name, version: Version, type: Optional[CatalogueResourceType] = None) -> Optional[CatalogueResource]:
+async def get_catalogue_resource(db: DBSession, vendor: Vendor, short_name: Name, version: Version, type: CatalogueResourceType | None = None) -> CatalogueResource | None:
     if type is None:
         query = {"vendor": vendor, "short_name": short_name, "version": version}
     else:
@@ -87,7 +84,7 @@ async def get_catalogue_resource(db: DBSession, vendor: Vendor, short_name: Name
     return build_schema_from_resource(CatalogueResourceModel.model_validate(result))
 
 
-async def get_user_catalogue_resource(db: DBSession, user: User, vendor: Vendor, short_name: Name, version: Version) -> Optional[CatalogueResource]:
+async def get_user_catalogue_resource(db: DBSession, user: User, vendor: Vendor, short_name: Name, version: Version) -> CatalogueResource | None:
     query = {"vendor": vendor, "short_name": short_name, "version": version, "users": {"$in": [ObjectId(user.id)]}}
     result = await db.client.catalogue_resources.find_one(query)
 
@@ -105,7 +102,7 @@ async def get_user_catalogue_resources(db: DBSession, user: User, vendor: Vendor
     return [build_schema_from_resource(resource) for resource in resources]
 
 
-async def get_catalogue_resource_with_xhtml(db: DBSession, vendor: Vendor, short_name: Name, version: Version) -> Optional[CatalogueResourceXHTML]:
+async def get_catalogue_resource_with_xhtml(db: DBSession, vendor: Vendor, short_name: Name, version: Version) -> CatalogueResourceXHTML | None:
     query = {"vendor": vendor, "short_name": short_name, "version": version}
     result = await db.client.catalogue_resources.find_one(query)
 
@@ -115,7 +112,7 @@ async def get_catalogue_resource_with_xhtml(db: DBSession, vendor: Vendor, short
     return CatalogueResourceXHTML.model_validate(result)
 
 
-async def get_catalogue_resource_by_id(db: DBSession, resource_id: Id) -> Optional[CatalogueResource]:
+async def get_catalogue_resource_by_id(db: DBSession, resource_id: Id) -> CatalogueResource | None:
     query = {"_id": ObjectId(resource_id)}
     result = await db.client.catalogue_resources.find_one(query)
 
@@ -142,9 +139,9 @@ async def get_all_catalogue_resource_versions(db: DBSession, vendor: Vendor, sho
     return [build_schema_from_resource(resource) for resource in resources]
 
 
-async def get_catalogue_resource_versions_for_user(db: DBSession, vendor: Optional[Vendor] = None,
-                                                   short_name: Optional[Name] = None,
-                                                   user: Optional[UserAll] = None) -> list[CatalogueResource]:
+async def get_catalogue_resource_versions_for_user(db: DBSession, vendor: Vendor | None = None,
+                                                   short_name: Name | None = None,
+                                                   user: UserAll | None = None) -> list[CatalogueResource]:
     # Gets all public resources and the resources owned by the user or the groups the user belongs to
     base_query = {}
     if vendor is not None:

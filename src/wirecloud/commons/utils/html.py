@@ -17,7 +17,6 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import re
-from typing import Optional
 
 from lxml import etree
 from lxml.html import fragment_fromstring, XHTMLParser
@@ -45,7 +44,7 @@ def _serialize_children(doc) -> str:
     return (doc.text or '') + ''.join([etree.tostring(child, method='xml').decode('utf-8') for child in doc.iterchildren()])
 
 
-def clean_html(code: str, base_url: Optional[str] = None) -> str:
+def clean_html(code: str, base_url: str | None = None) -> str:
     parser = XHTMLParser()
     doc = fragment_fromstring(code, create_parent=True, parser=parser)
 

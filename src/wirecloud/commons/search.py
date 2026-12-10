@@ -16,7 +16,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional, Callable, Union
+from collections.abc import Callable
 from fastapi import Request
 
 from elasticsearch import AsyncElasticsearch
@@ -146,11 +146,11 @@ class SearchResponse(BaseModel):
     pagecount: int
     pagelen: int
     pagenum: int
-    results: list[Union[SearchUserOutput, SearchGroupOutput, SearchWorkspaceOutputResponse, ResourceOutResponse]]
+    results: list[SearchUserOutput | SearchGroupOutput | SearchWorkspaceOutputResponse | ResourceOutResponse]
     total: int
 
 
-def get_available_search_engines() -> dict[str, Callable[[str, int, int, Optional[str]], SearchResponse]]:
+def get_available_search_engines() -> dict[str, Callable[[str, int, int, str | None], SearchResponse]]:
     global _available_search_engines
 
     if _available_search_engines is None:
@@ -188,11 +188,11 @@ def is_available_rebuild_engine(indexname: str) -> bool:
     return indexname in get_available_rebuild_engines()
 
 
-def get_search_engine(indexname: str) -> Optional[Callable[[str, int, int, Optional[str]], SearchResponse]]:
+def get_search_engine(indexname: str) -> Callable[[str, int, int, str | None], SearchResponse] | None:
     return get_available_search_engines().get(indexname)
 
 
-def get_rebuild_engine(indexname: str) -> Optional[Callable[[DBSession], None]]:
+def get_rebuild_engine(indexname: str) -> Callable[[DBSession], None] | None:
     return get_available_rebuild_engines().get(indexname)
 
 
@@ -213,10 +213,10 @@ async def calculate_pagination(index: str, body: dict, pagenum: int, max_results
     return offset, pagecount, pagenum, total
 
 
-async def build_search_response(index: Union[str, list[str]], body: dict, pagenum: int,
+async def build_search_response(index: str | list[str], body: dict, pagenum: int,
                                 max_results: int,
-                                clean: Union[Callable[[dict], Union[SearchUserOutput, SearchGroupOutput, SearchWorkspaceOutputResponse, ResourceOutResponse]], Callable[[dict, Request], Union[SearchUserOutput, SearchGroupOutput, SearchWorkspaceOutputResponse, ResourceOutResponse]]],
-                                request: Optional[Request] = None) -> SearchResponse:
+                                clean: Callable[[dict], SearchUserOutput | SearchGroupOutput | SearchWorkspaceOutputResponse | ResourceOutResponse] | Callable[[dict, Request], SearchUserOutput | SearchGroupOutput | SearchWorkspaceOutputResponse | ResourceOutResponse],
+                                request: Request | None = None) -> SearchResponse:
     offset, pagecount, pagenum, total = await calculate_pagination(index=index, body=body, pagenum=pagenum, max_results=max_results)
 
     resp = await es_client.search(index=index, body=body, from_=offset, size=max_results)
@@ -248,7 +248,7 @@ def clean_user_out(hit: dict) -> SearchUserOutput:
     )
 
 
-async def search_users(querytext: str, pagenum: int, max_results: int, order_by: Optional[tuple[str]] = None) -> Optional[SearchResponse]:
+async def search_users(querytext: str, pagenum: int, max_results: int, order_by: tuple[str] | None = None) -> SearchResponse | None:
     body = {}
     if querytext:
         body = {"query": {"multi_match": {"query": querytext, "fields": USER_CONTENT_FIELDS}}}
@@ -304,7 +304,7 @@ def clean_group_out(hit: dict) -> SearchGroupOutput:
     )
 
 
-async def search_groups(querytext: str, pagenum: int, max_results: int, order_by: Optional[str] = None) -> Optional[SearchResponse]:
+async def search_groups(querytext: str, pagenum: int, max_results: int, order_by: str | None = None) -> SearchResponse | None:
     body = {}
     if querytext:
         body = {"query": {"multi_match": {"query": querytext, "fields": GROUP_CONTENT_FIELDS}}}
@@ -324,7 +324,7 @@ async def search_groups(querytext: str, pagenum: int, max_results: int, order_by
     return await build_search_response(index=GROUPS_INDEX, body=body, pagenum=pagenum, max_results=max_results, clean=clean_group_out)
 
 
-async def search_user_groups(querytext: str, pagenum: int, max_results: int, order_by: Optional[str] = None) -> Optional[SearchResponse]:
+async def search_user_groups(querytext: str, pagenum: int, max_results: int, order_by: str | None = None) -> SearchResponse | None:
     body = {}
     if querytext:
         all_fields = USER_CONTENT_FIELDS + GROUP_CONTENT_FIELDS

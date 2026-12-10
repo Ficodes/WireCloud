@@ -17,7 +17,6 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from fastapi import APIRouter, Request
-from typing import Optional
 
 from wirecloud.database import DBDep
 from wirecloud.platform.context.schemas import Context
@@ -28,7 +27,7 @@ router = APIRouter()
 
 
 @router.get("", response_model=Context)
-async def get_context(db: DBDep, request: Request, user: UserDepNoCSRF, session: SessionDepNoCSRF, theme: Optional[str] = None):
+async def get_context(db: DBDep, request: Request, user: UserDepNoCSRF, session: SessionDepNoCSRF, theme: str | None = None):
     context = Context(
         platform=await get_platform_context(db, request, user=user, session=session),
         workspace=get_workspace_context_definitions()

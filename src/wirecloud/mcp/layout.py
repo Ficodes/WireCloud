@@ -19,7 +19,8 @@
 from __future__ import annotations
 
 from heapq import heapify, heappop, heappush
-from typing import Any, Collection, Mapping, Sequence
+from typing import Any
+from collections.abc import Collection, Mapping, Sequence
 
 from fastapi import HTTPException
 

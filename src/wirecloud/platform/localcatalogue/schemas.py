@@ -16,7 +16,6 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional
 from pydantic import BaseModel, Field
 
 from wirecloud.commons.utils.template.schemas.macdschemas import MACD
@@ -37,8 +36,8 @@ class ResourceCreateData(BaseModel):
 class ResourceCreateFormData(BaseModel):
     force_create: bool = Field(False, description=docs.resource_create_form_data_force_create_description)
     public: bool = Field(False, description=docs.resource_create_form_data_public_description)
-    users: Optional[list[str]] = Field(None, description=docs.resource_create_form_data_users_description)
-    groups: Optional[list[str]] = Field(None, description=docs.resource_create_form_data_groups_description)
+    users: list[str] | None = Field(None, description=docs.resource_create_form_data_users_description)
+    groups: list[str] | None = Field(None, description=docs.resource_create_form_data_groups_description)
     install_embedded_resources: bool = Field(False, description=docs.resource_create_form_data_install_embedded_resources_description)
     file: bytes = Field(None, description=docs.resource_create_form_data_file_description)
 

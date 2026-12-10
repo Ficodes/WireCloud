@@ -18,7 +18,6 @@
 
 import zipfile
 import logging
-from typing import Union, Optional
 
 import orjson
 from fastapi import APIRouter, Request, Response, Query, UploadFile, Path
@@ -106,7 +105,7 @@ async def get_resource_collection(db: DBDep, user: UserDepNoCSRF, request: Reque
 
 @resources_router.post(
     "",
-    response_model=Union[MACD, MultipleResourcesInstalledResponse],
+    response_model=MACD | MultipleResourcesInstalledResponse,
     summary=docs.create_resource_summary,
     description=docs.create_resource_description,
     responses={
@@ -156,8 +155,8 @@ async def get_resource_collection(db: DBDep, user: UserDepNoCSRF, request: Reque
 async def create_resource(db: DBDep, user: UserDep, request: Request,
                           force_create: bool = Query(False, description=docs.create_resource_force_create_parameter_description),
                           public: bool = Query(False, description=docs.create_resource_public_parameter_description),
-                          users: Union[list[str], None] = Query(None, description=docs.create_resource_users_parameter_description),
-                          groups: Union[list[str], None] = Query(None, description=docs.create_resource_groups_parameter_description),
+                          users: list[str] | None = Query(None, description=docs.create_resource_users_parameter_description),
+                          groups: list[str] | None = Query(None, description=docs.create_resource_groups_parameter_description),
                           install_embedded_resources: bool = Query(False, description=docs.create_resource_install_embedded_resources_parameter_description)):
     if not user.has_perm("COMPONENT.INSTALL") and not user.is_superuser:
         return build_error_response(request, 403, _('You do not have permission to install components'))
@@ -335,7 +334,7 @@ async def get_resource_entry(db: DBDep, user: UserDepNoCSRF, request: Request,
     return response
 
 
-async def delete_resources(db: DBSession, user: UserAll, request: Request, vendor: str, name: str, version: Optional[str],
+async def delete_resources(db: DBSession, user: UserAll, request: Request, vendor: str, name: str, version: str | None,
                            allusers: bool, affected: bool) -> Response:
     if allusers and not user.is_superuser and not user.has_perm("COMPONENT.DELETE"):
         return build_error_response(request, 403, _('You are not allowed to delete resources'))

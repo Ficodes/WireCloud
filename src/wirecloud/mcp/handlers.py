@@ -18,7 +18,8 @@
 
 import inspect
 import json
-from typing import Any, Awaitable, Callable
+from typing import Any
+from collections.abc import Awaitable, Callable
 
 from fastapi import HTTPException
 from mcp.server.mcpserver.exceptions import ToolError

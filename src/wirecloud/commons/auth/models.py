@@ -18,7 +18,7 @@
 
 from pydantic import BaseModel, Field
 from datetime import datetime
-from typing import Optional, Any
+from typing import Any
 
 from wirecloud.commons.auth.schemas import Permission
 from wirecloud.database import Id
@@ -51,7 +51,7 @@ class Group(BaseModel, populate_by_name=True):
     users: list[Id] = []
 
     @property
-    def parent(self) -> Optional[Id]:
+    def parent(self) -> Id | None:
         if len(self.path) < 2:
             return None
         return self.path[-2]
@@ -59,8 +59,8 @@ class Group(BaseModel, populate_by_name=True):
 
 class DBUser(BaseModel, populate_by_name=True):
     id: Id = Field(alias="_id")
-    password: Optional[str]
-    last_login: Optional[datetime]
+    password: str | None
+    last_login: datetime | None
     is_superuser: bool
     username: str
     first_name: str
@@ -69,7 +69,7 @@ class DBUser(BaseModel, populate_by_name=True):
     is_staff: bool
     is_active: bool
     date_joined: datetime
-    idm_data: dict[str, dict[str, Optional[Any]]] = {}
+    idm_data: dict[str, dict[str, Any | None]] = {}
 
     user_permissions: list[Permission] = []
     groups: list[Id] = []

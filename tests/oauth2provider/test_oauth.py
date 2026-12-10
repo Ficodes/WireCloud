@@ -11,10 +11,10 @@ from httpx import ASGITransport, AsyncClient
 
 from wirecloud import settings
 from wirecloud.commons.auth import routes, utils as auth_utils
-from wirecloud.oauth2provider import service as delegated, routes as oauth_routes
+from wirecloud.oauth2provider import service as delegated
 from wirecloud.oauth2provider.pages import page_headers
 from wirecloud.oauth2provider.plugins import OAuth2ProviderPlugin
-from wirecloud.commons.auth.crud import create_token, create_user_db, invalidate_token, invalidate_tokens_by_idm_session
+from wirecloud.commons.auth.crud import create_token, create_user_db, invalidate_tokens_by_idm_session
 from wirecloud.commons.auth.schemas import UserCreate
 from wirecloud.commons.auth.utils import hash_password
 from wirecloud.database import get_session

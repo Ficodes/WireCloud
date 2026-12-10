@@ -17,8 +17,7 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from pydantic import BaseModel, Field, model_validator
-from typing import Optional
-from typing_extensions import Self
+from typing import Self
 
 from wirecloud.platform.markets import docs
 from wirecloud.commons.utils.http import validate_url_param
@@ -56,7 +55,7 @@ class MarketData(MarketOptions):
 
 class MarketEndpoint(BaseModel):
     market: str = Field(description=docs.market_endpoint_market_description)
-    store: Optional[str] = Field(None, description=docs.market_endpoint_store_description)
+    store: str | None = Field(None, description=docs.market_endpoint_store_description)
 
 
 class PublishData(BaseModel):

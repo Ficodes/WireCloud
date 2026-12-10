@@ -18,7 +18,6 @@
 
 import sys
 from pathlib import Path
-from unittest.mock import MagicMock, AsyncMock, patch
 
 # ---------------------------------------------------------------------------
 # 1. Path setup — tests/ must come BEFORE src/ so that the `settings` shim
