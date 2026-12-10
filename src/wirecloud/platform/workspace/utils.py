@@ -25,7 +25,7 @@ from fastapi import Request, Response
 
 import markdown
 from Crypto.Cipher import AES
-from Crypto.Util.Padding import pad
+from Crypto.Util.Padding import pad, unpad
 
 from wirecloud.catalogue.crud import get_catalogue_resource_by_id, get_catalogue_resource
 from wirecloud.catalogue.schemas import CatalogueResource
@@ -69,11 +69,28 @@ def encrypt_value(value: Any) -> str:
     return base64.b64encode(iv + encrypted).decode('utf-8')
 
 
-def decrypt_value(value: str) -> str:
-    cipher = AES.new(SECRET_KEY[:32].encode('utf-8'), AES.MODE_ECB)
+def decrypt_value(value: str) -> Any:
+    key = SECRET_KEY[:32].encode('utf-8')
     try:
-        value = cipher.decrypt(base64.b64decode(value))
-        return json.loads(value.decode('utf-8'))
+        data = base64.b64decode(value)
+    except Exception:
+        return ''
+
+    # Current format, written by encrypt_value: random IV + AES-CBC with PKCS#7 padding
+    if len(data) >= 2 * AES.block_size:
+        try:
+            cipher = AES.new(key, AES.MODE_CBC, data[:AES.block_size])
+            decrypted = unpad(cipher.decrypt(data[AES.block_size:]), AES.block_size)
+            return json.loads(decrypted.decode('utf-8'))
+        except Exception:
+            pass
+
+    # Legacy format of the Django-based WireCloud (AES-ECB with space padding), in
+    # case old values reach the database. Only read: values are always written
+    # with the current format.
+    try:
+        cipher = AES.new(key, AES.MODE_ECB)
+        return json.loads(cipher.decrypt(data).decode('utf-8'))
     except Exception:
         return ''
 
