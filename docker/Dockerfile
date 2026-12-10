@@ -28,13 +28,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY --from=builder /wheels /wheels
-COPY constraints-mcp.txt /app/constraints-mcp.txt
-RUN if [ "$WIRECLOUD_INSTALL_MCP" = "true" ]; then \
-        python -m pip install --no-cache-dir -c /app/constraints-mcp.txt /wheels/wirecloud-*.whl 'mcp==2.3.0'; \
-    else \
-        python -m pip install --no-cache-dir /wheels/wirecloud-*.whl; \
-    fi \
-    && rm -rf /wheels
+# requirements.txt fija la versión exacta de todas las dependencias (generado con uv);
+# se usa como restricción para que la imagen sea reproducible con o sin MCP.
+COPY requirements.txt /tmp/requirements.txt
+RUN wheel=$(ls /wheels/wirecloud-*.whl) \
+    && if [ "$WIRECLOUD_INSTALL_MCP" = "true" ]; then wheel="$wheel[mcp]"; fi \
+    && python -m pip install --no-cache-dir -c /tmp/requirements.txt "$wheel" \
+    && rm -rf /wheels /tmp/requirements.txt
 
 COPY docker/settings.py /app/docker/settings.py
 COPY docker/entrypoint.sh /app/docker/entrypoint.sh

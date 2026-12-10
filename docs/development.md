@@ -17,7 +17,7 @@ Set up the repository:
 python3 -m venv venv
 source venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -e '.[test,migration]'
+python -m pip install -c requirements.txt -e '.[test,mcp,migration]'
 npm ci
 npm run build
 ```
@@ -63,16 +63,16 @@ pytest --cov --cov-report=html
 
 ### OAuth and MCP integration
 
-CI runs the full backend suite on Python 3.11 and 3.13 with the pinned MCP
-dependencies, alongside the core Python 3.11 and JavaScript jobs. To reproduce
-the MCP environment in a Python 3.11+ virtual environment:
+CI runs the full backend suite on Python 3.11 and 3.13 with the locked
+dependencies, MCP included, alongside the core Python 3.11 and JavaScript jobs.
+To reproduce the CI environment in a Python 3.11+ virtual environment:
 
 ```bash
-python -m pip install -c constraints-mcp.txt -r requirements.txt -r requirements-test.txt mcp
+python -m pip install -r requirements.txt
 python -m pytest tests
 ```
 
-The PR coverage comparison uses Python 3.11 with these same MCP dependencies for
+The PR coverage comparison uses Python 3.11 with these same dependencies for
 both base and head, so the report includes the optional plugin's tests. A separate
 Python 3.11 job checks core compatibility without installing MCP.
 SDK-dependent tests check for `mcp.server` before collection and skip when the
@@ -117,23 +117,45 @@ mkdocs serve
 
 The navigation is declared in `mkdocs.yml`. Add each new page there; strict builds reject broken internal links and configuration warnings. Read the Docs uses `.readthedocs.yaml` and installs only `docs/requirements.txt`, so documentation builds remain independent of the application and its external services.
 
-## Release wheels
+## Python dependencies
 
-The package workflow builds the regular wheel once, then generates the standalone
-MCP variant from it:
+Dependencies are declared in two places with different purposes:
+
+- `pyproject.toml` lists the direct dependencies with version ranges. These are
+  the requirements of the published wheel, so they stay as open as possible;
+  raise a lower bound when an older version is no longer acceptable (for
+  example, because of a security advisory).
+- `requirements.txt` is a lock file generated with
+  [uv](https://docs.astral.sh/uv/) from `pyproject.toml`. It pins every
+  dependency, direct and indirect, including the `mcp` and `test` extras, and
+  works on every supported Python version and platform. CI, the Docker image and
+  development environments install from it, so the same commit always gets the
+  same dependencies. GitHub reads it to report vulnerable dependencies and
+  Dependabot updates it.
+
+Never edit `requirements.txt` by hand. After changing the dependencies in
+`pyproject.toml`, regenerate it with the command recorded in its header:
 
 ```bash
-python -m pip install build packaging
-python -m build --wheel
-python scripts/build-mcp-wheel.py dist/*.whl
+uv pip compile pyproject.toml --extra mcp --extra test --universal --python-version 3.11 -o requirements.txt
 ```
 
-Run the last command with the regular wheel only. It creates a second wheel with
-a `+mcp` local version, Python 3.11 minimum, and mandatory dependency pins from
-`constraints-mcp.txt`. Application files and frontend assets remain byte-identical;
-the script updates distribution metadata, installation paths, and wheel integrity
-records. CI verifies each wheel in a separate environment before storing both in
-the `wirecloud-wheels` artifact and attaching both files to published releases.
+To update every dependency to its latest allowed version, add `--upgrade`; to
+update a single one, add `--upgrade-package <name>`.
+
+## Release wheel
+
+The package workflow builds a single wheel with the compiled frontend and
+translation catalogs:
+
+```bash
+python -m pip install build
+python -m build --wheel
+```
+
+CI installs it in separate environments with and without the `mcp` extra,
+using `requirements.txt` as constraints, before storing it in the
+`wirecloud-wheels` artifact and attaching it to published releases.
 
 ## Translations
 

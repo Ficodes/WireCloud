@@ -20,12 +20,13 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            requirements-test.txt
+          cache-dependency-path: requirements.txt
 
       - name: Install core dependencies
-        run: python -m pip install -r requirements.txt -r requirements-test.txt
+        # The lock file includes the optional MCP SDK; remove it to test the core alone.
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip uninstall -y mcp
 
       - name: Test without optional MCP dependencies
         run: python -m pytest tests -q
@@ -48,13 +49,10 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            requirements-test.txt
-            constraints-mcp.txt
+          cache-dependency-path: requirements.txt
 
       - name: Install tested OAuth and MCP dependencies
-        run: python -m pip install -c constraints-mcp.txt -r requirements.txt -r requirements-test.txt mcp
+        run: python -m pip install -r requirements.txt
 
       - name: Require the MCP SDK
         # Missing optional dependencies must fail this job instead of skipping MCP tests.
@@ -108,10 +106,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: "pip"
-          cache-dependency-path: |
-            requirements.txt
-            requirements-test.txt
-            constraints-mcp.txt
+          cache-dependency-path: requirements.txt
 
       - name: Set up Node.js
         uses: actions/setup-node@v6
@@ -122,7 +117,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -c constraints-mcp.txt -r requirements.txt -r requirements-test.txt mcp
+          python -m pip install -r requirements.txt
 
       - name: Require the MCP SDK for complete coverage
         run: python -c "from mcp.server import MCPServer"

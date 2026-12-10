@@ -1,6 +1,0 @@
-# Tested MCP deployment constraints; install with:
-# python -m pip install -c constraints-mcp.txt '.[mcp]'
-mcp==2.3.0
-fastapi==0.166.0
-starlette==1.10.0
-sse-starlette==3.7.1

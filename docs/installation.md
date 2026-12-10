@@ -49,21 +49,16 @@ configuration is supplied through the same environment variables documented in
 
 ## Install from a release wheel
 
-Published GitHub releases contain two standalone wheels:
+Published GitHub releases contain a wheel (for example,
+`wirecloud-2.0.0-py3-none-any.whl`, Python 3.11+). It is also available in the
+`wirecloud-wheels` artifact on push and pull-request workflow runs. The wheel
+contains the complete application and compiled frontend and translation
+catalogs, so installation needs Python but does not need Node.js or npm. The MCP
+plugin is installed with the same wheel through the `mcp` extra.
 
-| Wheel (example release) | Python | Dependencies |
-| --- | --- | --- |
-| `wirecloud-2.0.0-py3-none-any.whl` | 3.11+ | Regular WireCloud installation. |
-| `wirecloud-2.0.0+mcp-py3-none-any.whl` | 3.11+ | WireCloud plus the MCP SDK and tested MCP dependency pins. |
-
-Both are available in the `wirecloud-wheels` artifact on push and pull-request
-workflow runs. Choose one wheel; each contains the complete application and
-compiled frontend and translation catalogs, so installation needs Python but
-does not need Node.js or npm.
-The MCP wheel uses a `+mcp` local version label to distinguish the release asset
-while retaining the same Python distribution name. Switching variants lets pip
-replace the installed WireCloud distribution without overlapping packages.
-The `+mcp` artifact is distributed through GitHub releases, rather than PyPI.
+The wheel declares version ranges for its dependencies. To install exactly the
+versions tested by CI, download the release's `requirements.txt` and pass it as
+constraints with `-c requirements.txt`, as the Docker image does.
 
 ### Install from PyPI (planned)
 
@@ -112,15 +107,13 @@ python -m pip install ./packages/wirecloud-2.0.0-py3-none-any.whl
 mkdir -p config data
 ```
 
-For MCP, create the environment using Python 3.11 or newer and install the other
-wheel instead:
+For MCP, install the wheel with the `mcp` extra instead:
 
 ```bash
-python -m pip install './packages/wirecloud-2.0.0+mcp-py3-none-any.whl'
+python -m pip install './packages/wirecloud-2.0.0-py3-none-any.whl[mcp]'
 ```
 
-Pip installs its MCP dependencies automatically; no extra or constraints argument
-is needed for this wheel. Enable the OAuth and MCP plugins and configure their
+Enable the OAuth and MCP plugins and configure their
 public URLs as described in [MCP setup](mcp.md#enable-the-plugin).
 
 WireCloud imports a Python module named `settings`. Put the directory containing

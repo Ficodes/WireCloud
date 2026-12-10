@@ -43,31 +43,31 @@ jobs:
       - name: Build wheel
         run: python -m build --wheel
 
-      - name: Build MCP wheel
-        run: python scripts/build-mcp-wheel.py dist/*.whl
-
-      - name: Verify both wheel installations
+      - name: Verify the wheel with and without MCP
         run: |
-          for wheel in dist/*.whl; do
+          wheel=$(ls dist/*.whl)
+          for target in "$wheel" "$wheel[mcp]"; do
             check_dir=$(mktemp -d)
             python -m venv "$check_dir"
-            "$check_dir/bin/python" -m pip install "$wheel"
+            "$check_dir/bin/python" -m pip install -c requirements.txt "$target"
             "$check_dir/bin/python" -m pip check
             "$check_dir/bin/python" -c "import wirecloud"
-            case "$wheel" in
-              *+mcp-*) "$check_dir/bin/python" -c "from mcp.server import MCPServer; import wirecloud.mcp" ;;
-            esac
           done
+          "$check_dir/bin/python" -c "from mcp.server import MCPServer; import wirecloud.mcp"
+          cp requirements.txt dist/requirements.txt
 
-      - name: Store both wheels
+      - name: Store wheel
         uses: actions/upload-artifact@v7
         with:
           name: wirecloud-wheels
-          path: dist/*.whl
+          # dist/requirements.txt: the lock file, published with the wheel
+          path: |
+            dist/*.whl
+            dist/requirements.txt
           if-no-files-found: error
 
   attach_to_release:
-    name: Attach regular and MCP wheels to release
+    name: Attach wheel to release
     if: github.event_name == 'release'
     needs: build_wheel
     runs-on: ubuntu-latest
@@ -81,11 +81,11 @@ jobs:
           name: wirecloud-wheels
           path: dist
 
-      - name: Upload both wheels to GitHub release
+      - name: Upload wheel to GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$RELEASE_TAG" dist/*.whl --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$RELEASE_TAG" dist/*.whl dist/requirements.txt --clobber --repo "$GITHUB_REPOSITORY"
 
   publish_docker_image:
     name: Publish Docker image (${{ matrix.variant }})

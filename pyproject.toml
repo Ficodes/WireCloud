@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "AGPL-3.0-or-later"}
 dependencies = [
-    "fastapi",
+    "fastapi>=0.166.0",  # starlette>=1.6: avisos de seguridad de 0.45.x
     "uvicorn[standard]",
     "pymongo",
     "passlib[bcrypt]",
@@ -23,7 +23,7 @@ dependencies = [
     "lxml",
     "markdown",
     "user-agents",
-    "PyJWT[crypto]",
+    "PyJWT[crypto]>=2.10.0",
     "aiohttp",
     "jinja2",
     "rdflib",
@@ -34,7 +34,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-mcp = ["mcp==2.3.0; python_version >= '3.11'"]
+mcp = ["mcp>=2.3.0,<3"]
 test = [
     "setuptools>=69",
     "pytest",
