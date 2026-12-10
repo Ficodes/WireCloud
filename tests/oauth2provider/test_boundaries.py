@@ -256,3 +256,15 @@ async def test_connections_omit_a_grant_that_expires_while_listing(oauth_client,
     monkeypatch.setattr(service, "now", clock)
     response = await oauth_client.get("/oauth2/connections", headers={"Accept": "application/json"})
     assert response.status_code == 200 and response.json()["connections"] == []
+
+
+async def test_authorize_reuses_only_well_formed_browser_binding_cookies(oauth_client, db_session):
+    await login_user(db_session, oauth_client)
+    valid = service.random_token()
+    oauth_client.cookies.set("wc_oauth_browser", valid)
+    assert (await pending_consent(oauth_client)).cookies["wc_oauth_browser"] == valid
+
+    for injected in ("x", "a" * 42 + ";", "a" * 44, "a" * 42 + " "):
+        oauth_client.cookies.set("wc_oauth_browser", injected)
+        browser = (await pending_consent(oauth_client)).cookies["wc_oauth_browser"]
+        assert browser != injected and len(browser) == 43
