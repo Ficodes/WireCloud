@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+import pytest
 from fastapi import Response
 from starlette.requests import Request
 
@@ -136,4 +137,29 @@ def test_install_all_middlewares():
         middleware.LocaleWSMiddleware,
         middleware.GZipMiddleware,
         middleware.ContentTypeUTF8Middleware,
+        middleware.APITrailingSlashMiddleware,
     ]
+
+
+@pytest.mark.parametrize(("scope_type", "path", "raw_path", "expected_path", "expected_raw_path"), [
+    ("http", "/api/workspaces/", b"/api/workspaces/", "/api/workspaces", b"/api/workspaces"),
+    ("websocket", "/api/workspace/1/tab/2/", b"/api/workspace/1/tab/2/", "/api/workspace/1/tab/2", b"/api/workspace/1/tab/2"),
+    ("http", "/api/workspaces//", None, "/api/workspaces", None),
+    ("http", "/api/workspaces", b"/api/workspaces", "/api/workspaces", b"/api/workspaces"),
+    ("http", "/workspace/owner/name/", b"/workspace/owner/name/", "/workspace/owner/name/", b"/workspace/owner/name/"),
+    ("lifespan", "/api/workspaces/", None, "/api/workspaces/", None),
+])
+async def test_api_trailing_slash_middleware(scope_type, path, raw_path, expected_path, expected_raw_path):
+    seen = []
+
+    async def app(scope, receive, send):
+        seen.append(scope)
+
+    scope = {"type": scope_type, "path": path}
+    if raw_path is not None:
+        scope["raw_path"] = raw_path
+    await middleware.APITrailingSlashMiddleware(app)(scope, None, None)
+
+    assert seen[0]["path"] == expected_path
+    assert seen[0].get("raw_path") == expected_raw_path
+    assert scope["path"] == path  # the caller's scope is not modified

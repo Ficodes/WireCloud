@@ -27,7 +27,7 @@ from wirecloud.commons.auth.utils import SessionDepNoCSRF, UserDepNoCSRF
 router = APIRouter()
 
 
-@router.get("/", response_model=Context)
+@router.get("", response_model=Context)
 async def get_context(db: DBDep, request: Request, user: UserDepNoCSRF, session: SessionDepNoCSRF, theme: Optional[str] = None):
     context = Context(
         platform=await get_platform_context(db, request, user=user, session=session),

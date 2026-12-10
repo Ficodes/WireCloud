@@ -41,7 +41,7 @@ markets_router = APIRouter()
 
 
 @markets_router.get(
-    "/",
+    "",
     summary=docs.get_market_collection_summary,
     description=docs.get_market_collection_description,
     response_model=list[MarketData],
@@ -72,7 +72,7 @@ async def get_market_collection(db: DBDep, user: UserDepNoCSRF, _request: Reques
     return result
 
 @markets_router.post(
-    "/",
+    "",
     summary=docs.create_market_collection_summary,
     description=docs.create_market_collection_description,
     status_code=201,

@@ -91,7 +91,7 @@ def test_core_plugin_init_and_market_constants(registered_route_paths):
     assert plugin.app is app
     paths = registered_route_paths(app)
     assert "/" in paths
-    assert "/api/context/" in paths
+    assert "/api/context" in paths
     assert "/workspace/{owner}/{name}" in paths
     assert "/showcase/media/{vendor}/{name}/{version}/{file_path:path}" in paths
 

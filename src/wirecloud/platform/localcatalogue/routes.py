@@ -23,6 +23,7 @@ from typing import Union, Optional
 import orjson
 from fastapi import APIRouter, Request, Response, Query, UploadFile, Path
 from fastapi.responses import StreamingResponse
+from starlette.convertors import Convertor, register_url_convertor
 
 import errno
 import os
@@ -61,8 +62,24 @@ resources_router = APIRouter()
 workspace_router = APIRouter()
 
 
+class ObjectIdConvertor(Convertor):
+    regex = "[0-9a-fA-F]{24}"
+
+    def convert(self, value: str) -> str:
+        return value
+
+    def to_string(self, value: str) -> str:
+        return value
+
+
+# /api/workspace/{workspace_id}/resources has the same shape as
+# /api/workspace/{owner}/{name}: only match it with a workspace id, so a
+# workspace called "resources" can still be read by owner and name.
+register_url_convertor("objectid", ObjectIdConvertor())
+
+
 @resources_router.get(
-    "/",
+    "",
     response_model=dict[str, MACD],
     summary=docs.get_resource_collection_summary,
     description=docs.get_resource_collection_description,
@@ -88,7 +105,7 @@ async def get_resource_collection(db: DBDep, user: UserDepNoCSRF, request: Reque
     return resources
 
 @resources_router.post(
-    "/",
+    "",
     response_model=Union[MACD, MultipleResourcesInstalledResponse],
     summary=docs.create_resource_summary,
     description=docs.create_resource_description,
@@ -464,7 +481,7 @@ async def get_resource_description(db: DBDep, request: Request, user: UserDepNoC
 
 
 @workspace_router.get(
-    "/{workspace_id}/resources",
+    "/{workspace_id:objectid}/resources",
     summary=docs.get_workspace_resource_collection_summary,
     description=docs.get_workspace_resource_collection_description,
     response_description=docs.get_workspace_resource_collection_response_description,
