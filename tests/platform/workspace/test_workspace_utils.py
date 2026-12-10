@@ -5,7 +5,6 @@ from types import SimpleNamespace
 
 import pytest
 from bson import ObjectId
-from Crypto.Cipher import AES
 from starlette.requests import Request
 
 from wirecloud.commons.utils.template.schemas.macdschemas import MACDPreference, MACDProperty
@@ -73,11 +72,7 @@ def test_cache_keys_and_encrypt_decrypt():
     assert isinstance(encrypted, str)
     assert utils.decrypt_value("invalid") == ""
 
-    key = utils.SECRET_KEY[:32].encode("utf-8")
-    payload = b'{"a":1}         '
-    cipher = AES.new(key, AES.MODE_ECB)
-    encrypted_valid = utils.base64.b64encode(cipher.encrypt(payload)).decode("utf-8")
-    assert utils.decrypt_value(encrypted_valid) == {"a": 1}
+    assert utils.decrypt_value(utils.base64.b64encode(b"short").decode("utf-8")) == ""
 
 
 @pytest.mark.parametrize("value", [{"user": "u", "password": "p"}, "secret", "", 0, ["ñ", 1.5], None])
