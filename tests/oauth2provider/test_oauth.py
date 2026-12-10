@@ -10,14 +10,19 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
 from wirecloud import settings
-from wirecloud.commons.auth import routes, utils as auth_utils
-from wirecloud.oauth2provider import service as delegated
-from wirecloud.oauth2provider.pages import page_headers
-from wirecloud.oauth2provider.plugins import OAuth2ProviderPlugin
-from wirecloud.commons.auth.crud import create_token, create_user_db, invalidate_tokens_by_idm_session
+from wirecloud.commons.auth import routes
+from wirecloud.commons.auth import utils as auth_utils
+from wirecloud.commons.auth.crud import (
+    create_token,
+    create_user_db,
+    invalidate_tokens_by_idm_session,
+)
 from wirecloud.commons.auth.schemas import UserCreate
 from wirecloud.commons.auth.utils import hash_password
 from wirecloud.database import get_session
+from wirecloud.oauth2provider import service as delegated
+from wirecloud.oauth2provider.pages import page_headers
+from wirecloud.oauth2provider.plugins import OAuth2ProviderPlugin
 
 AUDIENCE = "http://localhost/mcp"
 SCOPES = {"wirecloud:read": "Read accessible data", "wirecloud:workspace:write": "Edit workspaces"}
@@ -305,8 +310,8 @@ async def test_atomic_code_redemption(oauth_client, db_session):
 
 
 async def test_complete_authorization_through_a_new_provider(oauth_client, db_session, monkeypatch):
-    from wirecloud.platform.plugins import URLTemplate
     import wirecloud.platform.plugins as plugins
+    from wirecloud.platform.plugins import URLTemplate
     monkeypatch.setattr(settings, "OID_CONNECT_ENABLED", True)
     monkeypatch.setattr(settings, "OID_CONNECT_PLUGIN", "another-provider")
     monkeypatch.setattr(settings, "OID_CONNECT_FULLY_SYNC_GROUPS", False)
@@ -351,8 +356,9 @@ async def test_local_login_continuation(oauth_client, db_session, monkeypatch):
     oauth_client.cookies.clear()
     start = await oauth_client.get("/auth/login", params={"return_to": "/oauth2/connections"})
     assert "/login?return_to=" in start.headers["location"]
-    from wirecloud.commons import search
     from unittest.mock import AsyncMock
+
+    from wirecloud.commons import search
     monkeypatch.setattr(search, "es_client", AsyncMock())
     login = await oauth_client.post(start.headers["location"], json={"username": user.username, "password": "password"})
     assert login.status_code == 302, login.text

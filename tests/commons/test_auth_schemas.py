@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,7 +15,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from bson import ObjectId
 
@@ -34,7 +33,7 @@ def _make_user_all(permissions):
         is_superuser=False,
         is_staff=False,
         is_active=True,
-        date_joined=datetime.now(timezone.utc),
+        date_joined=datetime.now(UTC),
         last_login=None,
         idm_data={},
         groups=[],

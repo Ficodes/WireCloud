@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -19,26 +18,35 @@
 import re
 
 import jsonpatch
+from fastapi import APIRouter, Body, Path, Query, Request, Response
 
-from fastapi import APIRouter, Request, Path, Body, Response, Query
-
-from wirecloud.settings import cache
 from wirecloud import docs as root_docs
 from wirecloud.catalogue.crud import get_catalogue_resource
 from wirecloud.catalogue.schemas import CatalogueResourceType
 from wirecloud.commons.auth.crud import get_user_with_all_info
 from wirecloud.commons.auth.utils import UserDep, UserDepNoCSRF
 from wirecloud.commons.utils.cache import CacheableData
-from wirecloud.commons.utils.http import authentication_required, consumes, build_error_response, \
-    get_current_domain, get_absolute_reverse_url
+from wirecloud.commons.utils.http import (
+    authentication_required,
+    build_error_response,
+    consumes,
+    get_absolute_reverse_url,
+    get_current_domain,
+)
 from wirecloud.database import DBDep, Id
-from wirecloud.platform.wiring.schemas import WiringEntryPatch, WiringOperatorVariables
 from wirecloud.platform.wiring import docs
-from wirecloud.platform.wiring.utils import check_wiring, check_multiuser_wiring, get_operator_cache_key, \
-    generate_xhtml_operator_code, process_requirements
-from wirecloud.platform.workspace.crud import get_workspace_by_id, change_workspace
+from wirecloud.platform.wiring.schemas import WiringEntryPatch, WiringOperatorVariables
+from wirecloud.platform.wiring.utils import (
+    check_multiuser_wiring,
+    check_wiring,
+    generate_xhtml_operator_code,
+    get_operator_cache_key,
+    process_requirements,
+)
+from wirecloud.platform.workspace.crud import change_workspace, get_workspace_by_id
 from wirecloud.platform.workspace.models import WorkspaceWiring
 from wirecloud.platform.workspace.utils import VariableValueCacheManager, is_owner_or_has_permission
+from wirecloud.settings import cache
 from wirecloud.translation import gettext as _
 
 wiring_router = APIRouter()
@@ -149,8 +157,8 @@ async def patch_wiring_entry(db: DBDep, request: Request, user: UserDep,
     adding_connection = False
     adding_operator = False
     for p in req:
-        adding_connection = adding_connection or p.op == 'add' and p.path.startswith("/connections")
-        adding_operator = adding_operator or p.op == 'add' and p.path.startswith("/operators")
+        adding_connection = adding_connection or (p.op == 'add' and p.path.startswith("/connections"))
+        adding_operator = adding_operator or (p.op == 'add' and p.path.startswith("/operators"))
 
         if adding_connection and not is_owner_or_has_permission(user, workspace, "WORKSPACE.WIRING.CREATE") and not user.is_superuser:
                 return build_error_response(request, 403, _('You are not allowed to add connections to this workspace'))

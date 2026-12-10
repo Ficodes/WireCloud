@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,22 +17,26 @@
 
 import os
 
-from fastapi import APIRouter, Request, Path, Response, Query
+from fastapi import APIRouter, Path, Query, Request, Response
 from fastapi.responses import HTMLResponse
 
+import wirecloud.platform.widget.utils as showcase_utils
 from wirecloud import docs as root_docs
 from wirecloud.catalogue.crud import get_catalogue_resource_with_xhtml
-import wirecloud.platform.widget.utils as showcase_utils
-from wirecloud.commons.templates.tags import get_translation, get_url_from_view, get_static_path
+from wirecloud.commons.templates.tags import get_static_path, get_translation, get_url_from_view
 from wirecloud.commons.utils.cache import check_if_modified_since, patch_cache_headers
-from wirecloud.commons.utils.http import NotFound, build_downloadfile_response, get_absolute_reverse_url, \
-    build_error_response
-from wirecloud.commons.utils.template.schemas.macdschemas import Vendor, Name, Version
+from wirecloud.commons.utils.http import (
+    NotFound,
+    build_downloadfile_response,
+    build_error_response,
+    get_absolute_reverse_url,
+)
+from wirecloud.commons.utils.template.schemas.macdschemas import Name, Vendor, Version
 from wirecloud.commons.utils.theme import get_jinja2_templates
 from wirecloud.database import DBDep
 from wirecloud.platform.routes import get_current_theme, get_current_view
-from wirecloud.platform.widget.utils import get_widget_platform_style, process_widget_code
 from wirecloud.platform.widget import docs
+from wirecloud.platform.widget.utils import get_widget_platform_style, process_widget_code
 from wirecloud.translation import gettext as _
 
 widget_router = APIRouter()

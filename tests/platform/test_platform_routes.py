@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
 
 import jinja2
 import pytest
 from fastapi.responses import RedirectResponse
 from starlette.requests import Request
 
-from wirecloud.commons.utils.http import NotFound
 from wirecloud import main as main_module
+from wirecloud.commons.utils.http import NotFound
 from wirecloud.platform import routes
 
 

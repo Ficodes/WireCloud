@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
+import copy
 import errno
 import io
 import zipfile
-import copy
 from types import SimpleNamespace
 
 import pytest
@@ -12,14 +11,14 @@ from fastapi.responses import StreamingResponse
 from pydantic import TypeAdapter
 from starlette.requests import Request
 
-from wirecloud.main import app
 from wirecloud import main as main_module
 from wirecloud.commons.auth.utils import get_user_csrf, get_user_no_csrf
 from wirecloud.commons.utils.template import TemplateParseException, UnsupportedFeature
 from wirecloud.commons.utils.template.schemas.macdschemas import MACD
 from wirecloud.commons.utils.wgt import InvalidContents
-from wirecloud.platform.localcatalogue import routes
+from wirecloud.main import app
 from wirecloud.platform.localcatalogue import docs as local_docs
+from wirecloud.platform.localcatalogue import routes
 
 
 async def _noop_close():
@@ -55,7 +54,7 @@ def _patch_gettext(monkeypatch):
     monkeypatch.setattr(routes, "_", lambda text: text)
 
 
-@pytest.fixture()
+@pytest.fixture
 def auth_state():
     user = SimpleNamespace(
         id="507f1f77bcf86cd799439011",

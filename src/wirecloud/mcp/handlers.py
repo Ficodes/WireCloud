@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,8 +17,8 @@
 
 import inspect
 import json
-from typing import Any
 from collections.abc import Awaitable, Callable
+from typing import Any
 
 from fastapi import HTTPException
 from mcp.server.mcpserver.exceptions import ToolError

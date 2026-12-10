@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,20 +15,21 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import orjson
+import gettext as gt
 import os
 from gettext import GNUTranslations
-import gettext as gt
 from importlib import import_module
+from urllib.parse import parse_qs, urlparse
+
+import orjson
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
-from urllib.parse import urlparse, parse_qs
 
+from wirecloud import settings
 from wirecloud.commons.utils.http import get_absolute_reverse_url
 from wirecloud.commons.utils.theme import get_theme_translation
 from wirecloud.platform.plugins import get_constants, get_wirecloud_ajax_endpoints
 from wirecloud.translation import gettext as _trans
-from wirecloud import settings
 
 templates = Jinja2Templates(directory=os.path.join(os.path.dirname(__file__), './templatefiles'))
 

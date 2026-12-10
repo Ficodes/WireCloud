@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,15 +15,18 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from pydantic import BaseModel, StringConstraints, Field, model_validator, field_serializer
 from enum import Enum
 from typing import Annotated
 
-from wirecloud.platform.wiring.schemas import WiringEndpoints, Wiring
-from wirecloud.commons.utils.template.base import Contact, parse_contacts_info, TemplateParseException
+from pydantic import BaseModel, Field, StringConstraints, field_serializer, model_validator
 
+from wirecloud.commons.utils.template.base import (
+    Contact,
+    TemplateParseException,
+    parse_contacts_info,
+)
+from wirecloud.platform.wiring.schemas import Wiring, WiringEndpoints
 from wirecloud.translation import gettext as _
-
 
 IntegerStr = Annotated[str, StringConstraints(pattern=r'^\d+$')]
 SizeStr = Annotated[str, StringConstraints(pattern=r'^\d+(\.\d+)?\s*(px|%)?$')]

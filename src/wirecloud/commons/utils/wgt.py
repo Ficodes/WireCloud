@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,13 +15,13 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from io import BytesIO
 import os
 import re
+import zipfile
+from io import BytesIO
 from shutil import rmtree
 from typing import IO
 from urllib.request import pathname2url
-import zipfile
 
 from wirecloud.commons.utils.template import TemplateParser
 

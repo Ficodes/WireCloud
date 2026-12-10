@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -20,35 +19,77 @@ import os.path
 import zipfile
 from io import BytesIO
 
-from fastapi import APIRouter, Response, Request, Body, Form, UploadFile, File, Path
+from fastapi import APIRouter, Body, File, Form, Path, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 
 from wirecloud import docs as root_docs
-from wirecloud.catalogue.utils import wgt_deployer
 from wirecloud.catalogue.crud import get_catalogue_resource
-from wirecloud.commons.utils.http import produces, authentication_required, consumes, build_error_response
-from wirecloud.commons.utils.template import TemplateParser, is_valid_vendor, is_valid_name, is_valid_version
-from wirecloud.commons.utils.template.schemas.macdschemas import MACDMashupWithParametrization, MACType, MACD
+from wirecloud.catalogue.utils import wgt_deployer
+from wirecloud.commons.auth.utils import UserDep, UserDepNoCSRF
+from wirecloud.commons.utils.http import (
+    authentication_required,
+    build_error_response,
+    consumes,
+    produces,
+)
+from wirecloud.commons.utils.template import (
+    TemplateParser,
+    is_valid_name,
+    is_valid_vendor,
+    is_valid_version,
+)
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACD,
+    MACDMashupWithParametrization,
+    MACType,
+)
+from wirecloud.commons.utils.urlify import URLify
 from wirecloud.commons.utils.wgt import WgtFile
+from wirecloud.database import DBDep, Id
 from wirecloud.platform.markets.utils import get_local_catalogue
 from wirecloud.platform.preferences.crud import update_workspace_preferences
 from wirecloud.platform.search import add_workspace_to_index
-from wirecloud.platform.workspace.crud import get_workspace_list, create_empty_workspace, get_workspace_by_id, \
-    create_workspace, get_workspace_by_username_and_name, is_a_workspace_with_that_name, change_workspace, \
-    delete_workspace, change_tab, set_visible_tab
-from wirecloud.commons.auth.utils import UserDep, UserDepNoCSRF
-from wirecloud.platform.workspace.mashupTemplateGenerator import build_json_template_from_workspace, \
-    build_xml_template_from_workspace
-from wirecloud.platform.workspace.mashupTemplateParser import check_mashup_dependencies, MissingDependencies, \
-    fill_workspace_using_template
-from wirecloud.platform.workspace.schemas import WorkspaceData, WorkspaceCreate, WorkspaceGlobalData, \
-    WorkspaceEntry, TabCreate, TabData, TabCreateEntry, MashupMergeService
-from wirecloud.database import DBDep, Id
-from wirecloud.platform.workspace.utils import get_workspace_data, get_global_workspace_data, create_tab, \
-    get_tab_data, get_workspace_entry, is_owner_or_has_permission
 from wirecloud.platform.workspace import docs
+from wirecloud.platform.workspace.crud import (
+    change_tab,
+    change_workspace,
+    create_empty_workspace,
+    create_workspace,
+    delete_workspace,
+    get_workspace_by_id,
+    get_workspace_by_username_and_name,
+    get_workspace_list,
+    is_a_workspace_with_that_name,
+    set_visible_tab,
+)
+from wirecloud.platform.workspace.mashupTemplateGenerator import (
+    build_json_template_from_workspace,
+    build_xml_template_from_workspace,
+)
+from wirecloud.platform.workspace.mashupTemplateParser import (
+    MissingDependencies,
+    check_mashup_dependencies,
+    fill_workspace_using_template,
+)
+from wirecloud.platform.workspace.schemas import (
+    MashupMergeService,
+    TabCreate,
+    TabCreateEntry,
+    TabData,
+    WorkspaceCreate,
+    WorkspaceData,
+    WorkspaceEntry,
+    WorkspaceGlobalData,
+)
+from wirecloud.platform.workspace.utils import (
+    create_tab,
+    get_global_workspace_data,
+    get_tab_data,
+    get_workspace_data,
+    get_workspace_entry,
+    is_owner_or_has_permission,
+)
 from wirecloud.translation import gettext as _
-from wirecloud.commons.utils.urlify import URLify
 
 workspace_router = APIRouter()
 workspaces_router = APIRouter()

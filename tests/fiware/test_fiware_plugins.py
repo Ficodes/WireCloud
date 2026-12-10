@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
 
 import base64
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
@@ -29,7 +28,7 @@ def _sample_user(idm_data=None, username="user1"):
         is_superuser=False,
         is_staff=False,
         is_active=True,
-        date_joined=datetime.now(timezone.utc),
+        date_joined=datetime.now(UTC),
         last_login=None,
         idm_data=idm_data or {},
         groups=[],
@@ -330,7 +329,7 @@ async def test_plugin_config_validator_and_populate(monkeypatch):
     )
     await validate(config, False)
     expected_auth = base64.urlsafe_b64encode(b"app:secret").decode()
-    assert plugin.AUTH_TOKEN == expected_auth
+    assert expected_auth == plugin.AUTH_TOKEN
 
     populate_calls = []
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import inspect
 from types import SimpleNamespace
@@ -46,7 +45,7 @@ def test_error_response_builders_and_response_selection(monkeypatch):
         calls["n"] += 1
         if calls["n"] == 1:
             raise http.NotFound("x")
-        return Response(content=f"{page}:{title}".encode("utf-8"))
+        return Response(content=f"{page}:{title}".encode())
 
     monkeypatch.setattr(platform_routes, "render_wirecloud", _render)
     assert http.get_html_basic_error_response(req, "text/html", 404, {"error_msg": "x"}) == "500:Error"

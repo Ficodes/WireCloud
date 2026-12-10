@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,13 +16,13 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import random
-
-from pydantic import BaseModel, Field
 from datetime import datetime
 
-from wirecloud.settings import cache
+from pydantic import BaseModel, Field
+
 from wirecloud.commons.utils.template.schemas.macdschemas import MACD
 from wirecloud.database import Id
+from wirecloud.settings import cache
 
 
 class XHTML(BaseModel):

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,9 +15,10 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from pydantic import BaseModel, Field
 from datetime import datetime
 from typing import Any
+
+from pydantic import BaseModel, Field
 
 from wirecloud.commons.auth.schemas import Permission
 from wirecloud.database import Id

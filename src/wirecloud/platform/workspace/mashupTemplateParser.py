@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -21,7 +20,7 @@ from fastapi import Request
 
 from wirecloud.catalogue.crud import get_catalogue_resource
 from wirecloud.commons.auth.crud import get_user_by_id, get_user_with_all_info
-from wirecloud.commons.auth.schemas import UserAll, User
+from wirecloud.commons.auth.schemas import User, UserAll
 from wirecloud.commons.utils.db import save_alternative
 from wirecloud.commons.utils.template import TemplateParser
 from wirecloud.commons.utils.template.parsers import TemplateValueProcessor
@@ -32,17 +31,36 @@ from wirecloud.platform.context.utils import get_context_values
 from wirecloud.platform.iwidget.models import WidgetLayout
 from wirecloud.platform.iwidget.schemas import WidgetInstanceData
 from wirecloud.platform.iwidget.utils import save_widget_instance, set_initial_values
-from wirecloud.platform.preferences.crud import update_workspace_preferences, update_tab_preferences
-from wirecloud.platform.preferences.schemas import WorkspacePreference, TabPreference
-from wirecloud.platform.wiring.schemas import WiringConnectionEndpoint, WiringType, WiringConnection, \
-    WiringComponents, WiringVisualDescription, WiringVisualDescriptionConnection, WiringBehaviour
+from wirecloud.platform.preferences.crud import update_tab_preferences, update_workspace_preferences
+from wirecloud.platform.preferences.schemas import TabPreference, WorkspacePreference
+from wirecloud.platform.wiring.schemas import (
+    WiringBehaviour,
+    WiringComponents,
+    WiringConnection,
+    WiringConnectionEndpoint,
+    WiringType,
+    WiringVisualDescription,
+    WiringVisualDescriptionConnection,
+)
 from wirecloud.platform.wiring.utils import get_endpoint_name, is_empty_wiring
-from wirecloud.platform.workspace.crud import change_workspace, \
-    is_a_workspace_with_that_name, insert_workspace
-from wirecloud.platform.workspace.models import Workspace, WorkspaceExtraPreference, WorkspaceForcedValue, \
-    WorkspaceWiringOperator, WorkspaceAccessPermissions
-from wirecloud.platform.workspace.schemas import IdMapping, WorkspaceForcedValues, IdMappingOperator, \
-    IdMappingWidget
+from wirecloud.platform.workspace.crud import (
+    change_workspace,
+    insert_workspace,
+    is_a_workspace_with_that_name,
+)
+from wirecloud.platform.workspace.models import (
+    Workspace,
+    WorkspaceAccessPermissions,
+    WorkspaceExtraPreference,
+    WorkspaceForcedValue,
+    WorkspaceWiringOperator,
+)
+from wirecloud.platform.workspace.schemas import (
+    IdMapping,
+    IdMappingOperator,
+    IdMappingWidget,
+    WorkspaceForcedValues,
+)
 from wirecloud.platform.workspace.utils import create_tab
 from wirecloud.translation import gettext as _
 

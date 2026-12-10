@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,7 +15,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from bson import ObjectId
@@ -56,7 +55,7 @@ def _request_with_token(token: str = None, csrf_token: str = None, header_csrf: 
 
 
 def _make_access_token(token_id: ObjectId, csrf_required=True):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     return jwt.encode(
         {
             "sub": str(ObjectId()),
@@ -72,7 +71,7 @@ def _make_access_token(token_id: ObjectId, csrf_required=True):
 
 
 def _make_csrf_token(token_id: ObjectId, sub="csrf"):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     return jwt.encode(
         {
             "sub": sub,
@@ -195,7 +194,7 @@ async def test_get_user_and_session_wrappers(db_session, monkeypatch):
             is_superuser=False,
             is_staff=False,
             is_active=False,
-            date_joined=datetime.now(timezone.utc),
+            date_joined=datetime.now(UTC),
             last_login=None,
             idm_data={},
             groups=[],

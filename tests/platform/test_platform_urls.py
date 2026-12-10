@@ -1,10 +1,9 @@
-# -*- coding: utf-8 -*-
 
 import re
 
 from wirecloud.main import app
 from wirecloud.platform import urls
-from wirecloud.platform.plugins import get_plugin_urls, URLTemplate
+from wirecloud.platform.plugins import URLTemplate, get_plugin_urls
 
 
 def test_platform_url_patterns_shape():

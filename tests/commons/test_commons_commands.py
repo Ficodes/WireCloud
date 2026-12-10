@@ -1,12 +1,12 @@
-from wirecloud.commons.utils.template.base import default_desktop_screen_size_id
 import json
-from datetime import datetime, timezone
-from types import SimpleNamespace
 import sqlite3
+from datetime import UTC, datetime
+from types import SimpleNamespace
 
 from bson import ObjectId
 
 from wirecloud.commons import commands
+from wirecloud.commons.utils.template.base import default_desktop_screen_size_id
 
 
 def _legacy_database() -> sqlite3.Connection:
@@ -131,7 +131,7 @@ async def test_migrate_users_groups_organizations_teams_and_permissions(db_sessi
         assert alice["preferences"] == [{"name": "theme", "value": "dark"}]
         assert isinstance(alice["date_joined"], datetime)
         # BSON normalizes datetimes to naive UTC on retrieval.
-        assert alice["date_joined"].replace(tzinfo=timezone.utc).timestamp() == 1700000000
+        assert alice["date_joined"].replace(tzinfo=UTC).timestamp() == 1700000000
         assert bob["date_joined"].year == 2024
 
         # Re-running the migration reuses deterministic user/group identities.
@@ -151,8 +151,8 @@ def test_migration_value_normalizers():
     assert commands._as_bool("yes") is True
     assert commands._as_bool("0") is False
     assert commands._as_datetime(None) is None
-    assert commands._as_datetime(1700000000000).tzinfo == timezone.utc
-    assert commands._as_datetime("2024-01-02T03:04:05Z").tzinfo == timezone.utc
+    assert commands._as_datetime(1700000000000).tzinfo == UTC
+    assert commands._as_datetime("2024-01-02T03:04:05Z").tzinfo == UTC
 
 
 def test_migrate_screensizes_value():

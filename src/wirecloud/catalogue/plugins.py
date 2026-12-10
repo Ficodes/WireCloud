@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,15 +15,15 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import os
 import logging
+import os
 from collections.abc import Callable
+
 from fastapi import FastAPI
 
-from wirecloud.platform.plugins import WirecloudPlugin
-from wirecloud.catalogue.urls import patterns as catalogue_patterns
 from wirecloud.catalogue.routes import router as catalogue_router
-
+from wirecloud.catalogue.urls import patterns as catalogue_patterns
+from wirecloud.platform.plugins import WirecloudPlugin
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +45,7 @@ class WirecloudCataloguePlugin(WirecloudPlugin):
 
             # CATALOGUE_MEDIA_ROOT (default: BASEDIR/catalogue/media)
             if not hasattr(settings, 'CATALOGUE_MEDIA_ROOT'):
-                setattr(settings, 'CATALOGUE_MEDIA_ROOT', path.join(settings.BASEDIR, 'catalogue', 'media'))
+                settings.CATALOGUE_MEDIA_ROOT = path.join(settings.BASEDIR, 'catalogue', 'media')
 
             if not isinstance(settings.CATALOGUE_MEDIA_ROOT, str):
                 raise ValueError("CATALOGUE_MEDIA_ROOT must be a string")

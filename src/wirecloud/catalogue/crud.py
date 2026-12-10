@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -19,12 +18,17 @@
 
 from bson import ObjectId
 
-from wirecloud.catalogue.schemas import (CatalogueResourceCreate, CatalogueResource, CatalogueResourceType, CatalogueResourceXHTML)
-from wirecloud.catalogue.models import DBCatalogueResource as CatalogueResourceModel
 from wirecloud.catalogue.models import XHTML
+from wirecloud.catalogue.models import DBCatalogueResource as CatalogueResourceModel
+from wirecloud.catalogue.schemas import (
+    CatalogueResource,
+    CatalogueResourceCreate,
+    CatalogueResourceType,
+    CatalogueResourceXHTML,
+)
 from wirecloud.commons.auth.models import Group
-from wirecloud.commons.auth.schemas import UserAll, User
-from wirecloud.commons.utils.template.schemas.macdschemas import (MACD, Vendor, Name, Version)
+from wirecloud.commons.auth.schemas import User, UserAll
+from wirecloud.commons.utils.template.schemas.macdschemas import MACD, Name, Vendor, Version
 from wirecloud.database import DBSession, Id, commit
 
 

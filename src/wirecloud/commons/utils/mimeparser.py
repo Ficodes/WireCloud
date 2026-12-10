@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -125,8 +124,8 @@ def fitness_and_quality_parsed(mime_type: str, parsed_ranges: list[tuple[str, st
                 [1 for (key, value) in target_params.items() if key != 'q' and key in params and value == params[key]],
                 0
             )
-            fitness = (type == target_type) and 100 or 0
-            fitness += (subtype == target_subtype) and 10 or 0
+            fitness = ((type == target_type) and 100) or 0
+            fitness += ((subtype == target_subtype) and 10) or 0
             fitness += param_matches
             if fitness > best_fitness:
                 best_fitness = fitness
@@ -164,4 +163,4 @@ def best_match(supported: list[str], header: str) -> str:
             weighted_matches.append((quality, score, mime_type))
     weighted_matches.sort()
 
-    return weighted_matches and weighted_matches[-1][2] or ''
+    return (weighted_matches and weighted_matches[-1][2]) or ''

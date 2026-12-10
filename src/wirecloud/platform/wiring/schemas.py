@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,9 +15,10 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator, field_serializer
-from typing import Any, Annotated
 from enum import Enum
+from typing import Annotated, Any
+
+from pydantic import BaseModel, Field, StringConstraints, field_serializer, model_validator
 
 from wirecloud.platform.wiring import docs
 

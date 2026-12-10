@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -19,6 +18,7 @@
 import json
 import re
 from typing import Any
+
 from pydantic import BaseModel, Field
 
 from wirecloud.commons.utils.template import docs
@@ -53,7 +53,7 @@ class TemplateFormatError(TemplateParseException):
 
 class ObsoleteFormatError(TemplateFormatError):
     def __init__(self):
-        super(ObsoleteFormatError, self).__init__('Component description uses a no longer supported format')
+        super().__init__('Component description uses a no longer supported format')
 
 
 class UnsupportedFeature(Exception):

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,13 +15,14 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from collections.abc import Callable
 import logging
+from collections.abc import Callable
+
 from fastapi import FastAPI
 
 from wirecloud.platform.plugins import WirecloudPlugin
-from wirecloud.proxy.urls import patterns as proxy_patterns
 from wirecloud.proxy.routes import router as proxy_router
+from wirecloud.proxy.urls import patterns as proxy_patterns
 from wirecloud.proxy.utils import ValidationError, validation_error_handler
 from wirecloud.settings_validator import _set_default_if_missing
 
@@ -45,7 +45,7 @@ class WirecloudProxyPlugin(WirecloudPlugin):
         def validate_proxy_settings(settings, _offline: bool) -> None:
             # PROXY_WS_MAX_MSG_SIZE (default: 4 MiB)
             if not hasattr(settings, 'PROXY_WS_MAX_MSG_SIZE'):
-                setattr(settings, 'PROXY_WS_MAX_MSG_SIZE', 4 * 1024 * 1024)
+                settings.PROXY_WS_MAX_MSG_SIZE = 4 * 1024 * 1024
 
             if not isinstance(settings.PROXY_WS_MAX_MSG_SIZE, int):
                 raise ValueError("PROXY_WS_MAX_MSG_SIZE must be an integer")

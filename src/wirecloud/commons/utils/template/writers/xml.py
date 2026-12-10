@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -19,11 +18,20 @@
 from lxml import etree
 
 from wirecloud.commons.utils.template.base import stringify_contact_info
-from wirecloud.commons.utils.template.schemas.macdschemas import MACD, MACDMashup, MACType, \
-    MACDMashupResourcePreference
-from wirecloud.platform.wiring.schemas import WiringOperatorPreference, WiringVisualDescription, WiringBehaviour, \
-    WiringVisualDescriptionConnection, WiringConnectionHandlePositionType, WiringComponents
-
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACD,
+    MACDMashup,
+    MACDMashupResourcePreference,
+    MACType,
+)
+from wirecloud.platform.wiring.schemas import (
+    WiringBehaviour,
+    WiringComponents,
+    WiringConnectionHandlePositionType,
+    WiringOperatorPreference,
+    WiringVisualDescription,
+    WiringVisualDescriptionConnection,
+)
 from wirecloud.translation import gettext as _
 
 

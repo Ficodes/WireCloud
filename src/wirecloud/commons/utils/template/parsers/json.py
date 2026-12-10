@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,15 +16,25 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import orjson as json
-
 from pydantic import ValidationError
-from wirecloud.commons.utils.template.schemas.macdschemas import MACD, MACDWidget, MACDOperator, MACDMashup, MACDTranslationIndexUsage, MACType, Name, Vendor, Version
+
 from wirecloud.commons.utils.template.base import TemplateParseException
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACD,
+    MACDMashup,
+    MACDOperator,
+    MACDTranslationIndexUsage,
+    MACDWidget,
+    MACType,
+    Name,
+    Vendor,
+    Version,
+)
 from wirecloud.commons.utils.translation import get_trans_index
 from wirecloud.translation import gettext as _
 
 
-class JSONTemplateParser(object):
+class JSONTemplateParser:
     _info: MACD
 
     def __init__(self, template: str | bytes | dict):

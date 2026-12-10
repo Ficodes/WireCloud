@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from wirecloud.commons.exceptions import ErrorResponse
 

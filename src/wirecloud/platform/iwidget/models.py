@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,12 +15,13 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from pydantic import BaseModel, Field, model_serializer
 from typing import Any
+
+from pydantic import BaseModel, Field, model_serializer
 
 from wirecloud.catalogue.crud import get_catalogue_resource_by_id
 from wirecloud.commons.auth.schemas import User
-from wirecloud.database import Id, DBSession
+from wirecloud.database import DBSession, Id
 
 
 class WidgetLayout(BaseModel):

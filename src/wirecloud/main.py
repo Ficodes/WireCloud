@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -31,14 +30,15 @@ except ImportError:
     sys.path.insert(0, str(Path(__file__).parent.parent.resolve()))
 
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 
-from wirecloud.settings_validator import validate_settings
-from wirecloud.database import close
-from wirecloud.platform.plugins import get_plugins, get_extra_openapi_schemas
-from wirecloud.commons.middleware import install_all_middlewares
 from wirecloud import docs
+from wirecloud.commons.middleware import install_all_middlewares
+from wirecloud.database import close
+from wirecloud.platform.plugins import get_extra_openapi_schemas, get_plugins
+from wirecloud.settings_validator import validate_settings
 
 
 @asynccontextmanager

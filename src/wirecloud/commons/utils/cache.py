@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,15 +16,13 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import hashlib
-from datetime import datetime, timezone
+import time
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 
 from fastapi import Request, Response
-from fastapi.responses import JSONResponse, HTMLResponse
-
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel
-import time
-
-from email.utils import parsedate_to_datetime
 
 from wirecloud.commons.utils.http import http_date
 from wirecloud.platform.workspace.schemas import WorkspaceGlobalData
@@ -38,7 +35,7 @@ def patch_cache_headers(response: Response, timestamp: int=None, cache_timeout: 
     else:
         timestamp = int(timestamp / 1000)
 
-    if not 'Last-Modified' in response.headers:
+    if 'Last-Modified' not in response.headers:
         response.headers['Last-Modified'] = http_date(timestamp)
 
     if etag is not None:
@@ -63,8 +60,8 @@ def check_if_modified_since(request: Request, time_last_modified: datetime | Non
         return True
 
     try:
-        if_modified_since = parsedate_to_datetime(if_modified_since).replace(tzinfo=timezone.utc)
-        time_last_modified = time_last_modified.replace(tzinfo=timezone.utc)
+        if_modified_since = parsedate_to_datetime(if_modified_since).replace(tzinfo=UTC)
+        time_last_modified = time_last_modified.replace(tzinfo=UTC)
     except Exception:
         return True
 

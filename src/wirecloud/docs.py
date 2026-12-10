@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,7 +16,8 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import orjson as json
-from wirecloud.commons.utils.http import get_xml_error_response, get_json_error_response, HTTPError
+
+from wirecloud.commons.utils.http import HTTPError, get_json_error_response, get_xml_error_response
 
 title = "WireCloud"
 logo_url = "https://raw.githubusercontent.com/Wirecloud/wirecloud/develop/src/wirecloud/defaulttheme/static/images/logos/wc1.png"
@@ -103,10 +103,10 @@ def generate_error_response_openapi_description(model_desc: str, description: st
                       "example": description
                   },
                   "text/html": {
-                      "example": "<h1>{}</h1>".format(description)
+                      "example": f"<h1>{description}</h1>"
                   },
                   "application/xhtml+xml": {
-                      "example": "<h1>{}</h1>".format(description)
+                      "example": f"<h1>{description}</h1>"
                   }
               }}
 

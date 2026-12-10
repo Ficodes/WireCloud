@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,6 +15,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
+from wirecloud.oauth2provider.dependencies import require_access
 from wirecloud.oauth2provider.service import (
     OAuthPrincipal,
     OAuthResource,
@@ -24,7 +24,6 @@ from wirecloud.oauth2provider.service import (
     resource_metadata_url,
     verify_access_token,
 )
-from wirecloud.oauth2provider.dependencies import require_access
 
 __all__ = [
     "OAuthPrincipal",

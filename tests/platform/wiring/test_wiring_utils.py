@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from copy import deepcopy
 from types import SimpleNamespace
@@ -7,7 +6,12 @@ import pytest
 
 from wirecloud.platform.wiring import routes as _wiring_routes  # noqa: F401
 from wirecloud.platform.wiring import schemas, utils
-from wirecloud.platform.workspace.models import WorkspaceWiring, WorkspaceWiringOperator, DBWiringOperatorPreference, WiringOperatorPreferenceValue
+from wirecloud.platform.workspace.models import (
+    DBWiringOperatorPreference,
+    WiringOperatorPreferenceValue,
+    WorkspaceWiring,
+    WorkspaceWiringOperator,
+)
 
 
 @pytest.fixture(autouse=True)

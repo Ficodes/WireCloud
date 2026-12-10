@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -29,9 +28,9 @@ from typing import Any
 from fastapi import HTTPException
 
 from wirecloud.commons.auth.tokens import digest, now, random_token
-from wirecloud.commons.utils.wgt import WgtFile, InvalidContents
-from wirecloud.commons.utils.template import TemplateParser, TemplateParseException
+from wirecloud.commons.utils.template import TemplateParseException, TemplateParser
 from wirecloud.commons.utils.template.schemas.macdschemas import MACD
+from wirecloud.commons.utils.wgt import InvalidContents, WgtFile
 from wirecloud.database import DBSession
 from wirecloud.oauth2provider import OAuthPrincipal
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,23 +17,45 @@
 
 import json
 
-from fastapi import APIRouter, Request, Response, Body, Path
+from fastapi import APIRouter, Body, Path, Request, Response
 
-from wirecloud.commons.auth.crud import get_user_preferences, get_group_by_name, get_user_by_username, \
-    get_top_group_organization
+from wirecloud import docs as root_docs
+from wirecloud.commons.auth.crud import (
+    get_group_by_name,
+    get_top_group_organization,
+    get_user_by_username,
+    get_user_preferences,
+)
 from wirecloud.commons.auth.models import DBPlatformPreference as PlatformPreferenceModel
 from wirecloud.commons.auth.utils import UserDep, UserDepNoCSRF
-from wirecloud.commons.utils.http import build_error_response, consumes, authentication_required
+from wirecloud.commons.utils.http import authentication_required, build_error_response, consumes
 from wirecloud.database import DBDep, Id, commit
-from wirecloud.platform.preferences.crud import update_preferences, \
-    update_workspace_preferences, update_tab_preferences
-from wirecloud.platform.preferences.schemas import PlatformPreferenceCreate, WorkspacePreference, \
-    ShareListPreference, ShareListEnum, TabPreference, PlatformPreferenceCreateValue
-from wirecloud.platform.preferences.utils import get_tab_preference_values, get_workspace_preference_values
-from wirecloud.platform.workspace.crud import get_workspace_by_id, clear_workspace_users, \
-    clear_workspace_groups, add_user_to_workspace, add_group_to_workspace, change_workspace
-from wirecloud import docs as root_docs
 from wirecloud.platform.preferences import docs
+from wirecloud.platform.preferences.crud import (
+    update_preferences,
+    update_tab_preferences,
+    update_workspace_preferences,
+)
+from wirecloud.platform.preferences.schemas import (
+    PlatformPreferenceCreate,
+    PlatformPreferenceCreateValue,
+    ShareListEnum,
+    ShareListPreference,
+    TabPreference,
+    WorkspacePreference,
+)
+from wirecloud.platform.preferences.utils import (
+    get_tab_preference_values,
+    get_workspace_preference_values,
+)
+from wirecloud.platform.workspace.crud import (
+    add_group_to_workspace,
+    add_user_to_workspace,
+    change_workspace,
+    clear_workspace_groups,
+    clear_workspace_users,
+    get_workspace_by_id,
+)
 from wirecloud.platform.workspace.utils import is_owner_or_has_permission
 from wirecloud.translation import gettext as _
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,20 +17,20 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
 from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING, Any
 
 import jsonpatch
 from fastapi import HTTPException
 
 from wirecloud.catalogue.crud import get_catalogue_resource, get_catalogue_resource_by_id
 from wirecloud.database import Id
-from wirecloud.mcp.layout import component_nodes, placement_patches
 from wirecloud.mcp import schemas
+from wirecloud.mcp.layout import component_nodes, placement_patches
 from wirecloud.platform.wiring import routes
 from wirecloud.platform.wiring.schemas import Wiring, WiringConnectionEndpoint, WiringEntryPatch
-from wirecloud.platform.workspace.models import Workspace, WorkspaceWiringOperator
 from wirecloud.platform.workspace import routes as workspace_routes
+from wirecloud.platform.workspace.models import Workspace, WorkspaceWiringOperator
 from wirecloud.platform.workspace.utils import is_owner_or_has_permission
 
 if TYPE_CHECKING:

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,37 +15,53 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
+import errno
 import os
-import markdown
-from fastapi import APIRouter, Path, Query, Request, Response
+import zipfile
 from urllib.parse import urljoin
 from urllib.request import pathname2url, url2pathname
-import zipfile
-import errno
+
+import markdown
+from fastapi import APIRouter, Path, Query, Request, Response
 
 import wirecloud.catalogue.utils as catalogue_utils
+from wirecloud import docs as root_docs
+from wirecloud.catalogue import docs
+from wirecloud.catalogue.crud import (
+    get_all_catalogue_resource_versions,
+    get_catalogue_resource,
+    get_catalogue_resource_versions_for_user,
+    mark_resources_as_not_available,
+)
+from wirecloud.catalogue.schemas import (
+    CatalogueResourceDataSummary,
+    CatalogueResourceDataSummaryGroup,
+    CatalogueResourceDeleteResults,
+)
 from wirecloud.catalogue.search import add_resource_to_index, delete_resource_from_index
+from wirecloud.catalogue.utils import get_resource_data, get_resource_group_data
 from wirecloud.commons.auth.utils import UserDep, UserDepNoCSRF
-from wirecloud.commons.search import get_search_engine, SearchResponse
-from wirecloud.commons.utils.template.schemas.macdschemas import Vendor, Name, Version
-from wirecloud.commons.utils.http import (PermissionDenied, NotFound,
-                                              produces, consumes, authentication_required, XHTMLResponse,
-                                              force_trailing_slash, build_downloadfile_response,
-                                              get_absolute_reverse_url, build_error_response)
+from wirecloud.commons.search import SearchResponse, get_search_engine
 from wirecloud.commons.utils.downloader import download_local_file
 from wirecloud.commons.utils.html import clean_html, filter_changelog
-from wirecloud.commons.utils.version import Version as VersionType
-from wirecloud.commons.utils.wgt import WgtFile, InvalidContents
+from wirecloud.commons.utils.http import (
+    NotFound,
+    PermissionDenied,
+    XHTMLResponse,
+    authentication_required,
+    build_downloadfile_response,
+    build_error_response,
+    consumes,
+    force_trailing_slash,
+    get_absolute_reverse_url,
+    produces,
+)
 from wirecloud.commons.utils.template import TemplateParseException
-from wirecloud.catalogue import docs
-from wirecloud import docs as root_docs
-from wirecloud.catalogue.schemas import (CatalogueResourceDataSummary, CatalogueResourceDataSummaryGroup,
-                                             CatalogueResourceDeleteResults)
-from wirecloud.catalogue.crud import (get_catalogue_resource_versions_for_user, get_catalogue_resource,
-                                          get_all_catalogue_resource_versions, mark_resources_as_not_available)
-from wirecloud.catalogue.utils import get_resource_group_data, get_resource_data
-from wirecloud.platform.localcatalogue.utils import install_component
+from wirecloud.commons.utils.template.schemas.macdschemas import Name, Vendor, Version
+from wirecloud.commons.utils.version import Version as VersionType
+from wirecloud.commons.utils.wgt import InvalidContents, WgtFile
 from wirecloud.database import DBDep
+from wirecloud.platform.localcatalogue.utils import install_component
 from wirecloud.translation import gettext as _
 
 router = APIRouter()
@@ -241,7 +256,7 @@ async def delete_resource_versions(db: DBDep,
         raise NotFound()
     elif not await resources[0].is_removable_by(db, user, vendor=True):
         msg = _("user %(username)s is not the owner of the resource %(resource_id)s") % {
-            'username': user.username, 'resource_id': '{}/{}'.format(vendor, name)}
+            'username': user.username, 'resource_id': f'{vendor}/{name}'}
         raise PermissionDenied(msg)
 
     # TODO Actually delete the resources
@@ -333,7 +348,7 @@ async def delete_resource_version(db: DBDep,
         raise NotFound()
     elif not await resource.is_removable_by(db, user, vendor=True):
         msg = _("user %(username)s is not the owner of the resource %(resource_id)s") % {
-            'username': user.username, 'resource_id': '{}/{}/{}'.format(vendor, name, version)}
+            'username': user.username, 'resource_id': f'{vendor}/{name}/{version}'}
         raise PermissionDenied(msg)
 
     # TODO Actually delete the resources

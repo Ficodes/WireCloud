@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -38,9 +37,9 @@ class WirecloudMCPPlugin(WirecloudPlugin):
 
         # Builds and ordinary installations must not import the optional SDK.
         try:
-            from wirecloud.mcp.server import create_server
-            from wirecloud.mcp.routes import create_router
             from wirecloud.mcp.middleware import MCPCORSMiddleware
+            from wirecloud.mcp.routes import create_router
+            from wirecloud.mcp.server import create_server
             from wirecloud.mcp.tools import SCOPES
         except ImportError as exc:
             raise ImproperlyConfigured("Install wirecloud[mcp] to enable the MCP plugin") from exc

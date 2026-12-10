@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -23,12 +22,17 @@ from lxml import etree
 from pydantic import ValidationError
 
 from wirecloud.commons.utils.mimeparser import InvalidMimeType, parse_mime_type
-from wirecloud.commons.utils.template.base import is_valid_name, is_valid_vendor, is_valid_version, \
-    convert_legacy_layout, default_desktop_screen_size_id, resolve_legacy_screen_sizes
+from wirecloud.commons.utils.template.base import (
+    convert_legacy_layout,
+    default_desktop_screen_size_id,
+    is_valid_name,
+    is_valid_vendor,
+    is_valid_version,
+    resolve_legacy_screen_sizes,
+)
 from wirecloud.commons.utils.template.schemas.macdschemas import *
 from wirecloud.platform.wiring.schemas import *
 from wirecloud.platform.wiring.utils import get_wiring_skeleton
-
 from wirecloud.translation import gettext as _
 
 # Namespaces used by rdflib
@@ -52,7 +56,7 @@ def possible_int(value):
         return value
 
 
-class RDFTemplateParser(object):
+class RDFTemplateParser:
     _type: MACType
     _info: MACD
     _graph: rdflib.Graph | None = None

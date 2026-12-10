@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,16 +15,16 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import inspect
 import gettext as gt
-import os
+import inspect
 import logging
-from gettext import NullTranslations
+import os
 from collections.abc import Callable
+from gettext import NullTranslations
+
 from fastapi import Request, WebSocket
 
 from wirecloud import settings
-
 
 translations = {}
 

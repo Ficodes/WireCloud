@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,26 +15,26 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import socket
-from email.utils import formatdate
-from inspect import Signature
-import re
+import inspect
 import mimetypes
+import os
+import posixpath
+import random
+import re
+import socket
+import string
+from collections.abc import Callable
+from email.utils import formatdate
+from functools import wraps
+from inspect import Signature
+from typing import Any
+from urllib.parse import quote, unquote, urljoin, urlparse
 
 import orjson as json
-import inspect
-import posixpath
-import os
-import random
-import string
-from functools import wraps
-from lxml import etree
 from fastapi import Request, Response
 from fastapi.responses import FileResponse
+from lxml import etree
 from pydantic import BaseModel
-from typing import Any
-from collections.abc import Callable
-from urllib.parse import urljoin, unquote, urlparse, quote
 
 from wirecloud.commons.auth.utils import UserDepNoCSRF
 from wirecloud.commons.utils import mimeparser

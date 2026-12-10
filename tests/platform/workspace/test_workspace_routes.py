@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from types import SimpleNamespace
 
@@ -23,7 +22,7 @@ def _patch_gettext(monkeypatch):
     monkeypatch.setattr(routes, "_", lambda text: text)
 
 
-@pytest.fixture()
+@pytest.fixture
 def auth_state():
     state = {
         "perms": set(),

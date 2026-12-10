@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -22,17 +21,21 @@ import base64
 import hmac
 import ipaddress
 import socket
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any, NoReturn
-from collections.abc import Collection, Mapping
 from urllib.parse import urlsplit
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 
 from wirecloud import settings
-from wirecloud.commons.auth.crud import get_user_with_all_info, get_user_with_all_info_by_username, is_token_valid
+from wirecloud.commons.auth.crud import (
+    get_user_with_all_info,
+    get_user_with_all_info_by_username,
+    is_token_valid,
+)
 from wirecloud.commons.auth.schemas import UserAll
 from wirecloud.commons.auth.tokens import digest, now, pkce, random_token, utc
 from wirecloud.database import DBSession, Id, commit
@@ -256,7 +259,7 @@ async def metadata_client(client_id: str) -> dict[str, Any]:
         ):
             raise ValueError()
         return dict(validate_client(data), client_id=client_id)
-    except (ValueError, OSError, asyncio.TimeoutError, httpx.HTTPError):
+    except (TimeoutError, ValueError, OSError, httpx.HTTPError):
         oauth_error("invalid_client", "Cannot resolve client metadata")
 
 

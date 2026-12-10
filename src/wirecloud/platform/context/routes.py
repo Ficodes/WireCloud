@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,10 +17,10 @@
 
 from fastapi import APIRouter, Request
 
+from wirecloud.commons.auth.utils import SessionDepNoCSRF, UserDepNoCSRF
 from wirecloud.database import DBDep
 from wirecloud.platform.context.schemas import Context
 from wirecloud.platform.context.utils import get_platform_context, get_workspace_context_definitions
-from wirecloud.commons.auth.utils import SessionDepNoCSRF, UserDepNoCSRF
 
 router = APIRouter()
 

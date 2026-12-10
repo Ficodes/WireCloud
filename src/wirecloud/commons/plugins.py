@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,31 +16,31 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from argparse import _SubParsersAction
-from typing import Any
 from collections.abc import Callable
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
-from wirecloud.commons.auth.routes import router as auth_router
 from wirecloud.commons.auth.routes import base_router as auth_base_router
+from wirecloud.commons.auth.routes import router as auth_router
 from wirecloud.commons.auth.schemas import UserLogin
 from wirecloud.commons.commands import setup_commands
 from wirecloud.commons.exceptions import ErrorResponse
-from wirecloud.commons.routes import router as commons_router
 from wirecloud.commons.routes import (
     error_response_handler,
+    general_exception_handler,
     http_exception_handler,
-    permission_denied_handler,
     not_found_handler,
+    permission_denied_handler,
     validation_exception_handler,
     value_error_handler,
-    general_exception_handler
 )
+from wirecloud.commons.routes import router as commons_router
 from wirecloud.commons.urls import get_urlpatterns
-from wirecloud.commons.utils.http import PermissionDenied, NotFound
-from wirecloud.platform.plugins import WirecloudPlugin, URLTemplate
+from wirecloud.commons.utils.http import NotFound, PermissionDenied
+from wirecloud.platform.plugins import URLTemplate, WirecloudPlugin
 
 
 class WirecloudCommonsPlugin(WirecloudPlugin):

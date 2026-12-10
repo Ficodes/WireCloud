@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,9 +15,10 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import re
 import base64
-from urllib.parse import unquote, quote as urlquote, urlparse
+import re
+from urllib.parse import quote as urlquote
+from urllib.parse import unquote, urlparse
 
 from fastapi import Request
 

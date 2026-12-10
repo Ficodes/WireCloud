@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from types import SimpleNamespace
 
@@ -6,8 +5,8 @@ import pytest
 from bson import ObjectId
 
 from wirecloud import main as main_module
-from wirecloud.main import app
 from wirecloud.commons.auth.utils import get_user_csrf, get_user_no_csrf
+from wirecloud.main import app
 from wirecloud.platform.iwidget import routes
 from wirecloud.platform.iwidget.models import WidgetInstance, WidgetLayout, WidgetPermissions
 from wirecloud.platform.iwidget.schemas import WidgetInstanceData
@@ -27,7 +26,7 @@ def _patch_gettext(monkeypatch):
     monkeypatch.setattr(routes, "_", lambda text: text)
 
 
-@pytest.fixture()
+@pytest.fixture
 def auth_state():
     user = SimpleNamespace(
         id="507f1f77bcf86cd799439011",

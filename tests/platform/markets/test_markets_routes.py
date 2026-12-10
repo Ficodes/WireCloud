@@ -1,13 +1,12 @@
-# -*- coding: utf-8 -*-
 
 from types import SimpleNamespace
 
 import pytest
 
-from wirecloud.main import app
 from wirecloud import main as main_module
-from wirecloud.platform.markets import routes
 from wirecloud.commons.auth.utils import get_user_csrf, get_user_no_csrf
+from wirecloud.main import app
+from wirecloud.platform.markets import routes
 
 
 async def _noop_close():
@@ -38,7 +37,7 @@ def _user(username="alice", is_superuser=False, can_create=False, can_delete=Fal
     )
 
 
-@pytest.fixture()
+@pytest.fixture
 def auth_user():
     return _user()
 

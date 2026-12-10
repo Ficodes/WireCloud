@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,7 +15,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -27,7 +26,13 @@ from httpx import ASGITransport, AsyncClient
 from wirecloud import settings
 from wirecloud.commons.auth import routes, utils
 from wirecloud.commons.auth.models import Group
-from wirecloud.commons.auth.schemas import Permission, Session, UserAll, UserTokenType, UserWithPassword
+from wirecloud.commons.auth.schemas import (
+    Permission,
+    Session,
+    UserAll,
+    UserTokenType,
+    UserWithPassword,
+)
 from wirecloud.database import Id
 from wirecloud.main import app
 
@@ -59,7 +64,7 @@ def _user_with_password(username="alice", active=True):
         is_superuser=False,
         is_staff=False,
         is_active=active,
-        date_joined=datetime.now(timezone.utc),
+        date_joined=datetime.now(UTC),
         last_login=None,
         idm_data={"keycloak": {"idm_token": "r1"}},
     )
@@ -75,7 +80,7 @@ def _user_all(username="alice", active=True, perms=None):
         is_superuser=False,
         is_staff=False,
         is_active=active,
-        date_joined=datetime.now(timezone.utc),
+        date_joined=datetime.now(UTC),
         last_login=None,
         idm_data={"keycloak": {"idm_token": "r1"}},
         groups=[],
@@ -106,7 +111,7 @@ def _common_patches(monkeypatch):
     monkeypatch.setattr(routes, "consume_login_attempt", _validated_login)
 
 
-@pytest.fixture()
+@pytest.fixture
 async def app_http_client(db_session):
     from wirecloud.database import get_session
 
@@ -130,11 +135,11 @@ async def test_oidc_login_error_paths_http(app_http_client, monkeypatch):
 
     monkeypatch.setattr(settings, "OID_CONNECT_ENABLED", True)
     monkeypatch.setattr(settings, "OID_CONNECT_PLUGIN", "keycloak")
-    monkeypatch.setattr(routes, "get_idm_get_token_functions", lambda: {})
+    monkeypatch.setattr(routes, "get_idm_get_token_functions", dict)
     assert (await app_http_client.get("/oidc/callback", params={"code": "abc"})).status_code == 500
 
     monkeypatch.setattr(routes, "get_idm_get_token_functions", lambda: {"keycloak": lambda **_k: {}})
-    monkeypatch.setattr(routes, "get_idm_get_user_functions", lambda: {})
+    monkeypatch.setattr(routes, "get_idm_get_user_functions", dict)
     assert (await app_http_client.get("/oidc/callback", params={"code": "abc"})).status_code == 500
 
     async def _boom(**_kwargs):
@@ -362,7 +367,7 @@ async def test_token_refresh_http(app_http_client, monkeypatch):
 
     monkeypatch.setattr(settings, "OID_CONNECT_ENABLED", True)
     monkeypatch.setattr(settings, "OID_CONNECT_PLUGIN", "keycloak")
-    monkeypatch.setattr(routes, "get_idm_get_token_functions", lambda: {})
+    monkeypatch.setattr(routes, "get_idm_get_token_functions", dict)
     assert (await app_http_client.get("/api/auth/refresh")).status_code == 500
 
     async def _boom(**_kwargs):

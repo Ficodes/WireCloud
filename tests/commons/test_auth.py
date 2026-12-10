@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,7 +16,7 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from base64 import b64encode
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from bson import ObjectId
@@ -64,7 +63,7 @@ async def test_check_password_pbkdf2_sha256_valid_and_invalid():
 
 async def test_get_token_contents_reads_query_token_and_validates_csrf(db_session, monkeypatch):
     token_id = ObjectId()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     access_token = _build_token({
         "sub": str(ObjectId()),
@@ -96,7 +95,7 @@ async def test_get_token_contents_reads_query_token_and_validates_csrf(db_sessio
 
 
 async def test_get_token_contents_rejects_missing_jti(db_session, monkeypatch):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     access_token = _build_token({
         "sub": str(ObjectId()),
         "iss": "Wirecloud",
@@ -129,7 +128,7 @@ async def test_get_user_uses_real_user_and_requires_active(db_session, monkeypat
             is_superuser=False,
             is_staff=False,
             is_active=True,
-            date_joined=datetime.now(timezone.utc),
+            date_joined=datetime.now(UTC),
             last_login=None,
             idm_data={},
             groups=[],
@@ -171,7 +170,7 @@ async def test_get_session_builds_session_from_token(db_session):
 
 async def test_token_crud_lifecycle(db_session):
     user_id = Id(str(ObjectId()))
-    expiration = datetime.now(timezone.utc) + timedelta(minutes=15)
+    expiration = datetime.now(UTC) + timedelta(minutes=15)
 
     token_id = await crud.create_token(db_session, expiration, user_id)
     assert await crud.is_token_valid(db_session, token_id) is True
@@ -182,7 +181,7 @@ async def test_token_crud_lifecycle(db_session):
 
 async def test_invalidate_tokens_by_idm_session_and_get_idm_session(db_session):
     user_id = Id(str(ObjectId()))
-    expiration = datetime.now(timezone.utc) + timedelta(minutes=15)
+    expiration = datetime.now(UTC) + timedelta(minutes=15)
 
     token1 = await crud.create_token(db_session, expiration, user_id, idm_session="session-a")
     token2 = await crud.create_token(db_session, expiration, user_id, idm_session="session-a")

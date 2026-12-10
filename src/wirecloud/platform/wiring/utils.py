@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,25 +15,38 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
+from collections.abc import Callable
 from copy import deepcopy
 from typing import TYPE_CHECKING
-from collections.abc import Callable
+
 from fastapi import Request, Response
 
 from wirecloud import settings
-from wirecloud.settings import cache
 from wirecloud.commons.auth.schemas import User, UserAll
-from wirecloud.commons.utils.http import build_error_response, get_absolute_static_url, get_current_domain
+from wirecloud.commons.utils.http import (
+    build_error_response,
+    get_absolute_static_url,
+    get_current_domain,
+)
 from wirecloud.commons.utils.template.schemas.macdschemas import MACDRequirement
 from wirecloud.database import DBSession
-from wirecloud.platform.wiring.schemas import Wiring, WiringConnection, WiringConnectionEndpoint, WiringType, \
-    WiringVisualDescriptionConnection, WiringVisualDescription, WiringBehaviour, WiringComponents, \
-    WiringOperatorPreference
+from wirecloud.platform.wiring.schemas import (
+    Wiring,
+    WiringBehaviour,
+    WiringComponents,
+    WiringConnection,
+    WiringConnectionEndpoint,
+    WiringOperatorPreference,
+    WiringType,
+    WiringVisualDescription,
+    WiringVisualDescriptionConnection,
+)
+from wirecloud.settings import cache
 from wirecloud.translation import gettext as _
 
 if TYPE_CHECKING:
-    from wirecloud.platform.workspace.models import WorkspaceWiring, Workspace
     from wirecloud.catalogue.schemas import CatalogueResource
+    from wirecloud.platform.workspace.models import Workspace, WorkspaceWiring
 
 
 def remove_widget_from_wiring_status(id: str, status: Wiring) -> Wiring:

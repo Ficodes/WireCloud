@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -19,13 +18,13 @@
 from fastapi import Request
 
 from wirecloud.catalogue.search import add_resource_to_index
-from wirecloud.commons.utils.wgt import WgtFile
-from wirecloud.commons.utils.template.schemas.macdschemas import MACD
 from wirecloud.commons.auth.schemas import User
-from wirecloud.platform.localcatalogue.utils import install_component
-from wirecloud.platform.markets.utils import MarketManager
-from wirecloud.platform.markets.schemas import MarketOptions, MarketEndpoint
+from wirecloud.commons.utils.template.schemas.macdschemas import MACD
+from wirecloud.commons.utils.wgt import WgtFile
 from wirecloud.database import DBSession
+from wirecloud.platform.localcatalogue.utils import install_component
+from wirecloud.platform.markets.schemas import MarketEndpoint, MarketOptions
+from wirecloud.platform.markets.utils import MarketManager
 from wirecloud.translation import gettext as _
 
 

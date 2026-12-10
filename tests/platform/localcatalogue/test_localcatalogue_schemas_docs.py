@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from wirecloud.platform.localcatalogue import docs, schemas
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -42,6 +41,7 @@ _mock_mongo_client_instance = mongomock_motor.AsyncMongoMockClient()
 # Patch in both the pymongo namespace and in wirecloud.database (in case it's
 # already been imported by a previous import somewhere in the collection phase).
 import pymongo as _pymongo
+
 _pymongo.AsyncMongoClient = lambda *a, **kw: _mock_mongo_client_instance  # type: ignore
 
 # Now it is safe to import wirecloud modules.
@@ -116,19 +116,20 @@ def mock_mongo_client():
     return _mock_mongo_client_instance
 
 
-@pytest.fixture()
+@pytest.fixture
 async def db_session(mock_mongo_client):
     fake_session = _FakeClientSession(mock_mongo_client)
     session = PyMongoSession(fake_session, use_transactions=False)  # type: ignore[arg-type]
     yield session
 
 
-@pytest.fixture()
+@pytest.fixture
 async def app_client(mock_mongo_client, db_session):
     from asgi_lifespan import LifespanManager
-    from httpx import AsyncClient, ASGITransport
-    from wirecloud.main import app
+    from httpx import ASGITransport, AsyncClient
+
     from wirecloud.database import get_session
+    from wirecloud.main import app
 
     async def _override_get_session():
         yield db_session

@@ -64,9 +64,11 @@ pytest --cov --cov-report=html
 ### Lint
 
 CI checks the Python code with [ruff](https://docs.astral.sh/ruff/), configured
-in `pyproject.toml`: unused imports and typing syntax for Python 3.11+
-(`str | None` instead of `Optional[str]`, `list[str]` instead of `List[str]`).
-Most findings are fixed automatically:
+in `pyproject.toml` (lines of up to 100 characters, sorted imports, typing syntax
+for Python 3.11+ such as `str | None`, and the bugbear, security, simplification
+and pytest rule sets). Rules that existing code does not follow yet are listed
+as pending in the `ignore` setting; remove them as the code is fixed. Many
+findings are fixed automatically:
 
 ```bash
 ruff check .

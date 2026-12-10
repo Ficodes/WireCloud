@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -21,8 +20,8 @@ from datetime import datetime
 from elasticsearch.helpers import async_bulk
 from pydantic import BaseModel
 
-from wirecloud.commons.auth.crud import get_username_by_id, get_all_user_groups
-from wirecloud.commons.auth.schemas import UserAll, User
+from wirecloud.commons.auth.crud import get_all_user_groups, get_username_by_id
+from wirecloud.commons.auth.schemas import User, UserAll
 from wirecloud.database import DBSession
 from wirecloud.platform.workspace.models import Workspace
 

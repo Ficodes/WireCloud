@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,30 +15,48 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from urllib.parse import urlparse, urlencode
-from http.cookies import SimpleCookie
-from fastapi import APIRouter, Depends, Path, Response, Request, WebSocket, WebSocketException, status
-from fastapi.responses import StreamingResponse
-from typing import Annotated
 import asyncio
-import aiohttp
 import base64
 import hashlib
-import logging
 import inspect
+import logging
+from http.cookies import SimpleCookie
+from typing import Annotated
+from urllib.parse import urlencode, urlparse
 
+import aiohttp
+from fastapi import (
+    APIRouter,
+    Depends,
+    Path,
+    Request,
+    Response,
+    WebSocket,
+    WebSocketException,
+    status,
+)
+from fastapi.responses import StreamingResponse
+
+from wirecloud import docs as root_docs
+from wirecloud import settings
+from wirecloud.commons.auth.schemas import UserAll
 from wirecloud.commons.auth.utils import UserDepNoCSRF, get_token_contents, get_user
+from wirecloud.commons.utils.http import (
+    build_error_response,
+    get_current_domain,
+    get_relative_reverse_url,
+    iri_to_uri,
+    resolve_url_name,
+)
 from wirecloud.database import DBDep, DBSession, Id
-from wirecloud.platform.workspace.crud import get_workspace_by_username_and_name, get_workspace_by_id
+from wirecloud.platform.plugins import get_request_proxy_processors, get_response_proxy_processors
+from wirecloud.platform.workspace.crud import (
+    get_workspace_by_id,
+    get_workspace_by_username_and_name,
+)
 from wirecloud.proxy import docs
 from wirecloud.proxy.schemas import ProxyRequestData
 from wirecloud.proxy.utils import is_valid_response_header
-from wirecloud.commons.utils.http import (build_error_response, resolve_url_name, iri_to_uri, get_current_domain,
-                                              get_relative_reverse_url)
-from wirecloud.commons.auth.schemas import UserAll
-from wirecloud.platform.plugins import get_request_proxy_processors, get_response_proxy_processors
-from wirecloud import settings
-from wirecloud import docs as root_docs
 from wirecloud.translation import gettext as _
 
 router = APIRouter()
@@ -162,7 +179,7 @@ class Proxy:
                     return 'client', data["text"], False, None
             elif data["type"] == "websocket.disconnect":
                 return 'client', None, None, (data["code"], data.get("reason", ''))
-        except Exception as e:
+        except Exception:
             return 'client', None, None, (1014, 'Gateway Error')
 
         return 'client', None, None, (1014, 'Gateway Error')

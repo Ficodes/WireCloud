@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,17 +16,23 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 
-from wirecloud.settings import cache
 from wirecloud.commons.auth.crud import get_user_preferences, set_user_preferences
+from wirecloud.commons.auth.models import DBPlatformPreference as PlatformPreferenceModel
 from wirecloud.commons.auth.schemas import User
 from wirecloud.database import DBSession, commit
-from wirecloud.platform.preferences.schemas import PlatformPreferenceCreate, WorkspacePreference, TabPreference, \
-    WorkspacePreferenceWithName
-from wirecloud.commons.auth.models import DBPlatformPreference as PlatformPreferenceModel
-from wirecloud.platform.preferences.utils import make_workspace_preferences_cache_key, \
-    make_tab_preferences_cache_key
+from wirecloud.platform.preferences.schemas import (
+    PlatformPreferenceCreate,
+    TabPreference,
+    WorkspacePreference,
+    WorkspacePreferenceWithName,
+)
+from wirecloud.platform.preferences.utils import (
+    make_tab_preferences_cache_key,
+    make_workspace_preferences_cache_key,
+)
 from wirecloud.platform.workspace.crud import change_workspace
-from wirecloud.platform.workspace.models import DBTabPreference, Workspace, Tab
+from wirecloud.platform.workspace.models import DBTabPreference, Tab, Workspace
+from wirecloud.settings import cache
 
 
 async def update_preferences(db: DBSession, user: User, preferences: PlatformPreferenceCreate):
@@ -54,7 +59,7 @@ async def update_preferences(db: DBSession, user: User, preferences: PlatformPre
         new_preferences.append(preference)
         modified_prefs.add(name)
 
-    for name in current_preferences.keys():
+    for name in current_preferences:
         if name not in modified_prefs:
             new_preferences.append(current_preferences[name])
 
@@ -72,7 +77,7 @@ async def update_workspace_preferences(db: DBSession, user: User, workspace: Wor
     for current_preference in workspace.preferences:
         current_preferences[current_preference.name] = current_preference
 
-    for name in preferences.keys():
+    for name in preferences:
         preference_data = preferences[name]
         pref_changes = False
 
@@ -122,7 +127,7 @@ async def update_tab_preferences(db: DBSession, user: User, workspace: Workspace
     for current_preference in tab.preferences:
         current_preferences[current_preference.name] = current_preference
 
-    for name in preferences.keys():
+    for name in preferences:
         preference_data = preferences[name]
         pref_changes = False
 

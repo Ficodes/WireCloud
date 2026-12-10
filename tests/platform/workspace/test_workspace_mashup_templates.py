@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from types import SimpleNamespace
 
@@ -27,7 +26,12 @@ from wirecloud.platform.wiring.schemas import (
 )
 from wirecloud.platform.workspace import mashupTemplateGenerator as generator
 from wirecloud.platform.workspace import mashupTemplateParser as parser
-from wirecloud.platform.workspace.models import DBWorkspacePreference, Tab, Workspace, WorkspaceAccessPermissions
+from wirecloud.platform.workspace.models import (
+    DBWorkspacePreference,
+    Tab,
+    Workspace,
+    WorkspaceAccessPermissions,
+)
 from wirecloud.platform.workspace.schemas import IdMapping, IdMappingOperator, IdMappingWidget
 
 

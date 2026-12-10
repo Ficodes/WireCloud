@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,21 +15,22 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
+import inspect
+import json
+import logging
+from argparse import _SubParsersAction
+from collections.abc import Callable
 from importlib import import_module
 from typing import Any
-from collections.abc import Callable
-from pydantic import BaseModel
-from fastapi import FastAPI, Request
-from argparse import _SubParsersAction
-import inspect
-import logging
-import json
 
+from fastapi import FastAPI, Request
+from pydantic import BaseModel
+
+from wirecloud.commons.auth.schemas import Session, UserAll
 from wirecloud.commons.utils.encoding import LazyEncoderXHTML
 from wirecloud.database import DBSession
 from wirecloud.platform.context.schemas import BaseContextKey, WorkspaceContextKey
 from wirecloud.platform.preferences.schemas import PreferenceKey, TabPreferenceKey
-from wirecloud.commons.auth.schemas import UserAll, Session
 from wirecloud.platform.workspace.models import Workspace
 
 

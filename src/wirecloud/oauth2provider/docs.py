@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,7 +17,6 @@
 
 
 from typing import Any
-
 
 # Shared response formats
 oauth_error_schema = {

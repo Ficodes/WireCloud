@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,8 +17,8 @@
 
 import argparse
 import os
-from pathlib import Path
 from collections.abc import Callable
+from pathlib import Path
 
 from wirecloud.platform.plugins import get_plugins
 
@@ -256,7 +255,7 @@ def gentranslations_cmd(args: argparse.Namespace) -> None:
         locale_path.mkdir(exist_ok=True)
 
         # Extract messages from Python files
-        print(f"  Extracting messages from Python files...")
+        print("  Extracting messages from Python files...")
         extracted_messages_python = _extract_messages(
             module_path,
             extraction_methods_python,
@@ -268,7 +267,7 @@ def gentranslations_cmd(args: argparse.Namespace) -> None:
             print(f"    Found {len(extracted_messages_python)} unique messages in Python files")
 
         # Extract messages from JavaScript/TypeScript files
-        print(f"  Extracting messages from JavaScript/TypeScript files...")
+        print("  Extracting messages from JavaScript/TypeScript files...")
         extracted_messages_js = _extract_messages(
             module_path,
             extraction_methods_js,
@@ -281,7 +280,7 @@ def gentranslations_cmd(args: argparse.Namespace) -> None:
 
         # Skip if no messages found at all
         if not extracted_messages_python and not extracted_messages_js:
-            print(f"  No translatable messages found, skipping...")
+            print("  No translatable messages found, skipping...")
             continue
 
         # Process each language
@@ -323,8 +322,8 @@ def gentranslations_cmd(args: argparse.Namespace) -> None:
 
 
 def compiletranslations_cmd(args: argparse.Namespace) -> None:
-    from wirecloud.commons.utils.translation import compile_catalog
     import settings
+    from wirecloud.commons.utils.translation import compile_catalog
 
     # Get the base source directory
     src_path = Path(__file__).parent.parent.parent.parent
@@ -405,7 +404,7 @@ def compiletranslations_cmd(args: argparse.Namespace) -> None:
             print(f"✓ {module_name}: {module_compiled} file(s) compiled")
 
     print("\n" + "=" * 70)
-    print(f"Compilation completed!")
+    print("Compilation completed!")
     print(f"  Total compiled: {total_compiled}")
     if total_errors > 0:
         print(f"  Total errors: {total_errors}")

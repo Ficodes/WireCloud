@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,8 +15,9 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import aiohttp
 import asyncio
+
+import aiohttp
 
 from wirecloud import settings
 from wirecloud.commons.auth.crud import update_user
@@ -126,23 +126,23 @@ class OpenStackTokenManager:
         if not getattr(settings, "OID_CONNECT_ENABLED", False):
             raise Exception("OIDC is not enabled")
 
-        if not getattr(settings, "OID_CONNECT_PLUGIN", "") in get_idm_get_token_functions():
+        if getattr(settings, "OID_CONNECT_PLUGIN", "") not in get_idm_get_token_functions():
             raise Exception("OIDC provider is not configured correctly! Contact your administrator.")
 
-        token_data_get_func = get_idm_get_token_functions()[getattr(settings, "OID_CONNECT_PLUGIN")]
+        token_data_get_func = get_idm_get_token_functions()[settings.OID_CONNECT_PLUGIN]
 
         try:
             if asyncio.iscoroutinefunction(token_data_get_func):
-                token_data = await token_data_get_func(refresh_token=user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")]["idm_token"], code=None, redirect_uri=None)
+                token_data = await token_data_get_func(refresh_token=user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"], code=None, redirect_uri=None)
             else:
-                token_data = token_data_get_func(refresh_token=user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")]["idm_token"], code=None, redirect_uri=None)
+                token_data = token_data_get_func(refresh_token=user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"], code=None, redirect_uri=None)
         except ValueError as e:
-            raise Exception(f"Error retrieving token from IDM: {str(e)}")
+            raise Exception(f"Error retrieving token from IDM: {e!s}")
 
         os_token = await self.get_openstack_token(user.username, token_data["access_token"], tenant_id)
 
-        user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")]["openstack_token"] = os_token
-        user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")]["idm_token"] = token_data["refresh_token"]
+        user.idm_data[settings.OID_CONNECT_PLUGIN]["openstack_token"] = os_token
+        user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"] = token_data["refresh_token"]
 
         await update_user(db, user)
 

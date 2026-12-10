@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -22,13 +21,16 @@ import os
 from lxml import etree
 from pydantic import ValidationError
 
-from wirecloud.commons.utils.template.base import ObsoleteFormatError, convert_legacy_layout, \
-    default_desktop_screen_size_id, resolve_legacy_screen_sizes
+from wirecloud.commons.utils.template.base import (
+    ObsoleteFormatError,
+    convert_legacy_layout,
+    default_desktop_screen_size_id,
+    resolve_legacy_screen_sizes,
+)
 from wirecloud.commons.utils.template.schemas.macdschemas import *
 from wirecloud.commons.utils.translation import get_trans_index
 from wirecloud.platform.wiring.schemas import *
 from wirecloud.platform.wiring.utils import get_behaviour_skeleton, get_wiring_skeleton
-
 from wirecloud.translation import gettext as _
 
 XMLSCHEMA_FILE = codecs.open(os.path.join(os.path.dirname(__file__), '../schemas/xml_schema.xsd'), 'rb')
@@ -103,7 +105,7 @@ TRANSLATION_XPATH = 't:translation'
 MSG_XPATH = 't:msg'
 
 
-class ApplicationMashupTemplateParser(object):
+class ApplicationMashupTemplateParser:
     _info: MACD
 
     _doc: etree.Element | None = None
@@ -245,7 +247,7 @@ class ApplicationMashupTemplateParser(object):
 
         for requirement in self._xpath(FEATURE_XPATH, requirements_elements[0]):
             self._info.requirements.append(MACDRequirement(
-                type=u'feature',
+                type='feature',
                 name=str(requirement.get('name').strip())
             ))
 

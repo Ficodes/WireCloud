@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,19 +15,18 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
+import logging
+from collections.abc import AsyncIterator
+from typing import Annotated, Any
+
+from bson import ObjectId
 from fastapi import Depends
+from pydantic_core import core_schema
 from pymongo import AsyncMongoClient
 from pymongo.asynchronous.client_session import AsyncClientSession
 from pymongo.errors import OperationFailure
-from typing import Annotated, Any
-from collections.abc import AsyncIterator
-
-import logging
-
-from pydantic_core import core_schema
 
 from wirecloud.settings import DATABASE
-from bson import ObjectId
 
 
 class CollectionWrapper:

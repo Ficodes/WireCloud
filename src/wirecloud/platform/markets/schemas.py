@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,13 +15,14 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from pydantic import BaseModel, Field, model_validator
 from typing import Self
 
-from wirecloud.platform.markets import docs
+from pydantic import BaseModel, Field, model_validator
+
 from wirecloud.commons.utils.http import validate_url_param
-from wirecloud.platform.wiring.schemas import ResourceName
+from wirecloud.platform.markets import docs
 from wirecloud.platform.markets.models import DBMarket, MarketOptions
+from wirecloud.platform.wiring.schemas import ResourceName
 
 Market = DBMarket
 

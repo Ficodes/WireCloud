@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -21,7 +20,13 @@ from collections.abc import Collection
 from fastapi import HTTPException, Request
 
 from wirecloud.database import DBSession
-from wirecloud.oauth2provider.service import OAuthPrincipal, bearer_token, get_resource, resource_metadata_url, verify_access_token
+from wirecloud.oauth2provider.service import (
+    OAuthPrincipal,
+    bearer_token,
+    get_resource,
+    resource_metadata_url,
+    verify_access_token,
+)
 
 
 async def require_access(

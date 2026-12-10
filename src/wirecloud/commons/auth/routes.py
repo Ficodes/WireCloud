@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,42 +15,100 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from contextlib import asynccontextmanager
-from typing import Literal
-from collections.abc import AsyncIterator
-
-from fastapi import APIRouter, FastAPI, HTTPException, Request, Query, Body, Path
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
-from datetime import datetime, timedelta, timezone
-from pydantic import ValidationError
-import jwt
 import asyncio
 import inspect
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
+from typing import Literal
 from urllib.parse import parse_qsl, urlencode, urlparse, urlsplit, urlunsplit
 
-from wirecloud.commons.auth.models import DBLoginAttempt, Group
-from wirecloud.commons.search import add_user_to_index, add_group_to_index
-from wirecloud.database import Id
-from wirecloud.commons.auth.schemas import UserLogin, UserToken, UserWithPassword, UserTokenType, User, UserCreate, \
-    SwitchUserRequest, UserUpdate, Permission, GroupCreate, GroupUpdate, OrganizationCreate, OrganizationGroupData, \
-    OrganizationGroupUpdate
-from wirecloud.commons.auth.crud import get_user_with_password, set_login_date_for_user, get_user_by_username, \
-    create_user_db, update_user, create_token, invalidate_token, add_user_to_groups_by_codename, \
-    create_group_if_not_exists, remove_user_from_all_groups, set_token_expiration, remove_user_idm_data, \
-    get_user_with_all_info_by_username, get_token_idm_session, update_user_with_all_info, delete_user, \
-    get_group_by_name, get_user_by_id, create_group_db, add_group_to_users, remove_group_to_users, update_group, \
-    delete_group, create_organization_db, get_all_organization_groups, update_path_for_descendants, delete_organization, \
-    ensure_login_attempt_indexes, create_login_attempt
-from wirecloud.commons.auth.utils import check_password, SessionDepNoCSRF, SessionDep, \
-    UserDep, UserDepNoCSRF, RealUserDep, hash_password, accepts_context, consume_login_attempt, validate_login_return_to
-from wirecloud.database import DBDep, commit, get_session
-from wirecloud.commons.utils.http import build_error_response, build_validation_error_response, produces, consumes, \
-    get_redirect_response, get_absolute_reverse_url, resolve_url_name, authentication_required
-from wirecloud import settings
+import jwt
+from fastapi import APIRouter, Body, FastAPI, HTTPException, Path, Query, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from pydantic import ValidationError
+
 from wirecloud import docs as root_docs
+from wirecloud import settings
 from wirecloud.commons.auth import docs, tokens
-from wirecloud.platform.plugins import get_idm_get_token_functions, get_idm_get_user_functions, \
-    get_idm_backchannel_logout_functions, get_idm_get_authorization_url_functions
+from wirecloud.commons.auth.crud import (
+    add_group_to_users,
+    add_user_to_groups_by_codename,
+    create_group_db,
+    create_group_if_not_exists,
+    create_login_attempt,
+    create_organization_db,
+    create_token,
+    create_user_db,
+    delete_group,
+    delete_organization,
+    delete_user,
+    ensure_login_attempt_indexes,
+    get_all_organization_groups,
+    get_group_by_name,
+    get_token_idm_session,
+    get_user_by_id,
+    get_user_by_username,
+    get_user_with_all_info_by_username,
+    get_user_with_password,
+    invalidate_token,
+    remove_group_to_users,
+    remove_user_from_all_groups,
+    remove_user_idm_data,
+    set_login_date_for_user,
+    set_token_expiration,
+    update_group,
+    update_path_for_descendants,
+    update_user,
+    update_user_with_all_info,
+)
+from wirecloud.commons.auth.models import DBLoginAttempt, Group
+from wirecloud.commons.auth.schemas import (
+    GroupCreate,
+    GroupUpdate,
+    OrganizationCreate,
+    OrganizationGroupData,
+    OrganizationGroupUpdate,
+    Permission,
+    SwitchUserRequest,
+    User,
+    UserCreate,
+    UserLogin,
+    UserToken,
+    UserTokenType,
+    UserUpdate,
+    UserWithPassword,
+)
+from wirecloud.commons.auth.utils import (
+    RealUserDep,
+    SessionDep,
+    SessionDepNoCSRF,
+    UserDep,
+    UserDepNoCSRF,
+    accepts_context,
+    check_password,
+    consume_login_attempt,
+    hash_password,
+    validate_login_return_to,
+)
+from wirecloud.commons.search import add_group_to_index, add_user_to_index
+from wirecloud.commons.utils.http import (
+    authentication_required,
+    build_error_response,
+    build_validation_error_response,
+    consumes,
+    get_absolute_reverse_url,
+    get_redirect_response,
+    produces,
+    resolve_url_name,
+)
+from wirecloud.database import DBDep, Id, commit, get_session
+from wirecloud.platform.plugins import (
+    get_idm_backchannel_logout_functions,
+    get_idm_get_authorization_url_functions,
+    get_idm_get_token_functions,
+    get_idm_get_user_functions,
+)
 from wirecloud.platform.routes import render_wirecloud
 from wirecloud.platform.workspace.crud import get_workspace_by_username_and_name
 from wirecloud.translation import gettext as _
@@ -193,10 +250,10 @@ async def oidc_login(request: Request, db: DBDep, code: str = Query(description=
     if not getattr(settings, "OID_CONNECT_ENABLED", False):
         return build_error_response(request, 400, _("OIDC provider is not enabled"))
 
-    if not getattr(settings, "OID_CONNECT_PLUGIN", "") in get_idm_get_token_functions():
+    if getattr(settings, "OID_CONNECT_PLUGIN", "") not in get_idm_get_token_functions():
         return build_error_response(request, 500, _("OIDC provider is not configured correctly! Contact your administrator."))
 
-    if not getattr(settings, "OID_CONNECT_PLUGIN", "") in get_idm_get_user_functions():
+    if getattr(settings, "OID_CONNECT_PLUGIN", "") not in get_idm_get_user_functions():
         return build_error_response(request, 500, _("OIDC provider is not configured correctly! Contact your administrator."))
 
     token_data_get_func = get_idm_get_token_functions()[getattr(settings, "OID_CONNECT_PLUGIN", "")]
@@ -233,15 +290,15 @@ async def oidc_login(request: Request, db: DBDep, code: str = Query(description=
 
     idm_data = {}
     if "refresh_token" in token_data:
-        idm_data = {f"{getattr(settings, 'OID_CONNECT_PLUGIN')}": {"idm_token": token_data["refresh_token"]}}
+        idm_data = {f"{settings.OID_CONNECT_PLUGIN}": {"idm_token": token_data["refresh_token"]}}
     if 'session_state' in token_data:
-        if getattr(settings, 'OID_CONNECT_PLUGIN') not in idm_data:
-            idm_data = {f"{getattr(settings, 'OID_CONNECT_PLUGIN')}": {}}
-        idm_data[getattr(settings, 'OID_CONNECT_PLUGIN')]['idm_session'] = token_data['session_state']
+        if settings.OID_CONNECT_PLUGIN not in idm_data:
+            idm_data = {f"{settings.OID_CONNECT_PLUGIN}": {}}
+        idm_data[settings.OID_CONNECT_PLUGIN]['idm_session'] = token_data['session_state']
     if 'sub' in user_data:
-        if getattr(settings, 'OID_CONNECT_PLUGIN') not in idm_data:
-            idm_data = {f"{getattr(settings, 'OID_CONNECT_PLUGIN')}": {}}
-        idm_data[getattr(settings, 'OID_CONNECT_PLUGIN')]['idm_user'] = user_data['sub']
+        if settings.OID_CONNECT_PLUGIN not in idm_data:
+            idm_data = {f"{settings.OID_CONNECT_PLUGIN}": {}}
+        idm_data[settings.OID_CONNECT_PLUGIN]['idm_user'] = user_data['sub']
 
     if user is None:
         # Register user
@@ -282,7 +339,7 @@ async def oidc_login(request: Request, db: DBDep, code: str = Query(description=
     await set_login_date_for_user(db, user.id)
 
     duration = (hasattr(settings, 'SESSION_AGE') and settings.SESSION_AGE) or 14 * 24 * 60 * 60  # 2 weeks
-    expiration = datetime.fromtimestamp(int(datetime.now(timezone.utc).timestamp() + duration), tz=timezone.utc)
+    expiration = datetime.fromtimestamp(int(datetime.now(UTC).timestamp() + duration), tz=UTC)
 
     token_id = str(await create_token(db, expiration, user.id, token_data.get('session_state', None)))
     await commit(db)
@@ -292,7 +349,7 @@ async def oidc_login(request: Request, db: DBDep, code: str = Query(description=
         "iss": "Wirecloud",
         "jti": token_id,
         "exp": int(expiration.timestamp()),
-        "iat": int(datetime.now(timezone.utc).timestamp()),
+        "iat": int(datetime.now(UTC).timestamp()),
         "csrf_required": True
     }
     token = jwt.encode(token_contents, settings.JWT_KEY, algorithm="HS256")
@@ -302,7 +359,7 @@ async def oidc_login(request: Request, db: DBDep, code: str = Query(description=
         "iss": "Wirecloud",
         "jti": token_id,
         "exp": int(expiration.timestamp()),
-        "iat": int(datetime.now(timezone.utc).timestamp())
+        "iat": int(datetime.now(UTC).timestamp())
     }
     csrf_token = jwt.encode(csrf_token_contents, settings.JWT_KEY, algorithm="HS256")
 
@@ -370,7 +427,7 @@ async def api_login(request: Request, db: DBDep):
     await set_login_date_for_user(db, user.id)
 
     duration = (hasattr(settings, 'SESSION_AGE') and settings.SESSION_AGE) or 14 * 24 * 60 * 60  # 2 weeks
-    expiration = datetime.fromtimestamp(int(datetime.now(timezone.utc).timestamp() + duration), tz=timezone.utc)
+    expiration = datetime.fromtimestamp(int(datetime.now(UTC).timestamp() + duration), tz=UTC)
 
     token_id = str(await create_token(db, expiration, user.id))
     await commit(db)
@@ -380,7 +437,7 @@ async def api_login(request: Request, db: DBDep):
         "iss": "Wirecloud",
         "jti": token_id,
         "exp": int(expiration.timestamp()),
-        "iat": int(datetime.now(timezone.utc).timestamp()),
+        "iat": int(datetime.now(UTC).timestamp()),
         "csrf_required": False
     }
     token = jwt.encode(token_contents, settings.JWT_KEY, algorithm="HS256")
@@ -472,10 +529,10 @@ async def login(request: Request, db: DBDep):
 
     await set_login_date_for_user(db, user.id)
     if getattr(settings, 'OID_CONNECT_PLUGIN', None) is not None:
-        await remove_user_idm_data(db, user.id, getattr(settings, 'OID_CONNECT_PLUGIN'))
+        await remove_user_idm_data(db, user.id, settings.OID_CONNECT_PLUGIN)
 
     duration = (hasattr(settings, 'SESSION_AGE') and settings.SESSION_AGE) or 14 * 24 * 60 * 60  # 2 weeks
-    expiration = datetime.fromtimestamp(int(datetime.now(timezone.utc).timestamp() + duration), tz=timezone.utc)
+    expiration = datetime.fromtimestamp(int(datetime.now(UTC).timestamp() + duration), tz=UTC)
 
     token_id = str(await create_token(db, expiration, user.id))
     await commit(db)
@@ -485,7 +542,7 @@ async def login(request: Request, db: DBDep):
         "iss": "Wirecloud",
         "jti": token_id,
         "exp": int(expiration.timestamp()),
-        "iat": int(datetime.now(timezone.utc).timestamp()),
+        "iat": int(datetime.now(UTC).timestamp()),
         "csrf_required": True
     }
 
@@ -496,7 +553,7 @@ async def login(request: Request, db: DBDep):
         "iss": "Wirecloud",
         "jti": token_id,
         "exp": int(expiration.timestamp()),
-        "iat": int(datetime.now(timezone.utc).timestamp())
+        "iat": int(datetime.now(UTC).timestamp())
     }
 
     csrf_token = jwt.encode(csrf_token_contents, settings.JWT_KEY, algorithm="HS256")
@@ -539,16 +596,16 @@ async def logout(request: Request, db: DBDep, session: SessionDepNoCSRF, user: U
 
     if getattr(settings, "OID_CONNECT_ENABLED", False) and \
             getattr(settings, "OID_CONNECT_PLUGIN", "") in get_idm_backchannel_logout_functions() and \
-            user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")] is not None:
+            user.idm_data[settings.OID_CONNECT_PLUGIN] is not None:
         backchannel_logout_func = get_idm_backchannel_logout_functions()[getattr(settings, "OID_CONNECT_PLUGIN", "")]
         try:
             if asyncio.iscoroutinefunction(backchannel_logout_func):
                 # If the function is a coroutine, we need to await it
-                await backchannel_logout_func(refresh_token=user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")]["idm_token"])
+                await backchannel_logout_func(refresh_token=user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"])
             else:
                 # If the function is a regular function, we can call it directly
-                backchannel_logout_func(refresh_token=user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")]["idm_token"])
-        except Exception as e:
+                backchannel_logout_func(refresh_token=user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"])
+        except Exception:
             pass
 
     response = get_redirect_response(request)
@@ -584,27 +641,27 @@ async def token_refresh(request: Request, db: DBDep, session: SessionDep, user: 
         return build_error_response(request, 401, _("You are not logged in"))
 
     if getattr(settings, "OID_CONNECT_ENABLED", False):
-        if not getattr(settings, "OID_CONNECT_PLUGIN", "") in get_idm_get_token_functions():
+        if getattr(settings, "OID_CONNECT_PLUGIN", "") not in get_idm_get_token_functions():
             return build_error_response(request, 500, _("OIDC provider is not configured correctly! Contact your administrator."))
 
         token_data = None
-        if user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")] is not None:
+        if user.idm_data[settings.OID_CONNECT_PLUGIN] is not None:
             try:
                 token_data_get_func = get_idm_get_token_functions()[getattr(settings, "OID_CONNECT_PLUGIN", "")]
                 if asyncio.iscoroutinefunction(token_data_get_func):
                     # If the function is a coroutine, we need to await it
-                    token_data = await token_data_get_func(code=None, refresh_token=user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")]["idm_token"])
+                    token_data = await token_data_get_func(code=None, refresh_token=user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"])
                 else:
                     # If the function is a regular function, we can call it directly
-                    token_data = token_data_get_func(code=None, refresh_token=user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")]["idm_token"])
+                    token_data = token_data_get_func(code=None, refresh_token=user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"])
             except Exception as e:
                 return build_error_response(request, 502, str(e))
 
-        user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")]["idm_token"] = token_data["refresh_token"] if "refresh_token" in token_data else None
+        user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"] = token_data["refresh_token"] if "refresh_token" in token_data else None
         await update_user(db, user)
 
     duration = (hasattr(settings, 'SESSION_AGE') and settings.SESSION_AGE) or 14 * 24 * 60 * 60  # 2 weeks
-    expiration = datetime.fromtimestamp(int(datetime.now(timezone.utc).timestamp() + duration), tz=timezone.utc)
+    expiration = datetime.fromtimestamp(int(datetime.now(UTC).timestamp() + duration), tz=UTC)
 
     await set_token_expiration(db, session.id, expiration)
     await commit(db)
@@ -614,7 +671,7 @@ async def token_refresh(request: Request, db: DBDep, session: SessionDep, user: 
         "iss": "Wirecloud",
         "jti": str(session.id),
         "exp": int(expiration.timestamp()),
-        "iat": int(datetime.now(timezone.utc).timestamp()),
+        "iat": int(datetime.now(UTC).timestamp()),
         "csrf_required": session.requires_csrf
     }
 
@@ -636,7 +693,7 @@ async def token_refresh(request: Request, db: DBDep, session: SessionDep, user: 
             "iss": "Wirecloud",
             "jti": str(session.id),
             "exp": int(expiration.timestamp()),
-            "iat": int(datetime.now(timezone.utc).timestamp())
+            "iat": int(datetime.now(UTC).timestamp())
         }
         csrf_token = jwt.encode(csrf_token_contents, settings.JWT_KEY, algorithm="HS256")
 
@@ -698,7 +755,7 @@ async def switch_user(request: Request, db: DBDep, real_user: RealUserDep, actua
         response.headers["Location"] = location
 
     duration = (hasattr(settings, 'SESSION_AGE') and settings.SESSION_AGE) or 14 * 24 * 60 * 60  # 2 weeks
-    expiration = datetime.fromtimestamp(int(datetime.now(timezone.utc).timestamp() + duration), tz=timezone.utc)
+    expiration = datetime.fromtimestamp(int(datetime.now(UTC).timestamp() + duration), tz=UTC)
 
     token_id = str(await create_token(db, expiration, real_user.id, await get_token_idm_session(db, session.id)))
     await commit(db)
@@ -708,7 +765,7 @@ async def switch_user(request: Request, db: DBDep, real_user: RealUserDep, actua
         "iss": "Wirecloud",
         "jti": token_id,
         "exp": int(expiration.timestamp()),
-        "iat": int(datetime.now(timezone.utc).timestamp()),
+        "iat": int(datetime.now(UTC).timestamp()),
         "csrf_required": session.requires_csrf,
         "real_user": {
             "id": str(real_user.id),
@@ -734,7 +791,7 @@ async def switch_user(request: Request, db: DBDep, real_user: RealUserDep, actua
             "iss": "Wirecloud",
             "jti": token_id,
             "exp": int(expiration.timestamp()),
-            "iat": int(datetime.now(timezone.utc).timestamp())
+            "iat": int(datetime.now(UTC).timestamp())
         }
         csrf_token = jwt.encode(csrf_token_contents, settings.JWT_KEY, algorithm="HS256")
 

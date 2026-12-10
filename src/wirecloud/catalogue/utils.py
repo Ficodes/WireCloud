@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,38 +16,53 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import errno
-from io import BytesIO
+import logging
 import os
 import re
-import logging
+import time
+from datetime import UTC, datetime
+from io import BytesIO
+from typing import IO
 from urllib.parse import urljoin
 from urllib.request import pathname2url, url2pathname
-import time
-from typing import IO
-from datetime import datetime, timezone
+
+import markdown
 from fastapi import Request
 
 from wirecloud import settings
-import markdown
-
-from wirecloud.commons.utils.template.schemas.macdschemas import MACD, MACType
-from wirecloud.catalogue.schemas import (CatalogueResource, CatalogueResourceCreate, CatalogueResourceType,
-                                         CatalogueResourceDataSummaryPermissions, CatalogueResourceDataSummary,
-                                         CatalogueResourceDataSummaryGroup, CatalogueResourceDataSummaryBase)
-from wirecloud.catalogue.crud import (create_catalogue_resource, has_resource_user,
-                                          get_all_catalogue_resource_versions, get_all_catalogue_resources,
-                                          update_catalogue_resource_description, delete_catalogue_resources)
+from wirecloud.catalogue.crud import (
+    create_catalogue_resource,
+    delete_catalogue_resources,
+    get_all_catalogue_resource_versions,
+    get_all_catalogue_resources,
+    has_resource_user,
+    update_catalogue_resource_description,
+)
+from wirecloud.catalogue.schemas import (
+    CatalogueResource,
+    CatalogueResourceCreate,
+    CatalogueResourceDataSummary,
+    CatalogueResourceDataSummaryBase,
+    CatalogueResourceDataSummaryGroup,
+    CatalogueResourceDataSummaryPermissions,
+    CatalogueResourceType,
+)
 from wirecloud.commons.auth.schemas import User, UserAll
 from wirecloud.commons.utils.downloader import download_http_content, download_local_file
 from wirecloud.commons.utils.html import clean_html
-from wirecloud.commons.utils.http import get_absolute_reverse_url, force_trailing_slash
-from wirecloud.commons.utils.template import ObsoleteFormatError, TemplateParser, TemplateFormatError, TemplateParseException
+from wirecloud.commons.utils.http import force_trailing_slash, get_absolute_reverse_url
+from wirecloud.commons.utils.template import (
+    ObsoleteFormatError,
+    TemplateFormatError,
+    TemplateParseException,
+    TemplateParser,
+)
+from wirecloud.commons.utils.template.schemas.macdschemas import MACD, MACType
 from wirecloud.commons.utils.version import Version
 from wirecloud.commons.utils.wgt import InvalidContents, WgtDeployer, WgtFile
 from wirecloud.database import DBSession, commit
 from wirecloud.platform.widget.utils import create_widget_from_wgt
 from wirecloud.translation import gettext as _
-
 
 logger = logging.getLogger(__name__)
 
@@ -242,7 +256,7 @@ async def add_packaged_resource(db: DBSession, file: str | IO[bytes], user: User
             type=CatalogueResourceType[resource_info.type.value],
             creator=user,
             template_uri=file_name,
-            creation_date=datetime.now(timezone.utc),
+            creation_date=datetime.now(UTC),
             popularity=0,
             description=resource_info,
             public=False
@@ -368,7 +382,7 @@ async def update_resource_catalogue_cache(db: DBSession) -> None:
             template_parser = TemplateParser(template)
             await update_catalogue_resource_description(db, resource.id, template_parser.get_resource_info())
 
-        except (IOError, TemplateParseException) as e:
+        except (OSError, TemplateParseException) as e:
             if isinstance(e, IOError) and e.errno != errno.ENOENT:
                 raise e
 

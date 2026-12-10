@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from types import SimpleNamespace
 
@@ -8,7 +7,7 @@ from fastapi import Response
 
 from wirecloud.platform.iwidget.models import WidgetInstance, WidgetLayout
 from wirecloud.platform.workspace import crud
-from wirecloud.platform.workspace.models import Workspace, WorkspaceAccessPermissions, Tab
+from wirecloud.platform.workspace.models import Tab, Workspace, WorkspaceAccessPermissions
 
 
 def _workspace_model(name="workspace", creator=None):
@@ -497,7 +496,7 @@ async def test_update_all_workspaces_with_operators_and_resource(db_session, mon
 
     monkeypatch.setattr(crud, "get_catalogue_resource", _resource)
     monkeypatch.setattr(crud.catalogue.wgt_deployer, "get_base_dir", lambda *_args, **_kwargs: "/tmp")
-    monkeypatch.setattr(crud, "WgtFile", lambda *_args, **_kwargs: SimpleNamespace(get_template=lambda: {}))
+    monkeypatch.setattr(crud, "WgtFile", lambda *_args, **_kwargs: SimpleNamespace(get_template=dict))
     monkeypatch.setattr(crud, "TemplateParser", _Template)
     from wirecloud.platform.workspace import mashupTemplateParser as parser
     monkeypatch.setattr(parser, "check_mashup_dependencies", _deps)

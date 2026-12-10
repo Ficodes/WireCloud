@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -21,15 +20,25 @@ import json
 import os
 from copy import deepcopy
 from typing import Any
-from fastapi import Request, Response
 
 import markdown
 from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad, unpad
+from fastapi import Request, Response
 
-from wirecloud.catalogue.crud import get_catalogue_resource_by_id, get_catalogue_resource
-from wirecloud.commons.auth.crud import get_username_by_id, get_user_by_id, get_group_by_id, get_user_with_all_info
-from wirecloud.commons.utils.cache import CacheableData, check_if_modified_since, patch_cache_headers
+from wirecloud.catalogue.crud import get_catalogue_resource, get_catalogue_resource_by_id
+from wirecloud.commons.auth.crud import (
+    get_group_by_id,
+    get_user_by_id,
+    get_user_with_all_info,
+    get_username_by_id,
+)
+from wirecloud.commons.auth.schemas import User, UserAll
+from wirecloud.commons.utils.cache import (
+    CacheableData,
+    check_if_modified_since,
+    patch_cache_headers,
+)
 from wirecloud.commons.utils.html import clean_html
 from wirecloud.commons.utils.http import build_error_response
 from wirecloud.commons.utils.template.parsers import TemplateValueProcessor
@@ -37,16 +46,29 @@ from wirecloud.commons.utils.template.schemas.macdschemas import MACDPreference,
 from wirecloud.commons.utils.urlify import URLify
 from wirecloud.database import DBSession, Id
 from wirecloud.platform.context.utils import get_context_values
-from wirecloud.platform.iwidget.models import WidgetVariables, WidgetInstance
+from wirecloud.platform.iwidget.models import WidgetInstance, WidgetVariables
 from wirecloud.platform.iwidget.schemas import WidgetInstanceData
-from wirecloud.platform.iwidget.utils import parse_value_from_text, get_widget_instances_from_workspace
+from wirecloud.platform.iwidget.utils import (
+    get_widget_instances_from_workspace,
+    parse_value_from_text,
+)
 from wirecloud.platform.preferences.schemas import WorkspacePreference
-from wirecloud.platform.preferences.utils import get_workspace_preference_values, get_tab_preference_values
-from wirecloud.commons.auth.schemas import User, UserAll
-from wirecloud.settings import cache, SECRET_KEY
-from wirecloud.platform.workspace.models import Workspace, Tab, WiringOperatorPreferenceValue
-from wirecloud.platform.workspace.schemas import WorkspaceForcedValues, CacheEntry, CacheVariableData, \
-    WorkspaceData, TabData, WorkspaceGlobalData, UserWorkspaceData, GroupWorkspaceData
+from wirecloud.platform.preferences.utils import (
+    get_tab_preference_values,
+    get_workspace_preference_values,
+)
+from wirecloud.platform.workspace.models import Tab, WiringOperatorPreferenceValue, Workspace
+from wirecloud.platform.workspace.schemas import (
+    CacheEntry,
+    CacheVariableData,
+    GroupWorkspaceData,
+    TabData,
+    UserWorkspaceData,
+    WorkspaceData,
+    WorkspaceForcedValues,
+    WorkspaceGlobalData,
+)
+from wirecloud.settings import SECRET_KEY, cache
 from wirecloud.translation import gettext as _
 
 
@@ -300,7 +322,7 @@ async def get_workspace_data(db: DBSession, workspace: Workspace, user: UserAll 
 
 
 def first_id_tab(tabs: dict[str, Tab]) -> int:
-    used = {int(key.split("-")[-1]) for key in tabs.keys()}
+    used = {int(key.split("-")[-1]) for key in tabs}
     i = 0
     while i in used:
         i += 1

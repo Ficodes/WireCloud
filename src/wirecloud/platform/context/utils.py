@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,15 +16,16 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from typing import Any
+
 from fastapi import Request
 
-from wirecloud.settings import cache
-from wirecloud.platform.context.crud import get_all_constants
-from wirecloud.platform.plugins import get_plugins
-from wirecloud.platform.context.schemas import BaseContextKey, PlatformContextKey
-from wirecloud.commons.auth.schemas import UserAll, Session
+from wirecloud.commons.auth.schemas import Session, UserAll
 from wirecloud.database import DBSession
+from wirecloud.platform.context.crud import get_all_constants
+from wirecloud.platform.context.schemas import BaseContextKey, PlatformContextKey
+from wirecloud.platform.plugins import get_plugins
 from wirecloud.platform.workspace.models import Workspace
+from wirecloud.settings import cache
 
 
 def get_platform_context_definitions() -> dict[str, BaseContextKey]:

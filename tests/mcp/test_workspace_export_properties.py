@@ -11,11 +11,16 @@ if sys.version_info < (3, 11):
     pytest.skip("MCP requires Python 3.11+", allow_module_level=True)
 pytest.importorskip("mcp.server")
 
-from test_mcp import mcp_setup  # noqa: F401  (pytest fixtures)
-from test_mcp import adapter, package, token_for_client
+from test_mcp import (
+    adapter,
+    mcp_setup,  # noqa: F401  (pytest fixtures)
+    package,
+    token_for_client,
+)
+
+from oauth2provider.test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 from wirecloud.database import Id
 from wirecloud.platform.workspace.crud import get_workspace_by_id
-from oauth2provider.test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 
 
 @pytest.mark.parametrize("markdown", ["# Informe\n\nTemperatura: **22 °C**", ""])

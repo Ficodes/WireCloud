@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,19 +16,24 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import re
-from typing import Any
 from copy import deepcopy
+from typing import Any
 from urllib.parse import urljoin
-from lxml import etree
-import rdflib
 
-from wirecloud.commons.utils.template.base import ObsoleteFormatError, TemplateFormatError, TemplateParseException
+import rdflib
+from lxml import etree
+
+from wirecloud.commons.utils.template.base import (
+    ObsoleteFormatError,
+    TemplateFormatError,
+    TemplateParseException,
+)
+from wirecloud.commons.utils.template.parsers.json import JSONTemplateParser
+from wirecloud.commons.utils.template.parsers.rdf import RDFTemplateParser
+from wirecloud.commons.utils.template.parsers.xml import ApplicationMashupTemplateParser
 from wirecloud.commons.utils.template.schemas.macdschemas import *
 from wirecloud.platform.wiring.schemas import WiringInput, WiringOutput
 from wirecloud.translation import find_request_language
-from wirecloud.commons.utils.template.parsers.json import JSONTemplateParser
-from wirecloud.commons.utils.template.parsers.xml import ApplicationMashupTemplateParser
-from wirecloud.commons.utils.template.parsers.rdf import RDFTemplateParser
 
 __all__ = ('ObsoleteFormatError', 'TemplateFormatError', 'TemplateParseException', 'TemplateParser')
 
@@ -44,7 +48,7 @@ def absolutize_url_field(value: str, base_url: str) -> str:
     return value
 
 
-class TemplateParser(object):
+class TemplateParser:
     _doc = None
     _parser = None
     parsers = (ApplicationMashupTemplateParser, JSONTemplateParser, RDFTemplateParser)

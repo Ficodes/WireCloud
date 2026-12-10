@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,25 +15,26 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
+import inspect
+import secrets
+from base64 import b64decode, b64encode
+from collections.abc import Callable
+from hashlib import pbkdf2_hmac
+from secrets import compare_digest
+from typing import Annotated, Any
+from urllib.parse import urlencode
+
 import aiohttp
 import jwt
-import secrets
-import inspect
-from urllib.parse import urlencode
 from bson import ObjectId
-from typing import Any
-from collections.abc import Callable
-from secrets import compare_digest
-from hashlib import pbkdf2_hmac
-from base64 import b64decode, b64encode
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordBearer
-from typing import Annotated
+
 from wirecloud import settings
-from wirecloud.database import DBDep, DBSession, Id, commit
 from wirecloud.commons.auth import crud, tokens
+from wirecloud.commons.auth.crud import get_user_with_all_info, is_token_valid
 from wirecloud.commons.auth.schemas import Session, UserAll
-from wirecloud.commons.auth.crud import is_token_valid, get_user_with_all_info
+from wirecloud.database import DBDep, DBSession, Id, commit
 from wirecloud.translation import gettext as _
 
 SUPPORTED_HASHES = ['pbkdf2_sha256']

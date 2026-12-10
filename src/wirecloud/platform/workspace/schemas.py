@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,13 +16,17 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from datetime import datetime
-from typing import Any, Annotated
+from typing import Annotated, Any
 
-from pydantic import BaseModel, model_validator, Field, field_serializer, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, field_serializer, model_validator
 
 from wirecloud.platform.iwidget.schemas import WidgetInstanceData
 from wirecloud.platform.preferences.schemas import TabPreference, WorkspacePreference
-from wirecloud.platform.workspace.models import WorkspaceExtraPreference, WorkspaceWiring, WorkspaceForcedValue
+from wirecloud.platform.workspace.models import (
+    WorkspaceExtraPreference,
+    WorkspaceForcedValue,
+    WorkspaceWiring,
+)
 from wirecloud.translation import gettext as _
 
 IntegerStr = Annotated[str, StringConstraints(pattern=r'^\d+$')]

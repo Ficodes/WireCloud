@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,16 +15,25 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import rdflib
 from urllib.parse import quote as urlquote
 
-from wirecloud.commons.utils.translation import replace_trans_index
-from wirecloud.commons.utils.template.schemas.macdschemas import (MACD, MACDMashup, MACType,
-                                                                      MACDTranslationIndexUsage, MACDWidgetContents,
-                                                                      MACDWidgetContentsAlternative)
-from wirecloud.platform.wiring.schemas import (WiringComponents, WiringConnectionHandlePositionType, WiringPosition,
-                                                   WiringVisualDescriptionConnection)
+import rdflib
 
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACD,
+    MACDMashup,
+    MACDTranslationIndexUsage,
+    MACDWidgetContents,
+    MACDWidgetContentsAlternative,
+    MACType,
+)
+from wirecloud.commons.utils.translation import replace_trans_index
+from wirecloud.platform.wiring.schemas import (
+    WiringComponents,
+    WiringConnectionHandlePositionType,
+    WiringPosition,
+    WiringVisualDescriptionConnection,
+)
 
 WIRE = rdflib.Namespace("http://wirecloud.conwet.fi.upm.es/ns/widget#")
 WIRE_M = rdflib.Namespace("http://wirecloud.conwet.fi.upm.es/ns/mashup#")

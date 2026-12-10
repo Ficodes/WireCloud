@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,18 +16,33 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from typing import Any
+
 from fastapi import Request, Response
 
 from wirecloud.catalogue.crud import get_catalogue_resource, get_catalogue_resource_by_id
 from wirecloud.catalogue.schemas import CatalogueResource
 from wirecloud.commons.auth.schemas import User, UserAll
 from wirecloud.commons.utils.http import NotFound, build_error_response
-from wirecloud.commons.utils.template.schemas.macdschemas import MACDWidget, MACDProperty, MACDPreference
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACDPreference,
+    MACDProperty,
+    MACDWidget,
+)
 from wirecloud.database import DBSession
-from wirecloud.platform.iwidget.models import WidgetVariables, WidgetInstance, WidgetLayout, WidgetPermissionsConfig
-from wirecloud.platform.iwidget.schemas import WidgetInstanceDataUpdate, WidgetInstanceDataCreate, WidgetLayoutUpdate
-from wirecloud.platform.workspace.models import Workspace, Tab
+from wirecloud.platform.iwidget.models import (
+    WidgetInstance,
+    WidgetLayout,
+    WidgetPermissionsConfig,
+    WidgetVariables,
+)
+from wirecloud.platform.iwidget.schemas import (
+    WidgetInstanceDataCreate,
+    WidgetInstanceDataUpdate,
+    WidgetLayoutUpdate,
+)
+from wirecloud.platform.workspace.models import Tab, Workspace
 from wirecloud.translation import gettext as _
+
 
 def parse_value_from_text(info: dict, value) -> Any:
     if info['type'] == 'boolean':
@@ -100,7 +114,7 @@ def update_boolean_value(model: WidgetPermissionsConfig, data: WidgetInstanceDat
         return
 
     if not isinstance(value, bool):
-        raise TypeError(_(f'Field %(field)s must contain a boolean value') % {"field": field})
+        raise TypeError(_('Field %(field)s must contain a boolean value') % {"field": field})
 
     setattr(model, field, value)
 

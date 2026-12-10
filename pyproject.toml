@@ -135,14 +135,38 @@ directory = "htmlcov"
 output = "coverage.xml"
 
 [tool.ruff]
+line-length = 100
 target-version = "py311"
-extend-exclude = ["src/wirecloud/dist", "node_modules"]
+src = ["src", "tests"]
+extend-exclude = ["src/wirecloud/dist", "node_modules", ".venv"]
 
 [tool.ruff.lint]
-select = [
-    # Unused imports
-    "F401",
-    # Modern typing syntax for the supported Python versions: X | None instead of
-    # Optional[X], A | B instead of Union[A, B], list/dict instead of typing.List/Dict
-    "UP006", "UP007", "UP035", "UP045",
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "ASYNC", "PT", "C4", "PIE"]
+ignore = [
+    "S311",    # random is never used for security; secrets is.
+    "B008",    # FastAPI dependencies are declared as argument defaults.
+    "RUF012",  # Pydantic copies mutable field defaults per instance.
+    # Pending: existing code that does not follow these rules yet and needs
+    # manual changes. Remove entries as they are fixed; new code is checked
+    # against every other rule.
+    "E402", "E501", "E701", "E721", "E722",
+    "F402", "F403", "F405", "F811", "F821", "F841",
+    "B004", "B006", "B007", "B011", "B017", "B904", "B905",
+    "S101", "S102", "S105", "S106", "S110", "S314", "S324", "S603", "S608", "S701",
+    "SIM101", "SIM102", "SIM103", "SIM105", "SIM108", "SIM115", "SIM117", "SIM118", "SIM201", "SIM210", "SIM211", "SIM401",
+    "UP031", "UP036", "UP042",
+    "RUF100",  # noqa comments for pending rules look unused until those are enabled
+    "RUF005", "RUF013", "RUF015", "RUF043", "RUF059",
+    "PT006", "PT015", "PT017", "PT022",
+    "ASYNC109", "ASYNC230", "ASYNC240", "ASYNC250",
+    "C401", "C402", "C403", "C408", "C409", "C416",
+    "PIE794", "PIE810",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108", "PT011", "PT018", "E501"]
+# Transliteration table: look-alike characters on purpose.
+"src/wirecloud/commons/utils/urlify.py" = ["RUF001"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["wirecloud"]

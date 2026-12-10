@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -20,7 +19,7 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from wirecloud.platform.iwidget.models import WidgetPermissions, WidgetLayout, WidgetVariables
+from wirecloud.platform.iwidget.models import WidgetLayout, WidgetPermissions, WidgetVariables
 
 ScreenSizeKey = Annotated[str, StringConstraints(pattern=r'^\d+$')]
 

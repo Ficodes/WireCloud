@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from wirecloud.platform import search
@@ -55,7 +54,7 @@ def _workspace(last_modified=None):
         requireauth=False,
         searchable=True,
         last_modified=last_modified,
-        creation_date=datetime(2024, 1, 1, tzinfo=timezone.utc),
+        creation_date=datetime(2024, 1, 1, tzinfo=UTC),
         creator="507f1f77bcf86cd799439012",
         users=[SimpleNamespace(id="u1"), SimpleNamespace(id="u2")],
         groups=[SimpleNamespace(id="g1")],
@@ -64,7 +63,7 @@ def _workspace(last_modified=None):
 
 
 async def test_clean_prepare_and_add_delete_index(monkeypatch):
-    ts = datetime(2025, 1, 1, tzinfo=timezone.utc)
+    ts = datetime(2025, 1, 1, tzinfo=UTC)
     cleaned = search.clean_workspace_out(
         {
             "_source": {
@@ -85,7 +84,7 @@ async def test_clean_prepare_and_add_delete_index(monkeypatch):
 
     prepared = search.prepare_workspace_for_indexing(_workspace(last_modified=None), "alice")
     assert prepared.owner == "alice"
-    assert prepared.last_modified == datetime(2024, 1, 1, tzinfo=timezone.utc)
+    assert prepared.last_modified == datetime(2024, 1, 1, tzinfo=UTC)
     assert prepared.users == ["u1", "u2"]
     assert prepared.groups == ["g1"]
 

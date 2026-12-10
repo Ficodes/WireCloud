@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,23 +15,29 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from pydantic import BaseModel, Field, field_validator
-from enum import Enum
-from datetime import datetime
-from urllib.parse import urlparse
-from fastapi import Request
 import random
+from datetime import datetime
+from enum import Enum
+from urllib.parse import urlparse
 
-from wirecloud.settings import cache
+from fastapi import Request
+from pydantic import BaseModel, Field, field_validator
+
+from wirecloud.catalogue import docs
 from wirecloud.catalogue.models import XHTML
-from wirecloud.commons.utils.template.schemas.macdschemas import MACD, MACType, Vendor, Name, Version
-from wirecloud.commons.utils.template.base import Contact
 from wirecloud.commons.auth.schemas import User, UserAll
 from wirecloud.commons.utils.http import get_absolute_reverse_url
 from wirecloud.commons.utils.template import TemplateParser
+from wirecloud.commons.utils.template.base import Contact
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACD,
+    MACType,
+    Name,
+    Vendor,
+    Version,
+)
 from wirecloud.database import DBSession, Id
-
-from wirecloud.catalogue import docs
+from wirecloud.settings import cache
 
 RESOURCE_MIMETYPES = ('application/x-widget+mashable-application-component',
                       'application/x-mashup+mashable-application-component',
@@ -120,9 +125,7 @@ class CatalogueResource(CatalogueResourceBase, populate_by_name=True):
             if self.public:
                 allowed = True
             elif user is not None:
-                if str(user.id) in self.users:
-                    allowed = True
-                elif any(str(group_id) in self.groups for group_id in user.groups):
+                if str(user.id) in self.users or any(str(group_id) in self.groups for group_id in user.groups):
                     allowed = True
             return allowed
         return True

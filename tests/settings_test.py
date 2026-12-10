@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Minimal settings used during testing.
 
@@ -7,12 +6,14 @@ MongoDB, Elasticsearch or any external service.
 """
 
 from os import path
+
 from aiocache import caches
 
 DEBUG = True
 
 # Use a temp directory as BASEDIR so file-related settings don't break
 import tempfile
+
 BASEDIR = tempfile.gettempdir()
 
 ALLOW_ANONYMOUS_ACCESS = True

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,13 +16,12 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import re
-
-from lxml import etree
-from lxml.html import fragment_fromstring, XHTMLParser
 from urllib.parse import urljoin, urlparse
 
-from wirecloud.commons.utils.version import Version
+from lxml import etree
+from lxml.html import XHTMLParser, fragment_fromstring
 
+from wirecloud.commons.utils.version import Version
 
 VERSION_HEADER_RE = re.compile(r"[\s(]")
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,16 +15,15 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
+from bson import ObjectId
 
-from wirecloud.keycloak import plugins
 from wirecloud.commons.auth.schemas import UserAll
 from wirecloud.database import Id
-from bson import ObjectId
-from datetime import datetime, timezone
-from datetime import timedelta
+from wirecloud.keycloak import plugins
 
 
 async def test_context_aware_oidc_validates_nonce_audience_and_userinfo_subject(monkeypatch):
@@ -38,7 +36,7 @@ async def test_context_aware_oidc_validates_nonce_audience_and_userinfo_subject(
         "issuer": issuer, "keys": {"test-key": key.public_key()}, "scopes": ["openid"]}, raising=False)
     nonce = "expected-nonce"
     claims = {"sub": "external-subject", "iss": issuer, "aud": client_id, "nonce": nonce,
-              "iat": datetime.now(timezone.utc), "exp": datetime.now(timezone.utc) + timedelta(minutes=5)}
+              "iat": datetime.now(UTC), "exp": datetime.now(UTC) + timedelta(minutes=5)}
     captured = []
     async def provider_request(endpoint, data=None, **kwargs):
         captured.append(data)
@@ -125,7 +123,7 @@ def _sample_user(idm_data):
         is_superuser=False,
         is_staff=False,
         is_active=True,
-        date_joined=datetime.now(timezone.utc),
+        date_joined=datetime.now(UTC),
         last_login=None,
         idm_data=idm_data,
         groups=[],

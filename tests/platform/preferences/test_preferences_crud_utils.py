@@ -1,18 +1,21 @@
-# -*- coding: utf-8 -*-
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from wirecloud.commons.auth.models import DBPlatformPreference
 from wirecloud.platform.preferences import crud, routes, utils
-from wirecloud.platform.preferences.schemas import PlatformPreferenceCreate, PlatformPreferenceCreateValue, WorkspacePreference
-from wirecloud.platform.workspace.models import DBWorkspacePreference, DBTabPreference
+from wirecloud.platform.preferences.schemas import (
+    PlatformPreferenceCreate,
+    PlatformPreferenceCreateValue,
+    WorkspacePreference,
+)
+from wirecloud.platform.workspace.models import DBTabPreference, DBWorkspacePreference
 
 
 def _workspace():
     return SimpleNamespace(
         id="507f1f77bcf86cd799439011",
-        last_modified=datetime.now(timezone.utc),
+        last_modified=datetime.now(UTC),
         preferences=[],
         tabs={},
     )
@@ -21,7 +24,7 @@ def _workspace():
 def _tab():
     return SimpleNamespace(
         id="tab1",
-        last_modified=datetime.now(timezone.utc),
+        last_modified=datetime.now(UTC),
         preferences=[],
     )
 

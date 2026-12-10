@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from types import SimpleNamespace
 
@@ -28,7 +27,7 @@ async def test_get_theme_info_success(app_client, monkeypatch):
 
     class _Templates:
         def TemplateResponse(self, request, name, context):
-            return SimpleNamespace(body=f"<{name}>".encode("utf-8"))
+            return SimpleNamespace(body=f"<{name}>".encode())
 
     monkeypatch.setattr(routes, "get_jinja2_templates", lambda _theme: _Templates())
     monkeypatch.setattr(routes, "get_translation", lambda *_args, **_kwargs: "translated")

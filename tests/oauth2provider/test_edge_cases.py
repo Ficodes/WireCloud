@@ -5,18 +5,21 @@ import json
 import socket
 from contextlib import asynccontextmanager
 from datetime import timedelta
-from urllib.parse import parse_qs, urlsplit, urlencode
 from unittest.mock import AsyncMock
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import httpx
 import pytest
+from test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 
 from oauth2provider.test_oauth import (
-    login_user, authorize_client, exchange, AUDIENCE,
+    AUDIENCE,
+    authorize_client,
+    exchange,
+    login_user,
 )
 from wirecloud import settings
 from wirecloud.oauth2provider import service
-from test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 
 
 def metadata_transport(monkeypatch, document, addresses=("93.184.216.34",), status=200):

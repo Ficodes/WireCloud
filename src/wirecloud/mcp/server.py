@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -27,7 +26,7 @@ from pydantic import ValidationError
 
 from wirecloud.mcp import docs
 from wirecloud.mcp.handlers import make_handler, tool_error
-from wirecloud.mcp.tools import READ, TOOLS, TOOL_MAP
+from wirecloud.mcp.tools import READ, TOOL_MAP, TOOLS
 
 SERVER_INSTRUCTIONS = docs.server_instructions
 

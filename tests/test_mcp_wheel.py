@@ -30,7 +30,7 @@ def regular_wheel(tmp_path):
             'Metadata-Version: 2.4\nName: wirecloud\nVersion: 2.0.0\nRequires-Python: >=3.9,<4\n'
             'Requires-Dist: fastapi>=0.100\nRequires-Dist: jinja2\n'
             'Requires-Dist: mcp==2.3.0; python_version >= "3.11" and extra == "mcp"\n'
-            'Provides-Extra: mcp\nDescription-Content-Type: text/markdown\n\nWireCloud café\n'.encode("utf-8"))
+            'Provides-Extra: mcp\nDescription-Content-Type: text/markdown\n\nWireCloud café\n'.encode())
         archive.writestr("wirecloud-2.0.0.dist-info/WHEEL", "Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n")
         archive.writestr("wirecloud-2.0.0.dist-info/RECORD", "old record")
     return path

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -26,8 +25,9 @@ if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
 # Import and run the main function from manage
-from src.manage import main
 import asyncio
+
+from src.manage import main
 
 if __name__ == "__main__":
     exit(asyncio.run(main()))

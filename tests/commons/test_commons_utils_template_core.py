@@ -1,25 +1,24 @@
-# -*- coding: utf-8 -*-
 
 from types import SimpleNamespace
 
-import pytest
 import orjson
+import pytest
 from pydantic import ValidationError
 
 from wirecloud.commons.utils.template import base as template_base
-from wirecloud.commons.utils.template.parsers import json as json_parser
 from wirecloud.commons.utils.template import parsers as template_parsers
-from wirecloud.commons.utils.template.writers import json as json_writer
+from wirecloud.commons.utils.template.parsers import json as json_parser
 from wirecloud.commons.utils.template.schemas.macdschemas import (
-    MACDTranslationIndexUsage,
     MACDMashup,
     MACDMashupResource,
     MACDMashupResourceLayout,
     MACDOperator,
     MACDPreference,
+    MACDTranslationIndexUsage,
     MACDWidget,
     MACType,
 )
+from wirecloud.commons.utils.template.writers import json as json_writer
 from wirecloud.platform.wiring.schemas import WiringOperator
 
 

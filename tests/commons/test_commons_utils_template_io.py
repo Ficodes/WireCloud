@@ -1,16 +1,19 @@
-# -*- coding: utf-8 -*-
 
-from lxml import etree
-import pytest
-import rdflib
 from types import SimpleNamespace
 
+import pytest
+import rdflib
+from lxml import etree
+
 from wirecloud.commons.utils.template.base import ObsoleteFormatError, TemplateParseException
-from wirecloud.commons.utils.template.parsers.xml import ApplicationMashupTemplateParser, WIRECLOUD_TEMPLATE_NS
 from wirecloud.commons.utils.template.parsers import rdf as rdf_parser
 from wirecloud.commons.utils.template.parsers import xml as xml_parser
-from wirecloud.commons.utils.template.writers import xml as xml_writer
+from wirecloud.commons.utils.template.parsers.xml import (
+    WIRECLOUD_TEMPLATE_NS,
+    ApplicationMashupTemplateParser,
+)
 from wirecloud.commons.utils.template.schemas.macdschemas import MACDMashup, MACDWidget
+from wirecloud.commons.utils.template.writers import xml as xml_writer
 from wirecloud.platform.wiring.schemas import WiringOperatorPreference
 
 
@@ -129,7 +132,7 @@ def test_xml_parser_init_branches(monkeypatch):
     monkeypatch.setattr(parser, "_parse_basic_info", lambda: None)
     parser._init()
 
-    parser_bytes = ApplicationMashupTemplateParser(f'<widget xmlns="{WIRECLOUD_TEMPLATE_NS}"></widget>'.encode("utf-8"))
+    parser_bytes = ApplicationMashupTemplateParser(f'<widget xmlns="{WIRECLOUD_TEMPLATE_NS}"></widget>'.encode())
     assert parser_bytes is not None
 
     parser_element = ApplicationMashupTemplateParser(etree.fromstring(f'<widget xmlns="{WIRECLOUD_TEMPLATE_NS}"></widget>'))

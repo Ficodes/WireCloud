@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,16 +15,23 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from bson import ObjectId
 
-from wirecloud.commons.auth.schemas import User, UserWithPassword, Permission, UserAll, UserCreate, GroupCreate, \
-    OrganizationCreate
-from wirecloud.commons.auth.models import DBUser as UserModel
-from wirecloud.commons.auth.models import DBLoginAttempt
-from wirecloud.commons.auth.models import Group as GroupModel, Group
+from wirecloud.commons.auth.models import DBLoginAttempt, Group
 from wirecloud.commons.auth.models import DBPlatformPreference as PlatformPreferenceModel
+from wirecloud.commons.auth.models import DBUser as UserModel
+from wirecloud.commons.auth.models import Group as GroupModel
+from wirecloud.commons.auth.schemas import (
+    GroupCreate,
+    OrganizationCreate,
+    Permission,
+    User,
+    UserAll,
+    UserCreate,
+    UserWithPassword,
+)
 from wirecloud.database import DBSession, Id
 
 
@@ -68,8 +74,8 @@ async def is_token_valid(db: DBSession, token_id: ObjectId) -> bool:
         return False
 
     exp_datetime = token.get("expiration")
-    exp_datetime = exp_datetime.replace(tzinfo=timezone.utc)  # Ensure the expiration datetime is timezone-aware
-    if exp_datetime < datetime.now(timezone.utc):
+    exp_datetime = exp_datetime.replace(tzinfo=UTC)  # Ensure the expiration datetime is timezone-aware
+    if exp_datetime < datetime.now(UTC):
         return False
 
     return token["valid"]
@@ -118,7 +124,7 @@ async def create_user_db(db: DBSession, user_info: UserCreate) -> UserModel:
         is_staff=user_info.is_staff,
         is_active=user_info.is_active,
         idm_data=user_info.idm_data,
-        date_joined=datetime.now(timezone.utc),
+        date_joined=datetime.now(UTC),
         last_login=None,
         user_permissions=[Permission(codename=perm) for perm in default_permissions]
     )
@@ -359,7 +365,7 @@ async def remove_user_from_all_groups(db: DBSession, user_id: Id) -> None:
 
 
 async def set_login_date_for_user(db: DBSession, user_id: Id) -> None:
-    query = {"_id": ObjectId(user_id)}, {"$set": {"last_login": datetime.now(timezone.utc)}}
+    query = {"_id": ObjectId(user_id)}, {"$set": {"last_login": datetime.now(UTC)}}
     await db.client.users.update_one(*query)
 
 
