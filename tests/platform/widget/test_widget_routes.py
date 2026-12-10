@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from fastapi import Response
@@ -36,7 +35,7 @@ def _request(path="/api/widget/missing_widget", query=""):
 
 def _resource(resource_type="widget"):
     return SimpleNamespace(
-        creation_date=datetime.now(timezone.utc),
+        creation_date=datetime.now(UTC),
         resource_type=lambda: resource_type,
     )
 
@@ -146,7 +145,7 @@ async def test_get_widget_file_branches(app_client, monkeypatch):
 async def test_get_missing_widget_html(app_client, monkeypatch):
     class _Templates:
         def TemplateResponse(self, name, context):
-            return Response(status_code=200, content=f"{name}|{context['THEME']}".encode("utf-8"))
+            return Response(status_code=200, content=f"{name}|{context['THEME']}".encode())
 
     monkeypatch.setattr(routes, "get_current_theme", lambda _request: "wirecloud.defaulttheme")
     monkeypatch.setattr(routes, "get_current_view", lambda _request: "classic")

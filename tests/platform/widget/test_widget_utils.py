@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from types import SimpleNamespace
 
@@ -267,7 +266,7 @@ async def test_process_widget_code_error_paths(monkeypatch, db_session):
         ),
     )
 
-    err = IOError("missing")
+    err = OSError("missing")
     err.errno = utils.errno.ENOENT
     monkeypatch.setattr(utils, "download_local_file", lambda *_args, **_kwargs: (_ for _ in ()).throw(err))
     not_found = await utils.process_widget_code(db_session, _request(), resource, "classic", None)

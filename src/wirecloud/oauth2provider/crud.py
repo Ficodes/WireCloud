@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,7 +16,7 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from wirecloud.database import DBSession
 
@@ -43,7 +42,7 @@ async def create_client(db: DBSession, client: dict[str, Any]) -> None:
     await db.client.oauth_clients.insert_one(client)
 
 
-async def get_client_by_id(db: DBSession, client_id: str) -> Optional[dict[str, Any]]:
+async def get_client_by_id(db: DBSession, client_id: str) -> dict[str, Any] | None:
     return await db.client.oauth_clients.find_one({"client_id": client_id})
 
 
@@ -51,7 +50,7 @@ async def create_attempt(db: DBSession, attempt: dict[str, Any]) -> None:
     await db.client.oauth_attempts.insert_one(attempt)
 
 
-async def get_authorization_attempt(db: DBSession, attempt_id: str, current_time: datetime) -> Optional[dict[str, Any]]:
+async def get_authorization_attempt(db: DBSession, attempt_id: str, current_time: datetime) -> dict[str, Any] | None:
     return await db.client.oauth_attempts.find_one({"_id": attempt_id, "expires_at": {"$gt": current_time}})
 
 
@@ -65,7 +64,7 @@ async def bind_authorization_attempt(db: DBSession, attempt_id: str, user_id: st
 
 async def consume_authorization_attempt(
     db: DBSession, attempt_id: str, user_id: str, session_id: str
-) -> Optional[dict[str, Any]]:
+) -> dict[str, Any] | None:
     return await db.client.oauth_attempts.find_one_and_delete(
         {"_id": attempt_id, "user_id": user_id, "session_id": session_id}
     )
@@ -73,7 +72,7 @@ async def consume_authorization_attempt(
 
 async def consume_connection_attempt(
     db: DBSession, attempt_id: str, browser: str, session_id: str, current_time: datetime
-) -> Optional[dict[str, Any]]:
+) -> dict[str, Any] | None:
     return await db.client.oauth_attempts.find_one_and_delete(
         {
             "_id": attempt_id,
@@ -89,7 +88,7 @@ async def create_grant(db: DBSession, grant: dict[str, Any]) -> None:
     await db.client.oauth_grants.insert_one(grant)
 
 
-async def get_unrevoked_grant(db: DBSession, grant_id: str) -> Optional[dict[str, Any]]:
+async def get_unrevoked_grant(db: DBSession, grant_id: str) -> dict[str, Any] | None:
     return await db.client.oauth_grants.find_one({"_id": grant_id, "revoked": False})
 
 
@@ -112,7 +111,7 @@ async def update_grant_scopes(
 
 
 async def revoke_grant(
-    db: DBSession, grant_id: str, *, client_id: Optional[str] = None, user_id: Optional[str] = None
+    db: DBSession, grant_id: str, *, client_id: str | None = None, user_id: str | None = None
 ) -> None:
     query: dict[str, Any] = {"_id": grant_id}
     if client_id is not None:
@@ -135,7 +134,7 @@ async def consume_code(
     audience: str,
     challenge: str,
     current_time: datetime,
-) -> Optional[dict[str, Any]]:
+) -> dict[str, Any] | None:
     return await db.client.oauth_codes.find_one_and_delete(
         {
             "_id": code_id,
@@ -152,7 +151,7 @@ async def create_token(db: DBSession, token: dict[str, Any]) -> None:
     await db.client.oauth_tokens.insert_one(token)
 
 
-async def get_token_by_id(db: DBSession, token_id: str, kind: Optional[str] = None) -> Optional[dict[str, Any]]:
+async def get_token_by_id(db: DBSession, token_id: str, kind: str | None = None) -> dict[str, Any] | None:
     query = {"_id": token_id}
     if kind is not None:
         query["kind"] = kind

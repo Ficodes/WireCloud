@@ -1,16 +1,20 @@
 """OAuth protocol boundaries, provider compatibility, and deployment settings."""
 from datetime import timedelta
 from types import SimpleNamespace
-from urllib.parse import parse_qs, urlsplit
 from unittest.mock import AsyncMock
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi import Request
+from test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 
-from oauth2provider.test_oauth import (
-    oauth_app, oauth_client, login_user, authorize_client, exchange, AUDIENCE,
-)
 from oauth2provider.test_edge_cases import metadata_transport
+from oauth2provider.test_oauth import (
+    AUDIENCE,
+    authorize_client,
+    exchange,
+    login_user,
+)
 from wirecloud import settings
 from wirecloud.commons.auth import routes as auth_routes
 from wirecloud.oauth2provider import require_access, service
@@ -188,7 +192,7 @@ def test_oauth_plugin_validates_preconfigured_clients():
 async def test_oidc_provider_missing_or_async_legacy_hooks(oauth_client, monkeypatch):
     monkeypatch.setattr(settings, "OID_CONNECT_ENABLED", True)
     monkeypatch.setattr(settings, "OID_CONNECT_PLUGIN", "legacy")
-    monkeypatch.setattr(auth_routes, "get_idm_get_authorization_url_functions", lambda: {})
+    monkeypatch.setattr(auth_routes, "get_idm_get_authorization_url_functions", dict)
     assert (await oauth_client.get("/auth/login")).status_code == 503
     async def authorize():
         return URLTemplate(urlpattern="https://id.example/auth?client_id=wc", defaults={})

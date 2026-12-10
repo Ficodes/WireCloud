@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,9 +17,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import logging
-from typing import Any, Awaitable, Callable
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
+from typing import Any
 
 from bson.errors import InvalidId
 from fastapi import HTTPException, Request
@@ -120,7 +120,7 @@ class WireCloudAdapter:
                 timestamp = datetime.fromisoformat(expected.replace("Z", "+00:00"))
             except ValueError as exc:
                 raise HTTPException(422, "Invalid modification timestamp") from exc
-            if timestamp != workspace.last_modified.replace(tzinfo=timezone.utc):
+            if timestamp != workspace.last_modified.replace(tzinfo=UTC):
                 raise HTTPException(409, "Workspace changed; read it again before editing")
         return {str(workspace.id): workspace.last_modified}
 
@@ -131,13 +131,13 @@ class WireCloudAdapter:
             workspace = await self.workspace(result["id"])
             result["modification_timestamp"] = self.timestamp(workspace)
         if conditions and name != "delete_workspace":
-            workspace = await self.workspace(getattr(args, "workspace_id"))
+            workspace = await self.workspace(args.workspace_id)
             return {"result": result, "modification_timestamp": self.timestamp(workspace)}
         return result
 
     @staticmethod
     def timestamp(workspace: Workspace) -> str:
-        return workspace.last_modified.replace(tzinfo=timezone.utc).isoformat()
+        return workspace.last_modified.replace(tzinfo=UTC).isoformat()
 
     def audit(self, name: str, args: Arguments, outcome: str) -> None:
         logger.info(

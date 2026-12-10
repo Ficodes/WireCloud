@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,24 +15,38 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
+from collections.abc import Callable
 from copy import deepcopy
-from typing import Union, Callable, TYPE_CHECKING
+from typing import TYPE_CHECKING
+
 from fastapi import Request, Response
 
 from wirecloud import settings
-from wirecloud.settings import cache
 from wirecloud.commons.auth.schemas import User, UserAll
-from wirecloud.commons.utils.http import build_error_response, get_absolute_static_url, get_current_domain
+from wirecloud.commons.utils.http import (
+    build_error_response,
+    get_absolute_static_url,
+    get_current_domain,
+)
 from wirecloud.commons.utils.template.schemas.macdschemas import MACDRequirement
 from wirecloud.database import DBSession
-from wirecloud.platform.wiring.schemas import Wiring, WiringConnection, WiringConnectionEndpoint, WiringType, \
-    WiringVisualDescriptionConnection, WiringVisualDescription, WiringBehaviour, WiringComponents, \
-    WiringOperatorPreference
+from wirecloud.platform.wiring.schemas import (
+    Wiring,
+    WiringBehaviour,
+    WiringComponents,
+    WiringConnection,
+    WiringConnectionEndpoint,
+    WiringOperatorPreference,
+    WiringType,
+    WiringVisualDescription,
+    WiringVisualDescriptionConnection,
+)
+from wirecloud.settings import cache
 from wirecloud.translation import gettext as _
 
 if TYPE_CHECKING:
-    from wirecloud.platform.workspace.models import WorkspaceWiring, Workspace
     from wirecloud.catalogue.schemas import CatalogueResource
+    from wirecloud.platform.workspace.models import Workspace, WorkspaceWiring
 
 
 def remove_widget_from_wiring_status(id: str, status: Wiring) -> Wiring:
@@ -50,9 +63,8 @@ def remove_widget_from_wiring_status(id: str, status: Wiring) -> Wiring:
 
         return check_endpoint(connection.sourcename) or check_endpoint(connection.targetname)
 
-    def remove_references(description: Union[Wiring, WiringVisualDescription, WiringBehaviour],
-                          has_widget: Union[Callable[[WiringConnection], bool],
-                          Callable[[WiringVisualDescriptionConnection], bool]]) -> None:
+    def remove_references(description: Wiring | WiringVisualDescription | WiringBehaviour,
+                          has_widget: Callable[[WiringConnection], bool] | Callable[[WiringVisualDescriptionConnection], bool]) -> None:
         if hasattr(description, 'components') and id in description.components.widget:
             del description.components.widget[id]
 
@@ -170,7 +182,7 @@ def check_same_wiring(object1, object2) -> bool:
 
 
 async def check_multiuser_wiring(db: DBSession, request: Request, user: UserAll, new_wiring_status: 'WorkspaceWiring',
-                                 old_wiring_status: 'WorkspaceWiring', workspace: 'Workspace', adding: bool, can_update_secure: bool = False) -> Union[Response, bool]:
+                                 old_wiring_status: 'WorkspaceWiring', workspace: 'Workspace', adding: bool, can_update_secure: bool = False) -> Response | bool:
     if not check_same_wiring(new_wiring_status, old_wiring_status):
         return build_error_response(request, 403, _('You are not allowed to update this workspace'))
 
@@ -265,7 +277,7 @@ async def check_multiuser_wiring(db: DBSession, request: Request, user: UserAll,
 
 
 async def check_wiring(db: DBSession, request: Request, user: UserAll, new_wiring_status: 'WorkspaceWiring',
-                       old_wiring_status: 'WorkspaceWiring', workspace: 'Workspace', adding: bool = False, can_update_secure: bool = False) -> Union[Response, bool]:
+                       old_wiring_status: 'WorkspaceWiring', workspace: 'Workspace', adding: bool = False, can_update_secure: bool = False) -> Response | bool:
     from wirecloud.platform.workspace.models import WiringOperatorPreferenceValue
 
     # Check read only connections

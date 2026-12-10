@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,40 +15,46 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from datetime import timezone, datetime
-from bson import ObjectId
-from typing import Optional, Union
 import os
 from copy import deepcopy
+from datetime import UTC, datetime
 from io import BytesIO
 
+from bson import ObjectId
 from fastapi import Request, Response
 
-from wirecloud.catalogue.schemas import CatalogueResource, CatalogueResourceType
-from wirecloud.platform.localcatalogue.schemas import MassiveUpdateResponse
-from wirecloud.platform.wiring.utils import check_wiring
-from wirecloud.settings import cache
 from wirecloud.catalogue import utils as catalogue
 from wirecloud.catalogue.crud import get_catalogue_resource
-from wirecloud.commons.auth.crud import get_user_by_username, get_all_user_groups
+from wirecloud.catalogue.schemas import CatalogueResource, CatalogueResourceType
+from wirecloud.commons.auth.crud import get_all_user_groups, get_user_by_username
+from wirecloud.commons.auth.models import Group
+from wirecloud.commons.auth.schemas import User, UserAll
 from wirecloud.commons.utils.db import save_alternative
 from wirecloud.commons.utils.downloader import download_http_content
 from wirecloud.commons.utils.template import TemplateParser
-from wirecloud.commons.utils.template.schemas.macdschemas import MACDMashupWithParametrization, MACType
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACDMashupWithParametrization,
+    MACType,
+)
 from wirecloud.commons.utils.urlify import URLify
 from wirecloud.commons.utils.wgt import WgtFile
 from wirecloud.database import DBSession, Id
-from wirecloud.commons.auth.schemas import User, UserAll
+from wirecloud.platform.localcatalogue.schemas import MassiveUpdateResponse
 from wirecloud.platform.localcatalogue.utils import install_component
 from wirecloud.platform.preferences.schemas import WorkspacePreference
-from wirecloud.commons.auth.models import Group
 from wirecloud.platform.search import delete_workspace_from_index, update_workspace_in_index
-from wirecloud.platform.workspace.models import Workspace, WorkspaceAccessPermissions, Tab
-from wirecloud.platform.workspace.utils import create_tab, _workspace_cache_key, _variable_values_cache_key
+from wirecloud.platform.wiring.utils import check_wiring
+from wirecloud.platform.workspace.models import Tab, Workspace, WorkspaceAccessPermissions
+from wirecloud.platform.workspace.utils import (
+    _variable_values_cache_key,
+    _workspace_cache_key,
+    create_tab,
+)
+from wirecloud.settings import cache
 from wirecloud.translation import gettext as _
 
 
-async def get_workspace_list(db: DBSession, user: Optional[UserAll]) -> list[Workspace]:
+async def get_workspace_list(db: DBSession, user: UserAll | None) -> list[Workspace]:
     if user is not None:
         if user.has_perm("WORKSPACE.VIEW"):
             query = {}
@@ -72,7 +77,7 @@ async def get_workspace_list(db: DBSession, user: Optional[UserAll]) -> list[Wor
 
 
 async def create_empty_workspace(db: DBSession, title: str, user: User, allow_renaming: bool = False,
-                                 name: str = None, translate: bool = True) -> Optional[Workspace]:
+                                 name: str = None, translate: bool = True) -> Workspace | None:
     if name is None or name == '':
         name = URLify(title)
 
@@ -95,7 +100,7 @@ async def create_empty_workspace(db: DBSession, title: str, user: User, allow_re
     return workspace
 
 
-async def get_workspace_by_id(db: DBSession, workspace_id: Id) -> Optional[Workspace]:
+async def get_workspace_by_id(db: DBSession, workspace_id: Id) -> Workspace | None:
     query = {"_id": ObjectId(workspace_id)}
     workspace = await db.client.workspaces.find_one(query)
     if workspace is None:
@@ -104,13 +109,13 @@ async def get_workspace_by_id(db: DBSession, workspace_id: Id) -> Optional[Works
     return Workspace.model_validate(workspace)
 
 
-async def create_workspace(db: DBSession, request: Optional[Request], owner: UserAll,
-                           mashup: Union[str, WgtFile, Workspace],
-                           mashup_user: Optional[UserAll] = None,
+async def create_workspace(db: DBSession, request: Request | None, owner: UserAll,
+                           mashup: str | WgtFile | Workspace,
+                           mashup_user: UserAll | None = None,
                            new_name: str = None,
-                           new_title: str = None, preferences: dict[str, Union[str, WorkspacePreference]] = {},
+                           new_title: str = None, preferences: dict[str, str | WorkspacePreference] = {},
                            searchable: bool = True, public: bool = False,
-                           allow_renaming: bool = False, dry_run: bool = False) -> Optional[Workspace]:
+                           allow_renaming: bool = False, dry_run: bool = False) -> Workspace | None:
     if type(mashup) == str:
         values = mashup.split('/', 3)
         if len(values) != 3:
@@ -136,7 +141,9 @@ async def create_workspace(db: DBSession, request: Optional[Request], owner: Use
             description='Temporal mashup for the workspace copy operation',
             email='a@example.com'
         )
-        from wirecloud.platform.workspace.mashupTemplateGenerator import build_json_template_from_workspace
+        from wirecloud.platform.workspace.mashupTemplateGenerator import (
+            build_json_template_from_workspace,
+        )
         parser = await build_json_template_from_workspace(db, request, options, mashup)
 
         template = TemplateParser(parser.model_dump())
@@ -158,8 +165,10 @@ async def create_workspace(db: DBSession, request: Optional[Request], owner: Use
             extra_resource_contents = WgtFile(resource_file)
             await install_component(db, extra_resource_contents, executor_user=owner, users=[owner])
 
-    from wirecloud.platform.workspace.mashupTemplateParser import check_mashup_dependencies, \
-        build_workspace_from_template
+    from wirecloud.platform.workspace.mashupTemplateParser import (
+        build_workspace_from_template,
+        check_mashup_dependencies,
+    )
     await check_mashup_dependencies(db, template, mashup_user if mashup_user is not None else owner)
 
     if dry_run:
@@ -242,16 +251,16 @@ async def insert_workspace(db: DBSession, workspace: Workspace) -> None:
     await db.client.workspaces.insert_one(data)
 
 
-async def change_workspace(db: DBSession, workspace: Workspace, user: Optional[User]) -> None:
-    from wirecloud.platform.workspace.concurrency import conditional_query, check_write
+async def change_workspace(db: DBSession, workspace: Workspace, user: User | None) -> None:
+    from wirecloud.platform.workspace.concurrency import check_write, conditional_query
     await cache.delete(_workspace_cache_key(workspace, user))
     await cache.delete(_variable_values_cache_key(workspace, user))
 
-    timestamp = datetime.now(timezone.utc)
+    timestamp = datetime.now(UTC)
     timestamp = timestamp.replace(microsecond=timestamp.microsecond // 1000 * 1000)
     if workspace.last_modified is not None:
         from datetime import timedelta
-        previous = workspace.last_modified.replace(tzinfo=timezone.utc)
+        previous = workspace.last_modified.replace(tzinfo=UTC)
         timestamp = max(timestamp, previous.replace(microsecond=previous.microsecond // 1000 * 1000) + timedelta(milliseconds=1))
     workspace.last_modified = timestamp
     query = conditional_query(workspace.id, {"_id": ObjectId(workspace.id)})
@@ -263,7 +272,7 @@ async def change_workspace(db: DBSession, workspace: Workspace, user: Optional[U
     await update_workspace_in_index(db, workspace)
 
 
-async def get_workspace_by_username_and_name(db: DBSession, creator_username: str, name: str) -> Optional[Workspace]:
+async def get_workspace_by_username_and_name(db: DBSession, creator_username: str, name: str) -> Workspace | None:
     creator = await get_user_by_username(db, creator_username)
     if creator is None:
         return None
@@ -282,7 +291,7 @@ async def is_a_workspace_with_that_name(db: DBSession, name: str, creator_id: Id
 
 
 async def delete_workspace(db: DBSession, workspace: Workspace) -> None:
-    from wirecloud.platform.workspace.concurrency import conditional_query, check_write
+    from wirecloud.platform.workspace.concurrency import check_write, conditional_query
     query = conditional_query(workspace.id, {"_id": ObjectId(workspace.id)})
     result = await db.client.workspaces.delete_one(query)
     check_write(workspace.id, result, deleted=True)
@@ -343,7 +352,7 @@ async def update_all_workspaces_with_widgets(db: DBSession, user: UserAll, vendo
 
 
 async def update_all_workspaces_with_operators(db: DBSession, user: UserAll, request: Request, vendor: str, name: str,
-                                               new_version: str) -> Union[Response, MassiveUpdateResponse]:
+                                               new_version: str) -> Response | MassiveUpdateResponse:
     workspaces = await get_all_workspaces(db)
     new_operator_uri = f"{vendor}/{name}/{new_version}"
     updated_operators = 0
@@ -380,7 +389,7 @@ async def update_all_workspaces_with_operators(db: DBSession, user: UserAll, req
 
 
 async def update_all_workspaces_with_resources(db: DBSession, user: UserAll, request: Request,
-                                              resource: CatalogueResource) -> Union[Response, MassiveUpdateResponse]:
+                                              resource: CatalogueResource) -> Response | MassiveUpdateResponse:
     vendor = resource.vendor
     name = resource.short_name
     new_version = resource.version

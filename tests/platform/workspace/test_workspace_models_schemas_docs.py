@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
 
-from datetime import datetime, timezone
-from types import SimpleNamespace
 import json
+from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pytest
 from bson import ObjectId
@@ -111,7 +110,7 @@ def test_workspace_docs_constants_present():
 def test_workspace_schema_serializers_and_validators(monkeypatch):
     monkeypatch.setattr(schemas, "_", lambda text: text)
 
-    now = datetime(2026, 3, 12, tzinfo=timezone.utc)
+    now = datetime(2026, 3, 12, tzinfo=UTC)
     tab_data = schemas.TabData(id="w-0", name="tab", title="Tab", last_modified=now)
     assert tab_data.model_dump()["last_modified"] == int(now.timestamp() * 1000)
     assert tab_data.serialize_last_modified(now, None) == int(now.timestamp() * 1000)

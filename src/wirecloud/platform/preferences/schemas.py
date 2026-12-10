@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,9 +15,10 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from pydantic import BaseModel
-from typing import Any, Optional, Union
 from enum import Enum
+from typing import Any
+
+from pydantic import BaseModel
 
 
 class SelectEntry(BaseModel):
@@ -32,12 +32,12 @@ class PreferenceKey(BaseModel):
     type: str
     hidden: bool = False
     description: str = ''
-    initialEntries: Optional[list[SelectEntry]] = None
+    initialEntries: list[SelectEntry] | None = None
     defaultValue: Any = None
     inheritByDefault: bool = False
     # Name of a theme config entry (see ThemeInfo.config) that must be enabled for the
     # preference to be shown. A list entry is enabled when it has more than one item.
-    requiredThemeConfig: Optional[str] = None
+    requiredThemeConfig: str | None = None
 
 
 class TabPreferenceKey(PreferenceKey):
@@ -50,12 +50,12 @@ class PlatformPreferenceCreateValue(BaseModel):
 
 
 class PlatformPreferenceCreate(BaseModel):
-    preferences: dict[str, Union[str, PlatformPreferenceCreateValue]]
+    preferences: dict[str, str | PlatformPreferenceCreateValue]
 
 
 class WorkspacePreference(BaseModel):
     inherit: bool = False
-    value: Optional[str] = None
+    value: str | None = None
 
 
 class WorkspacePreferenceWithName(WorkspacePreference):
@@ -73,4 +73,4 @@ class ShareListEnum(Enum):
 class ShareListPreference(BaseModel, use_enum_values=True):
     type: ShareListEnum = ShareListEnum.user
     name: str
-    value: Optional[str] = None
+    value: str | None = None

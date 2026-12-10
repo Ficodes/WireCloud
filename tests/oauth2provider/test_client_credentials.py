@@ -5,8 +5,8 @@ from typing import Any
 import pytest
 from fastapi import Request
 from httpx import BasicAuth
+from test_oauth import AUDIENCE, login_user, oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 
-from test_oauth import oauth_app, oauth_client, login_user, AUDIENCE
 from wirecloud import settings
 from wirecloud.commons.auth.crud import invalidate_token
 from wirecloud.oauth2provider import require_access, service
@@ -223,7 +223,7 @@ async def test_machine_scope_reduction_and_client_owned_revocation(oauth_client,
     principal = await service.verify_access_token(db_session, token, AUDIENCE)
     assert principal.scopes == {"wirecloud:read"}
     other = {**config, "client_id": "another-client"}
-    config_list = getattr(settings, "OAUTH2_CLIENTS")
+    config_list = settings.OAUTH2_CLIENTS
     config_list.append(other)
     response = await oauth_client.post("/oauth2/revoke", data={"token": token},
         auth=BasicAuth(other["client_id"], other["client_secret"]))

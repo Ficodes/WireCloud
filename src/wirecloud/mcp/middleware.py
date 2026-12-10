@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,7 +16,7 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import json
-from typing import Collection, Optional, Sequence
+from collections.abc import Collection, Sequence
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -27,7 +26,12 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from wirecloud.database import get_session
 from wirecloud.mcp.context import MCPCallContext, call_context
 from wirecloud.mcp.tools import SCOPES, TOOL_MAP
-from wirecloud.oauth2provider import OAuthPrincipal, bearer_token, resource_metadata_url, verify_access_token
+from wirecloud.oauth2provider import (
+    OAuthPrincipal,
+    bearer_token,
+    resource_metadata_url,
+    verify_access_token,
+)
 
 REQUEST_BODY_LIMIT = 4 * 1024 * 1024
 
@@ -99,7 +103,7 @@ class MCPAuthenticationMiddleware:
                 call_context.reset(context)
 
 
-async def read_request_body(receive: Receive) -> Optional[bytes]:
+async def read_request_body(receive: Receive) -> bytes | None:
     """Read a bounded ASGI body; leave malformed JSON for the SDK to report."""
     body = bytearray()
     while True:
@@ -128,7 +132,7 @@ class ReplayBody:
         return await self.receive()
 
 
-def scope_challenge(body: bytes, principal: OAuthPrincipal, audience: str) -> Optional[JSONResponse]:
+def scope_challenge(body: bytes, principal: OAuthPrincipal, audience: str) -> JSONResponse | None:
     try:
         message = json.loads(body)
     except ValueError:

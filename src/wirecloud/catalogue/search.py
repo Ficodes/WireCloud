@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,13 +15,13 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional, Any
+from datetime import datetime
+from typing import Any
 from urllib.parse import urljoin
 
 from elasticsearch._async.helpers import async_bulk
-from pydantic import BaseModel
-from datetime import datetime
 from fastapi import Request
+from pydantic import BaseModel
 
 from wirecloud.catalogue.crud import get_all_catalogue_resources, get_catalogue_resource_by_id
 from wirecloud.catalogue.schemas import CatalogueResource, get_template_url
@@ -189,7 +188,7 @@ def clean_resource_out(hit: dict, request: Request) -> ResourceOutResponse:
     )
 
 
-async def search_resources(request: Request, user: Optional[UserAll], querytext: str, pagenum: int = 1, maxresults: int = 30, scope: Optional[str] = None, order_by: Optional[tuple[str]] = None) -> Optional['SearchResponse']:
+async def search_resources(request: Request, user: UserAll | None, querytext: str, pagenum: int = 1, maxresults: int = 30, scope: str | None = None, order_by: tuple[str] | None = None) -> "SearchResponse | None":
     must_clauses = []
     filter_clauses = []
     if querytext:

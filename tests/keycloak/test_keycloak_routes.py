@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,7 +15,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from bson import ObjectId
@@ -30,7 +29,7 @@ from wirecloud.main import app
 
 
 def _user_with_keycloak_session(session_id: str) -> User:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     return User(
         id=Id(str(ObjectId())),
         username="kc",
@@ -46,7 +45,7 @@ def _user_with_keycloak_session(session_id: str) -> User:
     )
 
 
-@pytest.fixture()
+@pytest.fixture
 async def app_http_client(db_session):
     from wirecloud.database import get_session
 

@@ -1,6 +1,4 @@
-# -*- coding: utf-8 -*-
 
-from datetime import datetime, timezone
 
 import pytest
 from bson import ObjectId

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,12 +15,18 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Collection
+from collections.abc import Collection
 
 from fastapi import HTTPException, Request
 
 from wirecloud.database import DBSession
-from wirecloud.oauth2provider.service import OAuthPrincipal, bearer_token, get_resource, resource_metadata_url, verify_access_token
+from wirecloud.oauth2provider.service import (
+    OAuthPrincipal,
+    bearer_token,
+    get_resource,
+    resource_metadata_url,
+    verify_access_token,
+)
 
 
 async def require_access(

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -20,17 +19,26 @@ import base64
 import json
 import os
 from copy import deepcopy
-from typing import Any, Union, Optional
-from fastapi import Request, Response
+from typing import Any
 
 import markdown
 from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad, unpad
+from fastapi import Request, Response
 
-from wirecloud.catalogue.crud import get_catalogue_resource_by_id, get_catalogue_resource
-from wirecloud.catalogue.schemas import CatalogueResource
-from wirecloud.commons.auth.crud import get_username_by_id, get_user_by_id, get_group_by_id, get_user_with_all_info
-from wirecloud.commons.utils.cache import CacheableData, check_if_modified_since, patch_cache_headers
+from wirecloud.catalogue.crud import get_catalogue_resource, get_catalogue_resource_by_id
+from wirecloud.commons.auth.crud import (
+    get_group_by_id,
+    get_user_by_id,
+    get_user_with_all_info,
+    get_username_by_id,
+)
+from wirecloud.commons.auth.schemas import User, UserAll
+from wirecloud.commons.utils.cache import (
+    CacheableData,
+    check_if_modified_since,
+    patch_cache_headers,
+)
 from wirecloud.commons.utils.html import clean_html
 from wirecloud.commons.utils.http import build_error_response
 from wirecloud.commons.utils.template.parsers import TemplateValueProcessor
@@ -38,24 +46,37 @@ from wirecloud.commons.utils.template.schemas.macdschemas import MACDPreference,
 from wirecloud.commons.utils.urlify import URLify
 from wirecloud.database import DBSession, Id
 from wirecloud.platform.context.utils import get_context_values
-from wirecloud.platform.iwidget.models import WidgetVariables, WidgetInstance
+from wirecloud.platform.iwidget.models import WidgetInstance, WidgetVariables
 from wirecloud.platform.iwidget.schemas import WidgetInstanceData
-from wirecloud.platform.iwidget.utils import parse_value_from_text, get_widget_instances_from_workspace
+from wirecloud.platform.iwidget.utils import (
+    get_widget_instances_from_workspace,
+    parse_value_from_text,
+)
 from wirecloud.platform.preferences.schemas import WorkspacePreference
-from wirecloud.platform.preferences.utils import get_workspace_preference_values, get_tab_preference_values
-from wirecloud.commons.auth.schemas import User, UserAll
-from wirecloud.settings import cache, SECRET_KEY
-from wirecloud.platform.workspace.models import Workspace, Tab, WiringOperatorPreferenceValue
-from wirecloud.platform.workspace.schemas import WorkspaceForcedValues, CacheEntry, CacheVariableData, \
-    WorkspaceData, TabData, WorkspaceGlobalData, UserWorkspaceData, GroupWorkspaceData
+from wirecloud.platform.preferences.utils import (
+    get_tab_preference_values,
+    get_workspace_preference_values,
+)
+from wirecloud.platform.workspace.models import Tab, WiringOperatorPreferenceValue, Workspace
+from wirecloud.platform.workspace.schemas import (
+    CacheEntry,
+    CacheVariableData,
+    GroupWorkspaceData,
+    TabData,
+    UserWorkspaceData,
+    WorkspaceData,
+    WorkspaceForcedValues,
+    WorkspaceGlobalData,
+)
+from wirecloud.settings import SECRET_KEY, cache
 from wirecloud.translation import gettext as _
 
 
-def _variable_values_cache_key(workspace: Workspace, user: Optional[User]) -> str:
+def _variable_values_cache_key(workspace: Workspace, user: User | None) -> str:
     return f'_variables_values_cache/{workspace.id}/{workspace.last_modified}/{user.id if user is not None else "anonymous"}'
 
 
-def _workspace_cache_key(workspace: Workspace, user: Optional[User]) -> str:
+def _workspace_cache_key(workspace: Workspace, user: User | None) -> str:
     return f'_workspace_global_data/{workspace.id}/{workspace.last_modified}/{user.id if user is not None else "anonymous"}'
 
 
@@ -85,7 +106,7 @@ def decrypt_value(value: str) -> Any:
         return ''
 
 
-def process_forced_values(workspace: Workspace, user: Optional[User], concept_values: dict[str, dict[str, Any]],
+def process_forced_values(workspace: Workspace, user: User | None, concept_values: dict[str, dict[str, Any]],
                           preferences: dict[str, WorkspacePreference]) -> WorkspaceForcedValues:
     forced_values = deepcopy(workspace.forced_values)
 
@@ -130,9 +151,9 @@ def process_forced_values(workspace: Workspace, user: Optional[User], concept_va
     )
 
 
-def _process_variable(component_type: str, component_id: str, vardef: Union[MACDPreference, MACDProperty],
-                      value: Union[WidgetVariables, dict], forced_values: WorkspaceForcedValues,
-                      values_by_varname: dict[str, dict], current_user: Optional[User], workspace_creator: User) -> None:
+def _process_variable(component_type: str, component_id: str, vardef: MACDPreference | MACDProperty,
+                      value: WidgetVariables | dict, forced_values: WorkspaceForcedValues,
+                      values_by_varname: dict[str, dict], current_user: User | None, workspace_creator: User) -> None:
     if isinstance(value, dict):
         value = WiringOperatorPreferenceValue(**value)
 
@@ -170,7 +191,7 @@ def _process_variable(component_type: str, component_id: str, vardef: Union[MACD
     values_by_varname[component_type][component_id][varname] = entry
 
 
-async def _populate_variables_values_cache(db: DBSession, workspace: Workspace, request: Optional[Request], user: Optional[UserAll],
+async def _populate_variables_values_cache(db: DBSession, workspace: Workspace, request: Request | None, user: UserAll | None,
                                            key: Any, forced_values=None):
     values_by_varname = {
         "ioperator": {},
@@ -227,12 +248,12 @@ async def _populate_variables_values_cache(db: DBSession, workspace: Workspace, 
 
 
 class VariableValueCacheManager:
-    workspace: Optional[Workspace] = None
-    user: Optional[UserAll] = None
+    workspace: Workspace | None = None
+    user: UserAll | None = None
     values = None
     forced_values = None
 
-    def __init__(self, workspace: Workspace, user: Optional[UserAll], forced_values=None):
+    def __init__(self, workspace: Workspace, user: UserAll | None, forced_values=None):
         self.workspace = workspace
         self.user = user
         self.forced_values = forced_values
@@ -244,7 +265,7 @@ class VariableValueCacheManager:
         else:
             return entry.value
 
-    async def get_variable_values(self, db: DBSession, request: Optional[Request]):
+    async def get_variable_values(self, db: DBSession, request: Request | None):
         if self.values is None:
             key = _variable_values_cache_key(self.workspace, self.user)
             self.values = await cache.get(key)
@@ -254,13 +275,13 @@ class VariableValueCacheManager:
 
         return self.values
 
-    async def get_variable_value_from_varname(self, db: DBSession, request: Optional[Request], component_type: str,
+    async def get_variable_value_from_varname(self, db: DBSession, request: Request | None, component_type: str,
                                               component_id: str, var_name: str) -> str:
         values = await self.get_variable_values(db, request)
         entry = values[component_type][str(component_id)][var_name]
         return self._process_entry(entry)
 
-    async def get_variable_data(self, db: DBSession, request: Optional[Request], component_type, component_id,
+    async def get_variable_data(self, db: DBSession, request: Request | None, component_type, component_id,
                                 var_name) -> CacheVariableData:
         values = await self.get_variable_values(db, request)
         entry = values[component_type][str(component_id)][var_name]
@@ -278,7 +299,7 @@ class VariableValueCacheManager:
         )
 
 
-async def get_workspace_data(db: DBSession, workspace: Workspace, user: Optional[UserAll]) -> WorkspaceData:
+async def get_workspace_data(db: DBSession, workspace: Workspace, user: UserAll | None) -> WorkspaceData:
     longdescription = workspace.longdescription
     if longdescription != '':
         longdescription = clean_html(markdown.markdown(longdescription, output_format='xhtml'))
@@ -301,13 +322,13 @@ async def get_workspace_data(db: DBSession, workspace: Workspace, user: Optional
 
 
 def first_id_tab(tabs: dict[str, Tab]) -> int:
-    used = {int(key.split("-")[-1]) for key in tabs.keys()}
+    used = {int(key.split("-")[-1]) for key in tabs}
     i = 0
     while i in used:
         i += 1
     return i
 
-async def create_tab(db: DBSession, user: Optional[User], title: str, workspace: Workspace, name: str = None,
+async def create_tab(db: DBSession, user: User | None, title: str, workspace: Workspace, name: str = None,
                      allow_renaming: bool = False) -> Tab:
     if name is None or name.strip() == '':
         name = URLify(title)
@@ -339,7 +360,7 @@ async def create_tab(db: DBSession, user: Optional[User], title: str, workspace:
 
 async def get_widget_instance_data(db: DBSession, request: Request, iwidget: WidgetInstance, workspace: Workspace,
                                    cache_manager: VariableValueCacheManager = None,
-                                   user: Optional[UserAll] = None) -> WidgetInstanceData:
+                                   user: UserAll | None = None) -> WidgetInstanceData:
     data_ret = WidgetInstanceData(
         id=iwidget.id,
         title=iwidget.title,
@@ -372,7 +393,7 @@ async def get_widget_instance_data(db: DBSession, request: Request, iwidget: Wid
 
 
 async def get_tab_data(db: DBSession, request: Request, tab: Tab, workspace: Workspace = None,
-                       cache_manager: VariableValueCacheManager = None, user: Optional[User] = None) -> TabData:
+                       cache_manager: VariableValueCacheManager = None, user: User | None = None) -> TabData:
     if workspace is None:
         from wirecloud.platform.workspace.crud import get_workspace_by_id
         workspace = await get_workspace_by_id(db, Id(tab.id.split('-')[0]))
@@ -393,7 +414,7 @@ async def get_tab_data(db: DBSession, request: Request, tab: Tab, workspace: Wor
 
 
 async def _get_global_workspace_data(db: DBSession, request: Request, workspace: Workspace,
-                                     user: Optional[UserAll]) -> WorkspaceGlobalData:
+                                     user: UserAll | None) -> WorkspaceGlobalData:
     workspace_data = await get_workspace_data(db, workspace, user)
     data_ret = WorkspaceGlobalData(**workspace_data.model_dump())
 
@@ -503,7 +524,7 @@ async def _get_global_workspace_data(db: DBSession, request: Request, workspace:
 
 
 async def get_global_workspace_data(db: DBSession, request: Request, workspace: Workspace,
-                                    user: Optional[UserAll]) -> CacheableData:
+                                    user: UserAll | None) -> CacheableData:
     key = _workspace_cache_key(workspace, user)
     data = await cache.get(key)
     if data is None:
@@ -515,7 +536,7 @@ async def get_global_workspace_data(db: DBSession, request: Request, workspace: 
     return data
 
 
-async def get_workspace_entry(db: DBSession, user: Optional[UserAll], request: Request, workspace: Optional[Workspace]) -> Response:
+async def get_workspace_entry(db: DBSession, user: UserAll | None, request: Request, workspace: Workspace | None) -> Response:
     if workspace is None:
         return build_error_response(request, 404, _("Workspace not found"))
 

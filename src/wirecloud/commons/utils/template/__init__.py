@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,11 +15,26 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from wirecloud.commons.utils.template.base import is_valid_name, is_valid_vendor, is_valid_version, UnsupportedFeature
-from wirecloud.commons.utils.template.parsers import ObsoleteFormatError, TemplateFormatError, TemplateParseException, TemplateParser
+from wirecloud.commons.utils.template.base import (
+    UnsupportedFeature,
+    is_valid_name,
+    is_valid_vendor,
+    is_valid_version,
+)
+from wirecloud.commons.utils.template.parsers import (
+    ObsoleteFormatError,
+    TemplateFormatError,
+    TemplateParseException,
+    TemplateParser,
+)
 
 __all__ = (
-    "is_valid_name", "is_valid_vendor", "is_valid_version",
-    "UnsupportedFeature", "ObsoleteFormatError", "TemplateFormatError",
-    "TemplateParseException", "TemplateParser"
+    "ObsoleteFormatError",
+    "TemplateFormatError",
+    "TemplateParseException",
+    "TemplateParser",
+    "UnsupportedFeature",
+    "is_valid_name",
+    "is_valid_vendor",
+    "is_valid_version"
 )

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,16 +15,17 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional, Any
+from typing import Any
+
 from fastapi import Request
 
-from wirecloud.settings import cache
-from wirecloud.platform.context.crud import get_all_constants
-from wirecloud.platform.plugins import get_plugins
-from wirecloud.platform.context.schemas import BaseContextKey, PlatformContextKey
-from wirecloud.commons.auth.schemas import UserAll, Session
+from wirecloud.commons.auth.schemas import Session, UserAll
 from wirecloud.database import DBSession
+from wirecloud.platform.context.crud import get_all_constants
+from wirecloud.platform.context.schemas import BaseContextKey, PlatformContextKey
+from wirecloud.platform.plugins import get_plugins
 from wirecloud.platform.workspace.models import Workspace
+from wirecloud.settings import cache
 
 
 def get_platform_context_definitions() -> dict[str, BaseContextKey]:
@@ -38,8 +38,8 @@ def get_platform_context_definitions() -> dict[str, BaseContextKey]:
     return context
 
 
-async def get_platform_context_current_values(db: DBSession, request: Optional[Request],
-                                              user: Optional[UserAll], session: Optional[Session] = None) -> dict[str, Any]:
+async def get_platform_context_current_values(db: DBSession, request: Request | None,
+                                              user: UserAll | None, session: Session | None = None) -> dict[str, Any]:
     plugins = get_plugins()
     values = {}
 
@@ -49,7 +49,7 @@ async def get_platform_context_current_values(db: DBSession, request: Optional[R
     return values
 
 
-async def get_platform_context(db: DBSession, request: Request, user: Optional[UserAll], session: Optional[Session] = None) -> dict[str, PlatformContextKey]:
+async def get_platform_context(db: DBSession, request: Request, user: UserAll | None, session: Session | None = None) -> dict[str, PlatformContextKey]:
     context = get_platform_context_definitions()
     values = await get_platform_context_current_values(db, request, user, session=session)
     result = {}
@@ -73,7 +73,7 @@ def get_workspace_context_definitions() -> dict[str, BaseContextKey]:
     return context
 
 
-def get_workspace_context_current_values(workspace: Workspace, user: Optional[UserAll]) -> dict[str, Any]:
+def get_workspace_context_current_values(workspace: Workspace, user: UserAll | None) -> dict[str, Any]:
     plugins = get_plugins()
     values = {}
 
@@ -93,7 +93,7 @@ async def get_constant_context_values(db: DBSession) -> dict[str, str]:
     return res
 
 
-async def get_context_values(db: DBSession, workspace: Workspace, request: Optional[Request], user: Optional[UserAll],
+async def get_context_values(db: DBSession, workspace: Workspace, request: Request | None, user: UserAll | None,
                              session: Session = None) -> dict[str, dict[str, Any]]:
     cache_key = f'constant_context/{str(user.id) if user else "anonymous"}'
     constant_context = await cache.get(cache_key)

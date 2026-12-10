@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -205,7 +204,7 @@ async def test_variable_cache_manager_and_workspace_entry(monkeypatch, db_sessio
     populated = await manager2.get_variable_values(db_session, req)
     assert "iwidget" in populated
 
-    fake_workspace = SimpleNamespace(last_modified=datetime.now(timezone.utc))
+    fake_workspace = SimpleNamespace(last_modified=datetime.now(UTC))
 
     async def _not_accessible(_db, _user):
         return False

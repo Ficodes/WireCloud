@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SETUP_PATH = PROJECT_ROOT / "setup.py"
 WEBPACK_SETTINGS_SCRIPT = PROJECT_ROOT / "src" / "generate_webpack_settings.py"

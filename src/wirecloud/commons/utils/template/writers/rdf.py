@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,17 +15,25 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import rdflib
 from urllib.parse import quote as urlquote
-from typing import Union
 
+import rdflib
+
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACD,
+    MACDMashup,
+    MACDTranslationIndexUsage,
+    MACDWidgetContents,
+    MACDWidgetContentsAlternative,
+    MACType,
+)
 from wirecloud.commons.utils.translation import replace_trans_index
-from wirecloud.commons.utils.template.schemas.macdschemas import (MACD, MACDMashup, MACType,
-                                                                      MACDTranslationIndexUsage, MACDWidgetContents,
-                                                                      MACDWidgetContentsAlternative)
-from wirecloud.platform.wiring.schemas import (WiringComponents, WiringConnectionHandlePositionType, WiringPosition,
-                                                   WiringVisualDescriptionConnection)
-
+from wirecloud.platform.wiring.schemas import (
+    WiringComponents,
+    WiringConnectionHandlePositionType,
+    WiringPosition,
+    WiringVisualDescriptionConnection,
+)
 
 WIRE = rdflib.Namespace("http://wirecloud.conwet.fi.upm.es/ns/widget#")
 WIRE_M = rdflib.Namespace("http://wirecloud.conwet.fi.upm.es/ns/mashup#")
@@ -45,7 +52,7 @@ GR = rdflib.Namespace('http://purl.org/goodrelations/v1#')
 DOAP = rdflib.Namespace('http://usefulinc.com/ns/doap#')
 
 
-def add_translated_nodes(graph: rdflib.Graph, parent_node: Union[rdflib.BNode, rdflib.URIRef],
+def add_translated_nodes(graph: rdflib.Graph, parent_node: rdflib.BNode | rdflib.URIRef,
                          namespace: rdflib.Namespace, element_name: str, value: str, usage: MACDTranslationIndexUsage,
                          template_info: MACD) -> None:
     used_translation_vars = []
@@ -330,7 +337,7 @@ def write_mashup_wiring_graph(graph: rdflib.Graph, wiring: rdflib.BNode, templat
 
 
 def write_contents_node(graph: rdflib.Graph, resource_uri: rdflib.URIRef,
-                        contents_info: Union[MACDWidgetContents, MACDWidgetContentsAlternative],
+                        contents_info: MACDWidgetContents | MACDWidgetContentsAlternative,
                         alternative: bool = True) -> None:
     contents_node = rdflib.URIRef(contents_info.src)
     graph.add((contents_node, rdflib.RDF.type, USDL['Resource']))

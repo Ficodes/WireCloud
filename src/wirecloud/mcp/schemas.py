@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,7 +17,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal, Optional
+from typing import Any, Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from wirecloud.mcp import docs
@@ -46,7 +46,7 @@ class Workspace(Arguments):
 
 
 class Edit(Workspace):
-    expected_last_modified: Optional[str] = Field(default=None, description=docs.expected_last_modified_description)
+    expected_last_modified: str | None = Field(default=None, description=docs.expected_last_modified_description)
 
 
 class CreateWorkspace(Arguments):
@@ -79,7 +79,7 @@ class Tab(Edit):
 class UpdateTab(Tab):
     name: str = Field(default="", description=docs.name_description)
     title: str = Field(default="", description=docs.title_description)
-    visible: Optional[bool] = Field(default=None, description=docs.visible_description)
+    visible: bool | None = Field(default=None, description=docs.visible_description)
 
 
 class ReorderTabs(Edit):
@@ -97,12 +97,12 @@ class Widget(Tab):
 
 
 class UpdateWidget(Widget):
-    title: Optional[str] = Field(default=None, description=docs.update_widget_title_description)
-    resource: Optional[str] = Field(
+    title: str | None = Field(default=None, description=docs.update_widget_title_description)
+    resource: str | None = Field(
         default=None, pattern=r"^[^/]+/[^/]+/[^/]+$", description=docs.update_widget_resource_description
     )
-    destination_tab_id: Optional[str] = Field(default=None, description=docs.destination_tab_id_description)
-    layouts: Optional[dict[str, WidgetLayoutUpdate]] = Field(
+    destination_tab_id: str | None = Field(default=None, description=docs.destination_tab_id_description)
+    layouts: dict[str, WidgetLayoutUpdate] | None = Field(
         default=None, description=docs.update_widget_layouts_description
     )
 
@@ -114,13 +114,13 @@ class WidgetVariables(Widget):
 
 class Preferences(Arguments):
     target: Literal["platform", "workspace", "tab"] = Field(description=docs.target_description)
-    workspace_id: Optional[str] = Field(default=None, description=docs.preferences_workspace_id_description)
-    tab_id: Optional[str] = Field(default=None, description=docs.preferences_tab_id_description)
+    workspace_id: str | None = Field(default=None, description=docs.preferences_workspace_id_description)
+    tab_id: str | None = Field(default=None, description=docs.preferences_tab_id_description)
 
 
 class UpdatePreferences(Preferences):
     values: dict[str, str] = Field(description=docs.update_preferences_values_description)
-    expected_last_modified: Optional[str] = Field(default=None, description=docs.expected_last_modified_description)
+    expected_last_modified: str | None = Field(default=None, description=docs.expected_last_modified_description)
 
 
 class Resource(Arguments):
@@ -128,9 +128,9 @@ class Resource(Arguments):
 
 
 class Install(Arguments):
-    url: Optional[str] = Field(default=None, description=docs.url_description)
-    package_base64: Optional[str] = Field(default=None, description=docs.install_package_base64_description)
-    upload_id: Optional[str] = Field(default=None, description=docs.upload_id_description)
+    url: str | None = Field(default=None, description=docs.url_description)
+    package_base64: str | None = Field(default=None, description=docs.install_package_base64_description)
+    upload_id: str | None = Field(default=None, description=docs.upload_id_description)
     install_embedded_resources: bool = Field(default=False, description=docs.install_embedded_resources_description)
 
     @model_validator(mode="after")

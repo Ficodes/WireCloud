@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -34,11 +33,11 @@ from wirecloud.platform.workspace import routes
 from wirecloud.platform.workspace.crud import change_workspace
 from wirecloud.platform.workspace.mashupTemplateGenerator import build_json_template_from_workspace
 from wirecloud.platform.workspace.schemas import (
-    WorkspaceCreate,
-    WorkspaceEntry,
+    MashupMergeService,
     TabCreate,
     TabCreateEntry,
-    MashupMergeService,
+    WorkspaceCreate,
+    WorkspaceEntry,
 )
 from wirecloud.platform.workspace.utils import is_owner_or_has_permission
 

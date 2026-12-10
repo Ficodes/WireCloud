@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,18 +15,19 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import os
-import inspect
-from importlib import import_module
 import gettext as gt
-from fastapi.templating import Jinja2Templates
-from jinja2.loaders import FileSystemLoader
-from jinja2 import Environment
+import inspect
+import os
+from importlib import import_module
 
-from wirecloud.settings import AVAILABLE_THEMES, LANGUAGES
+from fastapi.templating import Jinja2Templates
+from jinja2 import Environment
+from jinja2.loaders import FileSystemLoader
+
 from wirecloud import themes
 from wirecloud.commons.utils.http import NotFound
 from wirecloud.platform.plugins import get_plugins
+from wirecloud.settings import AVAILABLE_THEMES, LANGUAGES
 
 DIST_PATH = os.path.join(os.path.dirname(__file__), "../../dist")
 JINJA2_TEMPLATES = {}
@@ -70,7 +70,7 @@ def _generate_theme_translations() -> None:
         except ModuleNotFoundError:
             continue
 
-        if not theme in THEME_TRANSLATIONS:
+        if theme not in THEME_TRANSLATIONS:
             THEME_TRANSLATIONS[theme] = {}
 
         for lang, _ in LANGUAGES:

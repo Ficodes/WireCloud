@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,18 +16,26 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from lxml import etree
-from typing import Union, Optional
 
 from wirecloud.commons.utils.template.base import stringify_contact_info
-from wirecloud.commons.utils.template.schemas.macdschemas import MACD, MACDMashup, MACType, \
-    MACDMashupResourcePreference
-from wirecloud.platform.wiring.schemas import WiringOperatorPreference, WiringVisualDescription, WiringBehaviour, \
-    WiringVisualDescriptionConnection, WiringConnectionHandlePositionType, WiringComponents
-
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACD,
+    MACDMashup,
+    MACDMashupResourcePreference,
+    MACType,
+)
+from wirecloud.platform.wiring.schemas import (
+    WiringBehaviour,
+    WiringComponents,
+    WiringConnectionHandlePositionType,
+    WiringOperatorPreference,
+    WiringVisualDescription,
+    WiringVisualDescriptionConnection,
+)
 from wirecloud.translation import gettext as _
 
 
-def process_option(options, field: str, required: bool = False, type: str = 'string') -> Optional[str]:
+def process_option(options, field: str, required: bool = False, type: str = 'string') -> str | None:
     if getattr(options, field) is None:
         if required:
             raise Exception(_('Missing %s option') % field)
@@ -43,8 +50,8 @@ def process_option(options, field: str, required: bool = False, type: str = 'str
             return stringify_contact_info(getattr(options, field))
 
 
-def add_attribute(options, element: etree.Element, field: str, attr_name: Optional[str] = None,
-                  default: Optional[str] = '', ignore_default: bool = True, **other_options) -> None:
+def add_attribute(options, element: etree.Element, field: str, attr_name: str | None = None,
+                  default: str | None = '', ignore_default: bool = True, **other_options) -> None:
     if attr_name is None:
         attr_name = field
 
@@ -60,8 +67,8 @@ def add_attributes(options, element: etree.Element, attrs: tuple[str, ...], **ot
         add_attribute(options, element, attr, **other_options)
 
 
-def add_element(options, element: etree.Element, field: str, attr_name: Optional[str] = None,
-                default: Optional[str] = '', ignore_default: bool = True, **other_options) -> None:
+def add_element(options, element: etree.Element, field: str, attr_name: str | None = None,
+                default: str | None = '', ignore_default: bool = True, **other_options) -> None:
     if attr_name is None:
         attr_name = field
 
@@ -79,7 +86,7 @@ def add_elements(options, element: etree.Element, attrs: tuple[str, ...], **othe
 
 
 def add_preference_values(resource: etree.Element,
-                          preferences: Union[dict[str, MACDMashupResourcePreference], dict[str, WiringOperatorPreference]]) -> None:
+                          preferences: dict[str, MACDMashupResourcePreference] | dict[str, WiringOperatorPreference]) -> None:
     for pref_name, pref in preferences.items():
         element = etree.SubElement(resource, 'preferencevalue', name=pref_name)
         add_attribute(pref, element, 'value', type='string', default=None, required=False)
@@ -336,7 +343,7 @@ def build_xml_document(options: MACD) -> etree.Element:
     return template
 
 
-def write_xml_description(options: MACD, raw: bool = False) -> Union[str, etree.Element]:
+def write_xml_description(options: MACD, raw: bool = False) -> str | etree.Element:
     doc = build_xml_document(options)
     return doc if raw is True else etree.tostring(doc, method='xml', xml_declaration=True, encoding="UTF-8",
                                                   pretty_print=True).decode('utf-8')

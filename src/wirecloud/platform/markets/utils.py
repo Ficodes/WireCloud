@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,21 +15,19 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional
 from fastapi import Request
 
-from wirecloud.platform.plugins import get_plugins
-from wirecloud.platform.markets.schemas import MarketOptions
-from wirecloud.platform.markets.crud import get_markets_for_user, get_market_user
-from wirecloud.platform.markets.schemas import MarketEndpoint
 from wirecloud.commons.auth.schemas import User, UserAll
 from wirecloud.commons.utils.template.schemas.macdschemas import MACD
 from wirecloud.commons.utils.wgt import WgtFile
 from wirecloud.database import DBSession
+from wirecloud.platform.markets.crud import get_market_user, get_markets_for_user
+from wirecloud.platform.markets.schemas import MarketEndpoint, MarketOptions
+from wirecloud.platform.plugins import get_plugins
 
 
 class MarketManager:
-    def __init__(self, user: Optional[str], name: str, options: MarketOptions):
+    def __init__(self, user: str | None, name: str, options: MarketOptions):
         pass
 
     async def create(self, db: DBSession, request: Request, user: UserAll):
@@ -39,13 +36,13 @@ class MarketManager:
     async def delete(self, db: DBSession, request: Request):
         pass
 
-    async def publish(self, db: DBSession, endpoint: Optional[MarketEndpoint], wgt_file: WgtFile, user: User,
-                      request: Request = None, template: Optional[MACD] = None):
+    async def publish(self, db: DBSession, endpoint: MarketEndpoint | None, wgt_file: WgtFile, user: User,
+                      request: Request = None, template: MACD | None = None):
         pass
 
 
-_market_classes: Optional[dict[str, type]] = None
-_local_catalogue: Optional[MarketManager] = None
+_market_classes: dict[str, type] | None = None
+_local_catalogue: MarketManager | None = None
 
 
 def get_market_classes() -> dict[str, type]:

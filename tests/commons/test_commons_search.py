@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from types import SimpleNamespace
 
@@ -43,8 +42,8 @@ class _FakeES:
 
 
 async def test_available_engines_and_getters(monkeypatch):
-    import wirecloud.platform.search as platform_search
     import wirecloud.catalogue.search as catalogue_search
+    import wirecloud.platform.search as platform_search
 
     monkeypatch.setattr(platform_search, "search_workspaces", "workspace_search")
     monkeypatch.setattr(catalogue_search, "search_resources", "resource_search")
@@ -268,8 +267,8 @@ async def test_rebuild_all_indexes(monkeypatch):
     monkeypatch.setattr(search, "rebuild_user_index", _user)
     monkeypatch.setattr(search, "rebuild_group_index", _group)
 
-    import wirecloud.platform.search as platform_search
     import wirecloud.catalogue.search as catalogue_search
+    import wirecloud.platform.search as platform_search
 
     async def _workspace(_db):
         calls.append("workspace")

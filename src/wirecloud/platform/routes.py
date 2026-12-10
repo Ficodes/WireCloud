@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,32 +15,40 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse, FileResponse, Response, RedirectResponse
-from fastapi.templating import Jinja2Templates
-from typing import Optional
-from urllib.parse import quote_plus
 import os
-import jinja2
+from urllib.parse import quote_plus
 
+import jinja2
+from fastapi import APIRouter, Request
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.templating import Jinja2Templates
+
+from wirecloud import docs as root_docs
 from wirecloud import settings
 from wirecloud.commons.auth.schemas import UserAll
 from wirecloud.commons.auth.utils import UserDepNoCSRF
-from wirecloud.commons.templates.tags import get_wirecloud_bootstrap, get_translation, get_static_path, \
-    get_url_from_view
-from wirecloud.commons.utils.http import NotFound, get_absolute_reverse_url, build_error_response
-from wirecloud.commons.utils.theme import get_theme_static_path, get_available_themes, get_jinja2_templates
-from wirecloud.database import DBSession, DBDep
+from wirecloud.commons.templates.tags import (
+    get_static_path,
+    get_translation,
+    get_url_from_view,
+    get_wirecloud_bootstrap,
+)
+from wirecloud.commons.utils.http import NotFound, build_error_response, get_absolute_reverse_url
+from wirecloud.commons.utils.theme import (
+    get_available_themes,
+    get_jinja2_templates,
+    get_theme_static_path,
+)
+from wirecloud.database import DBDep, DBSession
 from wirecloud.platform import docs
-from wirecloud import docs as root_docs
 from wirecloud.platform.plugins import get_template_context
-from wirecloud.platform.utils import get_current_view, get_current_theme
+from wirecloud.platform.utils import get_current_theme, get_current_view
 from wirecloud.platform.workspace.crud import get_workspace_by_username_and_name
 
 router = APIRouter()
 
 
-async def render_workspace_view(db: DBSession, request: Request, user: Optional[UserAll], owner: str, workspace: str) -> Response:
+async def render_workspace_view(db: DBSession, request: Request, user: UserAll | None, owner: str, workspace: str) -> Response:
     login_url = get_absolute_reverse_url("login", request)
     login_url += ('&' if '?' in login_url else '?') + f"return_to={quote_plus(request.url.path + '?' + request.url.query)}"
 
@@ -61,7 +68,7 @@ async def render_workspace_view(db: DBSession, request: Request, user: Optional[
     return render_wirecloud(request, title=workspace_db.title, description=workspace_db.description)
 
 
-async def auto_select_workspace(db: DBSession, request: Request, user: Optional[UserAll], mode: Optional[str] = None) -> Response:
+async def auto_select_workspace(db: DBSession, request: Request, user: UserAll | None, mode: str | None = None) -> Response:
     if user is not None:
         url = get_absolute_reverse_url("wirecloud.workspace_view", request, owner="wirecloud", name="home")
 
@@ -133,20 +140,20 @@ def serve_static(path: str, themeactive: str = settings.THEME_ACTIVE, view: str 
         try:
             return FileResponse(get_theme_static_path(themeactive, f"css/{themeactive}_{view}_{context}.css"))
         except NotFound:
-            raise NotFound(f"File not found. If you're an admin, compile CSS by running npm run build:css.")
+            raise NotFound("File not found. If you're an admin, compile CSS by running npm run build:css.")
     elif path == "js/cache.js":
         try:
             return FileResponse(get_theme_static_path(themeactive, f"js/main-{themeactive}-{view}.js"))
         except NotFound:
-            raise NotFound(f"File not found. If you're an admin, compile JS by running npm run build:js.")
+            raise NotFound("File not found. If you're an admin, compile JS by running npm run build:js.")
 
     return FileResponse(get_theme_static_path(themeactive, path))
 
 
 def render_wirecloud(
-    request: Request, view: Optional[str] = None, page: Optional[str] = None, title: str = "",
+    request: Request, view: str | None = None, page: str | None = None, title: str = "",
     description: str = "", extra_context: dict = None, *, autoescape: bool = False,
-    headers: Optional[dict[str, str]] = None,
+    headers: dict[str, str] | None = None,
 ):
     from wirecloud.platform.core.plugins import get_version_hash
 

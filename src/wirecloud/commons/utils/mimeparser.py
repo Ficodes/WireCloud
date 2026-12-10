@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -34,14 +33,13 @@ Contents:
 """
 
 from functools import reduce
-from typing import Union
 
 
 class InvalidMimeType(Exception):
     pass
 
 
-def parse_mime_type(mime_type: str, split_type: bool = False) -> Union[tuple[str, str, dict[str, str]], tuple[str, dict[str, str]]]:
+def parse_mime_type(mime_type: str, split_type: bool = False) -> tuple[str, str, dict[str, str]] | tuple[str, dict[str, str]]:
     """Parses a mime-type into its component parts.
 
     If split_type is True, this method carves up a mime-type and returns a
@@ -126,8 +124,8 @@ def fitness_and_quality_parsed(mime_type: str, parsed_ranges: list[tuple[str, st
                 [1 for (key, value) in target_params.items() if key != 'q' and key in params and value == params[key]],
                 0
             )
-            fitness = (type == target_type) and 100 or 0
-            fitness += (subtype == target_subtype) and 10 or 0
+            fitness = ((type == target_type) and 100) or 0
+            fitness += ((subtype == target_subtype) and 10) or 0
             fitness += param_matches
             if fitness > best_fitness:
                 best_fitness = fitness
@@ -165,4 +163,4 @@ def best_match(supported: list[str], header: str) -> str:
             weighted_matches.append((quality, score, mime_type))
     weighted_matches.sort()
 
-    return weighted_matches and weighted_matches[-1][2] or ''
+    return (weighted_matches and weighted_matches[-1][2]) or ''

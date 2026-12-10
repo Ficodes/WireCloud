@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,14 +15,13 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional
 from datetime import datetime
 
 from elasticsearch.helpers import async_bulk
 from pydantic import BaseModel
 
-from wirecloud.commons.auth.crud import get_username_by_id, get_all_user_groups
-from wirecloud.commons.auth.schemas import UserAll, User
+from wirecloud.commons.auth.crud import get_all_user_groups, get_username_by_id
+from wirecloud.commons.auth.schemas import User, UserAll
 from wirecloud.database import DBSession
 from wirecloud.platform.workspace.models import Workspace
 
@@ -98,7 +96,7 @@ class SearchWorkspaceOutputResponse(BaseModel):
 
 
 class SearchWorkspaceOutput(SearchWorkspaceOutputResponse):
-    searchable: Optional[bool]
+    searchable: bool | None
     users: list[str]
     groups: list[str]
 
@@ -118,7 +116,7 @@ def clean_workspace_out(hit: dict) -> SearchWorkspaceOutputResponse:
     )
 
 
-async def search_workspaces(db: DBSession, user: UserAll, querytext: str, pagenum: int, max_results: int, order_by: Optional[tuple[str]] = None):
+async def search_workspaces(db: DBSession, user: UserAll, querytext: str, pagenum: int, max_results: int, order_by: tuple[str] | None = None):
     must_clauses = []
     filter_clauses = [{"term": {"searchable": True}}]
 

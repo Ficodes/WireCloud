@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,10 +15,10 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import re
 import base64
-from typing import Optional
-from urllib.parse import unquote, quote as urlquote, urlparse
+import re
+from urllib.parse import quote as urlquote
+from urllib.parse import unquote, urlparse
 
 from fastapi import Request
 
@@ -35,8 +34,8 @@ WIRECLOUD_SECURE_DATA_QUERY_PARAM = '__wirecloud_secure_data'
 VAR_REF_RE = re.compile(r'^((?P<constant>c)/)?(?P<var_name>.+)$', re.S)
 
 
-async def get_variable_value_by_ref(db: DBSession, request: Optional[Request], ref: str,
-                              cache_manager: VariableValueCacheManager, component_type: str, component_id: str) -> Optional[str]:
+async def get_variable_value_by_ref(db: DBSession, request: Request | None, ref: str,
+                              cache_manager: VariableValueCacheManager, component_type: str, component_id: str) -> str | None:
     result = VAR_REF_RE.match(ref)
     if result.group('constant') == 'c':
         return result.group('var_name')

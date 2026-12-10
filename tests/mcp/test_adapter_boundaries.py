@@ -4,8 +4,8 @@ import io
 import json
 import sys
 import zipfile
-from types import SimpleNamespace
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -18,15 +18,20 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from starlette.background import BackgroundTask
 from starlette.responses import Response, StreamingResponse
+from test_mcp import (
+    adapter,
+    mcp_setup,  # noqa: F401  (pytest fixtures)
+    package,
+    token_for_client,
+)
 
-from oauth2provider.test_oauth import oauth_app, oauth_client
-from test_mcp import mcp_setup, token_for_client, adapter, package
+from oauth2provider.test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 from wirecloud.catalogue.crud import get_catalogue_resource
 from wirecloud.database import DBSession, Id
-from wirecloud.mcp.utils import redact
-from wirecloud.mcp.operations import preferences, wiring
 from wirecloud.mcp import packages
+from wirecloud.mcp.operations import preferences, wiring
 from wirecloud.mcp.schemas import Install, WiringPlacement
+from wirecloud.mcp.utils import redact
 from wirecloud.platform.wiring.schemas import WiringConnectionEndpoint
 from wirecloud.platform.workspace.crud import get_workspace_by_id
 

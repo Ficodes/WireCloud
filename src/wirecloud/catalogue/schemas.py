@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,24 +15,29 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from pydantic import BaseModel, Field, field_validator
-from enum import Enum
-from datetime import datetime
-from urllib.parse import urlparse
-from fastapi import Request
-from typing import Optional
 import random
+from datetime import datetime
+from enum import Enum
+from urllib.parse import urlparse
 
-from wirecloud.settings import cache
+from fastapi import Request
+from pydantic import BaseModel, Field, field_validator
+
+from wirecloud.catalogue import docs
 from wirecloud.catalogue.models import XHTML
-from wirecloud.commons.utils.template.schemas.macdschemas import MACD, MACType, Vendor, Name, Version
-from wirecloud.commons.utils.template.base import Contact
 from wirecloud.commons.auth.schemas import User, UserAll
 from wirecloud.commons.utils.http import get_absolute_reverse_url
 from wirecloud.commons.utils.template import TemplateParser
+from wirecloud.commons.utils.template.base import Contact
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACD,
+    MACType,
+    Name,
+    Vendor,
+    Version,
+)
 from wirecloud.database import DBSession, Id
-
-from wirecloud.catalogue import docs
+from wirecloud.settings import cache
 
 RESOURCE_MIMETYPES = ('application/x-widget+mashable-application-component',
                       'application/x-mashup+mashable-application-component',
@@ -71,18 +75,18 @@ class CatalogueResourceBase(BaseModel):
         else:
             return vendor is False or await check_vendor_permissions(db, user, self.vendor)
 
-    def get_template_url(self, request: Optional[Request] = None, for_base: bool = False,
+    def get_template_url(self, request: Request | None = None, for_base: bool = False,
                          url_pattern_name: str = 'wirecloud_catalogue.media') -> str:
         return get_template_url(self.vendor, self.short_name, self.version, '' if for_base else self.template_uri,
                                 request=request, url_pattern_name=url_pattern_name)
 
-    def get_template(self, request: Optional[Request] = None,
+    def get_template(self, request: Request | None = None,
                      url_pattern_name: str = 'wirecloud_catalogue.media') -> TemplateParser:
         template_uri = self.get_template_url(request=request, url_pattern_name=url_pattern_name)
         parser = TemplateParser(self.description.model_dump_json(), base=template_uri)
         return parser
 
-    def get_processed_info(self, request: Optional[Request] = None, lang: Optional[str] = None,
+    def get_processed_info(self, request: Request | None = None, lang: str | None = None,
                            process_urls: bool = True, translate: bool = True, process_variables: bool = False,
                            url_pattern_name: str = 'wirecloud_catalogue.media') -> MACD:
         # TODO Handle translations
@@ -106,7 +110,7 @@ class CatalogueResourceBase(BaseModel):
 
 
 class CatalogueResourceCreate(CatalogueResourceBase):
-    creator: Optional[User]
+    creator: User | None
 
 
 class CatalogueResource(CatalogueResourceBase, populate_by_name=True):
@@ -114,21 +118,19 @@ class CatalogueResource(CatalogueResourceBase, populate_by_name=True):
     users: list[str]
     groups: list[str]
 
-    def is_available_for(self, user: Optional[UserAll]) -> bool:
+    def is_available_for(self, user: UserAll | None) -> bool:
         has_global_view = user and user.has_perm("COMPONENT.VIEW")
         if not has_global_view:
             allowed = False
             if self.public:
                 allowed = True
             elif user is not None:
-                if str(user.id) in self.users:
-                    allowed = True
-                elif any(str(group_id) in self.groups for group_id in user.groups):
+                if str(user.id) in self.users or any(str(group_id) in self.groups for group_id in user.groups):
                     allowed = True
             return allowed
         return True
 
-    def is_installed_for(self, user: Optional[UserAll]) -> bool:
+    def is_installed_for(self, user: UserAll | None) -> bool:
         if user is None:
             return False
         if self.public or str(user.id) in self.users:
@@ -157,7 +159,7 @@ class CatalogueResource(CatalogueResourceBase, populate_by_name=True):
 
 
 class CatalogueResourceXHTML(CatalogueResource):
-    xhtml: Optional[XHTML]
+    xhtml: XHTML | None
 
 
 class CatalogueResourceDataSummaryPermissions(BaseModel):
@@ -207,7 +209,7 @@ class CatalogueResourceDeleteResults(BaseModel):
         description=docs.catalogue_resource_delete_results_affected_versions_description)
 
 
-def get_template_url(vendor: Vendor, name: Name, version: Version, url: str, request: Optional[Request] = None,
+def get_template_url(vendor: Vendor, name: Name, version: Version, url: str, request: Request | None = None,
                      url_pattern_name: str = 'wirecloud_catalogue.media') -> str:
     if urlparse(url).scheme == '':
         template_url = get_absolute_reverse_url(url_pattern_name, request=request, vendor=vendor, name=name,

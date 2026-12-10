@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from contextlib import asynccontextmanager
 
@@ -119,7 +118,7 @@ def test_wirecloud_main_custom_openapi(monkeypatch):
 def test_wirecloud_main_bootstrap_guards(monkeypatch, unsupported_version):
     source_path = main.__file__
     assert isinstance(source_path, str)
-    with open(source_path, "r", encoding="utf-8") as f:
+    with open(source_path, encoding="utf-8") as f:
         source = f.read()
 
     start = source.index("import sys")

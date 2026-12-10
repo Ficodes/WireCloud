@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,12 +15,12 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from bson import ObjectId
 
-from wirecloud.keycloak import crud
 from wirecloud.commons.auth.schemas import UserCreate
+from wirecloud.keycloak import crud
 
 
 async def test_get_user_by_idm_user_id_found_and_missing(db_session):
@@ -39,7 +38,7 @@ async def test_get_user_by_idm_user_id_found_and_missing(db_session):
             idm_data={"keycloak": {"idm_user": "kc-sub"}},
         ).model_dump() | {
             "_id": user_id,
-            "date_joined": datetime.now(timezone.utc),
+            "date_joined": datetime.now(UTC),
             "last_login": None,
         }
     )

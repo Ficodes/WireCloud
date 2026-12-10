@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,50 +15,61 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import os
 import logging
+import os
 from argparse import _SubParsersAction
+from collections.abc import Callable
+from hashlib import md5, sha1
+from typing import Any
 from urllib.parse import quote_plus
+
 import orjson as json
 from bson.errors import InvalidId
-from hashlib import sha1, md5
-from typing import Any, Optional, Callable
 from fastapi import FastAPI, Request
 
 import wirecloud.platform as platform
 from wirecloud import settings
 from wirecloud.catalogue.crud import get_catalogue_resource
-from wirecloud.commons.auth.crud import get_user_groups, get_all_user_permissions, get_group_by_id
+from wirecloud.commons.auth.crud import get_all_user_permissions, get_group_by_id, get_user_groups
 from wirecloud.commons.auth.routes import admin_router
-from wirecloud.commons.utils.http import get_absolute_reverse_url
-from wirecloud.commons.utils.template.schemas.macdschemas import Vendor, Name, Version
+from wirecloud.commons.auth.schemas import Session, UserAll
+from wirecloud.commons.utils.template.schemas.macdschemas import Name, Vendor, Version
 from wirecloud.commons.utils.wgt import WgtFile
 from wirecloud.database import DBSession
+from wirecloud.platform.context.routes import router as context_router
+from wirecloud.platform.context.schemas import BaseContextKey, WorkspaceContextKey
+from wirecloud.platform.core.catalogue_manager import WirecloudCatalogueManager
 from wirecloud.platform.core.commands import setup_commands
 from wirecloud.platform.iwidget.routes import iwidget_router
+from wirecloud.platform.localcatalogue.routes import (
+    resources_router as localcatalogue_resources_router,
+)
+from wirecloud.platform.localcatalogue.routes import router as localcatalogue_router
+from wirecloud.platform.localcatalogue.routes import (
+    workspace_router as localcatalogue_workspace_router,
+)
 from wirecloud.platform.localcatalogue.schemas import ResourceCreateData, ResourceCreateFormData
 from wirecloud.platform.localcatalogue.utils import install_component
-from wirecloud.platform.widget.routes import widget_router, showcase_router
-from wirecloud.platform.wiring.routes import wiring_router, operator_router
-from wirecloud.platform.workspace.crud import get_workspace_by_username_and_name, create_workspace
-from wirecloud.platform.workspace.routes import workspace_router, workspaces_router
-from wirecloud.platform.plugins import (get_active_features_info, get_plugin_urls, AjaxEndpoint, build_url_template,
-                                            WirecloudPlugin, URLTemplate)
-from wirecloud.platform.context.schemas import BaseContextKey, WorkspaceContextKey
+from wirecloud.platform.markets.routes import markets_router
+from wirecloud.platform.markets.routes import router as market_router
+from wirecloud.platform.plugins import (
+    AjaxEndpoint,
+    URLTemplate,
+    WirecloudPlugin,
+    build_url_template,
+    get_active_features_info,
+    get_plugin_urls,
+)
 from wirecloud.platform.preferences.routes import preferences_router
-from wirecloud.platform.preferences.schemas import PreferenceKey, TabPreferenceKey, SelectEntry
-from wirecloud.platform.urls import patterns
+from wirecloud.platform.preferences.schemas import PreferenceKey, SelectEntry, TabPreferenceKey
 from wirecloud.platform.routes import get_current_theme, get_current_view
-from wirecloud.commons.auth.schemas import UserAll, Session
-
-from wirecloud.platform.context.routes import router as context_router
-from wirecloud.platform.localcatalogue.routes import (router as localcatalogue_router,
-                                                          resources_router as localcatalogue_resources_router,
-                                                          workspace_router as localcatalogue_workspace_router)
-from wirecloud.platform.markets.routes import router as market_router, markets_router
 from wirecloud.platform.routes import router as platform_router
 from wirecloud.platform.theme.routes import router as theme_router
-from wirecloud.platform.core.catalogue_manager import WirecloudCatalogueManager
+from wirecloud.platform.urls import patterns
+from wirecloud.platform.widget.routes import showcase_router, widget_router
+from wirecloud.platform.wiring.routes import operator_router, wiring_router
+from wirecloud.platform.workspace.crud import create_workspace, get_workspace_by_username_and_name
+from wirecloud.platform.workspace.routes import workspace_router, workspaces_router
 from wirecloud.translation import gettext as _
 
 BASE_PATH = os.path.dirname(__file__)
@@ -112,7 +122,7 @@ class WirecloudCorePlugin(WirecloudPlugin):
 
     urls = patterns
 
-    def __init__(self, app: Optional[FastAPI]):
+    def __init__(self, app: FastAPI | None):
         super().__init__(app)
 
         if app is None:
@@ -142,7 +152,7 @@ class WirecloudCorePlugin(WirecloudPlugin):
 
             # WIDGET_DEPLOYMENT_DIR (default: BASEDIR/deployment/widgets)
             if not hasattr(settings, 'WIDGET_DEPLOYMENT_DIR'):
-                setattr(settings, 'WIDGET_DEPLOYMENT_DIR', path.join(settings.BASEDIR, 'deployment', 'widgets'))
+                settings.WIDGET_DEPLOYMENT_DIR = path.join(settings.BASEDIR, 'deployment', 'widgets')
 
             if not isinstance(settings.WIDGET_DEPLOYMENT_DIR, str):
                 raise ValueError("WIDGET_DEPLOYMENT_DIR must be a string")
@@ -170,7 +180,7 @@ class WirecloudCorePlugin(WirecloudPlugin):
 
             # AVAILABLE_THEMES (default: ['defaulttheme'])
             if not hasattr(settings, 'AVAILABLE_THEMES'):
-                setattr(settings, 'AVAILABLE_THEMES', ['defaulttheme'])
+                settings.AVAILABLE_THEMES = ['defaulttheme']
 
             if not isinstance(settings.AVAILABLE_THEMES, list):
                 raise ValueError("AVAILABLE_THEMES must be a list")
@@ -180,7 +190,7 @@ class WirecloudCorePlugin(WirecloudPlugin):
 
             # THEME_ACTIVE (default: 'defaulttheme')
             if not hasattr(settings, 'THEME_ACTIVE'):
-                setattr(settings, 'THEME_ACTIVE', 'defaulttheme')
+                settings.THEME_ACTIVE = 'defaulttheme'
 
             if not isinstance(settings.THEME_ACTIVE, str):
                 raise ValueError("THEME_ACTIVE must be a string")
@@ -258,8 +268,8 @@ class WirecloudCorePlugin(WirecloudPlugin):
             ),
         }
 
-    async def get_platform_context_current_values(self, db: DBSession, request: Optional[Request], user: Optional[UserAll],
-                                            session: Optional[Session]):
+    async def get_platform_context_current_values(self, db: DBSession, request: Request | None, user: UserAll | None,
+                                            session: Session | None):
         if user:
             username = user.username
             fullname = user.get_full_name()
@@ -481,7 +491,7 @@ class WirecloudCorePlugin(WirecloudPlugin):
         url_patterns = get_plugin_urls()
         prefix = request.scope.get('root_path')
 
-        if not 'wirecloud|proxy' in url_patterns:
+        if 'wirecloud|proxy' not in url_patterns:
             raise ValueError('Missing proxy url pattern. Is the proxy plugin enabled?')
 
         login_url_pattern = URLTemplate(urlpattern=url_patterns['login'].urlpattern, defaults={})

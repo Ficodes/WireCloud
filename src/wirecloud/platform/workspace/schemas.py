@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,13 +16,17 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from datetime import datetime
-from typing import Optional, Any, Union, Annotated
+from typing import Annotated, Any
 
-from pydantic import BaseModel, model_validator, Field, field_serializer, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, field_serializer, model_validator
 
 from wirecloud.platform.iwidget.schemas import WidgetInstanceData
 from wirecloud.platform.preferences.schemas import TabPreference, WorkspacePreference
-from wirecloud.platform.workspace.models import WorkspaceExtraPreference, WorkspaceWiring, WorkspaceForcedValue
+from wirecloud.platform.workspace.models import (
+    WorkspaceExtraPreference,
+    WorkspaceForcedValue,
+    WorkspaceWiring,
+)
 from wirecloud.translation import gettext as _
 
 IntegerStr = Annotated[str, StringConstraints(pattern=r'^\d+$')]
@@ -36,7 +39,7 @@ class TabData(BaseModel):
     visible: bool = False
     widgets: list[WidgetInstanceData] = []
     preferences: dict[str, TabPreference] = {}
-    last_modified: Optional[datetime] = datetime.now()
+    last_modified: datetime | None = datetime.now()
 
     @field_serializer("last_modified")
     def serialize_last_modified(self, dt: datetime, _info) -> int:
@@ -85,11 +88,11 @@ class WorkspaceGlobalData(WorkspaceData):
 
 
 class WorkspaceCreate(BaseModel):
-    name: Optional[str] = Field(default='', pattern=r'^[^/]+$')
-    title: Optional[str] = ''
-    workspace: Optional[str] = ''
-    mashup: Optional[str] = ''
-    preferences: Optional[dict[str, Union[str, WorkspacePreference]]] = {}
+    name: str | None = Field(default='', pattern=r'^[^/]+$')
+    title: str | None = ''
+    workspace: str | None = ''
+    mashup: str | None = ''
+    preferences: dict[str, str | WorkspacePreference] | None = {}
     allow_renaming: bool = False
     dry_run: bool = False
 
@@ -127,9 +130,9 @@ class IdMapping(BaseModel):
 class CacheEntry(BaseModel):
     type: str
     secure: bool
-    value: Optional[str] = None
-    default: Optional[str] = None
-    readonly: Optional[bool] = None
+    value: str | None = None
+    default: str | None = None
+    readonly: bool | None = None
     hidden: bool = False
 
 
@@ -154,7 +157,7 @@ class TabCreate(BaseModel):
 
 
 class TabCreateEntry(TabCreate):
-    visible: Optional[bool] = None
+    visible: bool | None = None
 
 
 class MashupMergeService(BaseModel):

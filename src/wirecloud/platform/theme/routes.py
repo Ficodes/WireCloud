@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,35 +15,35 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from urllib.request import Request
-
 # This file is part of Wirecloud.
-
 # Wirecloud is free software: you can redistribute it and/or modify
 # it under the terms of the GNU Affero General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
-
 # Wirecloud is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU Affero General Public License for more details.
-
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
-
 import os
-import jinja2
-from fastapi import APIRouter, Request, Response, Path, Query
+from urllib.request import Request
 
-from wirecloud.commons.templates.tags import get_translation, get_static_path, get_url_from_view
-from wirecloud.platform.plugins import get_templates
-from wirecloud.commons.utils.http import NotFound
-from wirecloud.commons.utils.theme import get_available_themes, get_jinja2_templates, get_theme_config
-from wirecloud.platform.theme import docs
+import jinja2
+from fastapi import APIRouter, Path, Query, Request, Response
+
 import wirecloud.docs as root_docs
-from wirecloud.platform.theme.schemas import ThemeInfo
 from wirecloud import settings
+from wirecloud.commons.templates.tags import get_static_path, get_translation, get_url_from_view
+from wirecloud.commons.utils.http import NotFound
+from wirecloud.commons.utils.theme import (
+    get_available_themes,
+    get_jinja2_templates,
+    get_theme_config,
+)
+from wirecloud.platform.plugins import get_templates
+from wirecloud.platform.theme import docs
+from wirecloud.platform.theme.schemas import ThemeInfo
 
 router = APIRouter()
 

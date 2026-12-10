@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,17 +15,22 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from fastapi import APIRouter, Request, Response, Form
 from typing import Annotated
-import jwt
 
-from wirecloud.commons.auth.crud import invalidate_tokens_by_idm_session, update_user, invalidate_all_user_tokens
-from wirecloud.commons.utils.http import build_error_response, consumes
-from wirecloud.database import DBDep
-from wirecloud.keycloak.crud import get_user_by_idm_user_id
-from wirecloud.keycloak import docs
+import jwt
+from fastapi import APIRouter, Form, Request, Response
+
 from wirecloud import docs as root_docs
 from wirecloud import settings
+from wirecloud.commons.auth.crud import (
+    invalidate_all_user_tokens,
+    invalidate_tokens_by_idm_session,
+    update_user,
+)
+from wirecloud.commons.utils.http import build_error_response, consumes
+from wirecloud.database import DBDep
+from wirecloud.keycloak import docs
+from wirecloud.keycloak.crud import get_user_by_idm_user_id
 
 keycloak_router = APIRouter()
 
@@ -57,18 +61,18 @@ async def keycloak_backchannel_logout(db: DBDep, request: Request, logout_token:
     if 'kid' not in header:
         return build_error_response(request, 400, "Invalid token: missing 'kid' in header.")
 
-    if header['kid'] not in getattr(settings, "OID_CONNECT_DATA")["keys"]:
+    if header['kid'] not in settings.OID_CONNECT_DATA["keys"]:
         return build_error_response(request, 400, "Invalid token: unknown 'kid'.")
 
-    key = getattr(settings, "OID_CONNECT_DATA")["keys"][header['kid']]
+    key = settings.OID_CONNECT_DATA["keys"][header['kid']]
     alg = header.get('alg', 'RS256')
 
     try:
         decoded_token = jwt.decode(logout_token,
                                    key=key,
                                    algorithms=[alg],
-                                   audience=getattr(settings, "OID_CONNECT_CLIENT_ID"),
-                                   issuer=getattr(settings, "OID_CONNECT_DATA")["issuer"],
+                                   audience=settings.OID_CONNECT_CLIENT_ID,
+                                   issuer=settings.OID_CONNECT_DATA["issuer"],
                                    require=["exp", "sub", "iat", "iss"],
                                    options={"verify_exp": True, "verify_aud": True, "verify_iss": True})
     except Exception:

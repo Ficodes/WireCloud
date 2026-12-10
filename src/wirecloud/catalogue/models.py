@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,22 +16,21 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import random
+from datetime import datetime
 
 from pydantic import BaseModel, Field
-from datetime import datetime
-from typing import Optional
 
-from wirecloud.settings import cache
 from wirecloud.commons.utils.template.schemas.macdschemas import MACD
 from wirecloud.database import Id
+from wirecloud.settings import cache
 
 
 class XHTML(BaseModel):
     uri: str
-    code: Optional[str] = ''
-    code_timestamp: Optional[int] = None
+    code: str | None = ''
+    code_timestamp: int | None = None
     url: str
-    content_type: Optional[str]
+    content_type: str | None
     use_platform_style: bool
     cacheable: bool
 
@@ -56,8 +54,8 @@ class DBCatalogueResource(BaseModel, populate_by_name=True):
     template_uri: str
     popularity: float
     description: MACD
-    creator_id: Optional[Id]
+    creator_id: Id | None
 
-    xhtml: Optional[XHTML] = None
+    xhtml: XHTML | None = None
     users: list[Id] = []
     groups: list[Id] = []

@@ -1,58 +1,66 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
+import errno
+import os
+import time
 import urllib
-# This file is part of Wirecloud.
+from html import escape
+from io import BytesIO
 
+# This file is part of Wirecloud.
 # Wirecloud is free software: you can redistribute it and/or modify
 # it under the terms of the GNU Affero General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
-
 # Wirecloud is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU Affero General Public License for more details.
-
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
-
-from typing import Optional, Union, Any
-from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
+from typing import Any
+from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 from urllib.request import url2pathname
-import errno
-import time
-from html import escape
-
-from lxml import etree
-from io import BytesIO
 
 from fastapi import Request, Response
 from fastapi.responses import HTMLResponse
-import os
-
-from lxml.etree import _ElementTree, _Element
+from lxml import etree
+from lxml.etree import _Element, _ElementTree
 
 from wirecloud import settings
-from wirecloud.settings import cache
-from wirecloud.catalogue.crud import get_catalogue_resources_with_regex, get_catalogue_resource_with_xhtml, \
-    save_catalogue_resource_xhtml
+from wirecloud.catalogue.crud import (
+    get_catalogue_resource_with_xhtml,
+    get_catalogue_resources_with_regex,
+    save_catalogue_resource_xhtml,
+)
 from wirecloud.catalogue.models import XHTML
 from wirecloud.catalogue.schemas import CatalogueResource, CatalogueResourceXHTML
 from wirecloud.commons.auth.schemas import UserAll
 from wirecloud.commons.templates.tags import get_static_path
 from wirecloud.commons.utils.cache import patch_cache_headers
 from wirecloud.commons.utils.downloader import download_local_file
-from wirecloud.commons.utils.http import get_current_domain, build_response, ERROR_FORMATTERS, \
-    get_absolute_static_url, get_absolute_reverse_url
+from wirecloud.commons.utils.http import (
+    ERROR_FORMATTERS,
+    build_response,
+    get_absolute_reverse_url,
+    get_absolute_static_url,
+    get_current_domain,
+)
 from wirecloud.commons.utils.template import UnsupportedFeature
-from wirecloud.commons.utils.template.schemas.macdschemas import Vendor, Name, Version, MACDRequirement, MACDWidget, \
-    MACType
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACDRequirement,
+    MACDWidget,
+    MACType,
+    Name,
+    Vendor,
+    Version,
+)
 from wirecloud.commons.utils.wgt import WgtDeployer, WgtFile
 from wirecloud.database import DBSession
-from wirecloud.platform.plugins import get_widget_api_extensions, get_active_features
+from wirecloud.platform.plugins import get_active_features, get_widget_api_extensions
 from wirecloud.platform.utils import get_current_theme
 from wirecloud.platform.widget.crud import get_widget_from_resource
 from wirecloud.platform.widget.models import Widget
+from wirecloud.settings import cache
 from wirecloud.translation import gettext as _
 
 wgt_deployer = WgtDeployer(settings.WIDGET_DEPLOYMENT_DIR)
@@ -76,7 +84,7 @@ def process_requirements(requirements: list[MACDRequirement]) -> dict[str, dict[
 
 
 async def get_or_add_widget_from_catalogue(db: DBSession, vendor: Vendor, name: Name, version: Version,
-                                           user: UserAll) -> Optional[tuple[Widget, CatalogueResource]]:
+                                           user: UserAll) -> tuple[Widget, CatalogueResource] | None:
     resource_list = await get_catalogue_resources_with_regex(db, vendor, name, version)
     for resource in resource_list:
         if resource.is_available_for(user):
@@ -85,8 +93,7 @@ async def get_or_add_widget_from_catalogue(db: DBSession, vendor: Vendor, name: 
     return None
 
 
-def xpath(tree: _ElementTree, query: str, xmlns: Any) -> Union[
-    list[_Element], list[str], str, float, bool, _Element, None]:
+def xpath(tree: _ElementTree, query: str, xmlns: Any) -> list[_Element] | list[str] | str | float | bool | _Element | None:
     if xmlns is None:
         query = query.replace('xhtml:', '')
         return tree.xpath(query)
@@ -134,9 +141,9 @@ async def get_widget_api_files(request: Request, theme: str) -> list[str]:
     return list(widget_api_files)
 
 
-async def fix_widget_code(widget_code: Union[str, bytes], content_type: str, request: Request, encoding: str,
+async def fix_widget_code(widget_code: str | bytes, content_type: str, request: Request, encoding: str,
                           use_platform_style: bool, index_url: str, requirements, mode: str, theme: str, macversion: int,
-                          vendor: Vendor, name: Name, version: Version) -> Optional[bytes]:
+                          vendor: Vendor, name: Name, version: Version) -> bytes | None:
     # This line is here for raising UnicodeDecodeError in case the widget_code is not encoded using the specified encoding
     widget_code.decode(encoding)
 
@@ -207,7 +214,7 @@ async def fix_widget_code(widget_code: Union[str, bytes], content_type: str, req
 
 
 async def process_widget_code(db: DBSession, request: Request, resource: CatalogueResourceXHTML, mode: str,
-                              theme: Optional[str]) -> Union[HTMLResponse, Response]:
+                              theme: str | None) -> HTMLResponse | Response:
     if theme is None:
         theme = get_current_theme(request)
 

@@ -1,9 +1,6 @@
-# -*- coding: utf-8 -*-
 
 import rdflib
 
-from wirecloud.commons.utils.template.writers import rdf as rdf_writer
-from wirecloud.commons.utils.template.writers import xml as xml_writer
 from wirecloud.commons.utils.template.schemas.macdschemas import (
     MACDMashup,
     MACDMashupResource,
@@ -15,7 +12,13 @@ from wirecloud.commons.utils.template.schemas.macdschemas import (
     MACDWidgetContents,
     MACType,
 )
-from wirecloud.platform.wiring.schemas import WiringComponent, WiringComponents, WiringVisualDescriptionConnection
+from wirecloud.commons.utils.template.writers import rdf as rdf_writer
+from wirecloud.commons.utils.template.writers import xml as xml_writer
+from wirecloud.platform.wiring.schemas import (
+    WiringComponent,
+    WiringComponents,
+    WiringVisualDescriptionConnection,
+)
 
 
 def _simple_widget():

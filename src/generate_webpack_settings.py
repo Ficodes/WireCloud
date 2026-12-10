@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -26,10 +25,10 @@ The produced JSON contains only one key for now: `installedApps`, which is a lis
 of objects: { "name": "catalogue", "module": "wirecloud.catalogue", "path": "/abs/path/to/module" }
 """
 import json
+import logging
 import os
 import sys
 import tempfile
-import logging
 from os import path
 
 # Project root is assumed to be the parent of the scripts/ directory
@@ -41,6 +40,7 @@ sys.path[0:0] = [ROOT]
 
 try:
     import asyncio
+
     from wirecloud.settings_validator import validate_settings
     # Validate configuration when runtime dependencies are available.
     asyncio.run(validate_settings(True))
@@ -98,7 +98,7 @@ for app in installed_apps_raw:
             # __path__ can be an iterable; pick first entry if present
             module_path = next(iter(getattr(mod, '__path__', [])), None)
         elif hasattr(mod, '__file__'):
-            module_path = path.dirname(getattr(mod, '__file__'))
+            module_path = path.dirname(mod.__file__)
     except Exception:
         module_path = None
 

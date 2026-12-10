@@ -1,8 +1,6 @@
-# -*- coding: utf-8 -*-
 
 import sys
 from types import SimpleNamespace
-
 
 sys.modules.setdefault(
     "wirecloud.catalogue.search",

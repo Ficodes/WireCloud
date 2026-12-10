@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -22,13 +21,16 @@ import os
 from lxml import etree
 from pydantic import ValidationError
 
-from wirecloud.commons.utils.template.base import ObsoleteFormatError, convert_legacy_layout, \
-    default_desktop_screen_size_id, resolve_legacy_screen_sizes
+from wirecloud.commons.utils.template.base import (
+    ObsoleteFormatError,
+    convert_legacy_layout,
+    default_desktop_screen_size_id,
+    resolve_legacy_screen_sizes,
+)
 from wirecloud.commons.utils.template.schemas.macdschemas import *
 from wirecloud.commons.utils.translation import get_trans_index
 from wirecloud.platform.wiring.schemas import *
 from wirecloud.platform.wiring.utils import get_behaviour_skeleton, get_wiring_skeleton
-
 from wirecloud.translation import gettext as _
 
 XMLSCHEMA_FILE = codecs.open(os.path.join(os.path.dirname(__file__), '../schemas/xml_schema.xsd'), 'rb')
@@ -103,11 +105,11 @@ TRANSLATION_XPATH = 't:translation'
 MSG_XPATH = 't:msg'
 
 
-class ApplicationMashupTemplateParser(object):
+class ApplicationMashupTemplateParser:
     _info: MACD
 
-    _doc: Optional[etree.Element] = None
-    _component_description: Optional[etree.Element] = None
+    _doc: etree.Element | None = None
+    _component_description: etree.Element | None = None
     _parsed: bool = False
 
     _info: MACD
@@ -115,7 +117,7 @@ class ApplicationMashupTemplateParser(object):
 
     _type: MACType
 
-    def __init__(self, template: Union[bytes, str, etree.Element]):
+    def __init__(self, template: bytes | str | etree.Element):
         if isinstance(template, bytes):
             self._doc = etree.fromstring(template)
         elif isinstance(template, str):
@@ -152,7 +154,7 @@ class ApplicationMashupTemplateParser(object):
     def _xpath(self, query: str, element: etree.Element) -> list[etree.Element]:
         return element.xpath(query, namespaces={'t': WIRECLOUD_TEMPLATE_NS})
 
-    def get_xpath(self, query: str, element: etree.Element, required: bool = True) -> Optional[etree.Element]:
+    def get_xpath(self, query: str, element: etree.Element, required: bool = True) -> etree.Element | None:
         elements = self._xpath(query, element)
 
         if len(elements) == 0 and required:
@@ -245,7 +247,7 @@ class ApplicationMashupTemplateParser(object):
 
         for requirement in self._xpath(FEATURE_XPATH, requirements_elements[0]):
             self._info.requirements.append(MACDRequirement(
-                type=u'feature',
+                type='feature',
                 name=str(requirement.get('name').strip())
             ))
 
@@ -265,7 +267,7 @@ class ApplicationMashupTemplateParser(object):
 
             target.behaviours.append(behaviour_info)
 
-    def _parse_wiring_component_view_info(self, target: Union[WiringVisualDescription, WiringBehaviour],
+    def _parse_wiring_component_view_info(self, target: WiringVisualDescription | WiringBehaviour,
                                           components_element: etree.Element) -> None:
         for component in self._xpath(COMPONENT_XPATH, components_element):
             component_info = WiringComponent(
@@ -288,7 +290,7 @@ class ApplicationMashupTemplateParser(object):
             elif component.get('type') == 'operator':
                 target.components.operator[str(component.get('id'))] = component_info
 
-    def _parse_wiring_connection_view_info(self, target: Union[WiringVisualDescription, WiringBehaviour],
+    def _parse_wiring_connection_view_info(self, target: WiringVisualDescription | WiringBehaviour,
                                            connections_element: etree.Element) -> None:
         for connection in self._xpath(CONNECTION_XPATH, connections_element):
             connection_info = WiringVisualDescriptionConnection(
@@ -500,7 +502,7 @@ class ApplicationMashupTemplateParser(object):
                 multiuser=prop.get('multiuser', 'false').lower() == 'true'
             ))
 
-    def _parse_preference_values(self, element: etree.Element) -> dict[str, Optional[str]]:
+    def _parse_preference_values(self, element: etree.Element) -> dict[str, str | None]:
         values = {}
 
         for preference in self._xpath(PREFERENCE_VALUE_XPATH, element):

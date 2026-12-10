@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -24,7 +23,7 @@ def _sample_user(idm_data=None, username="user1"):
         is_superuser=False,
         is_staff=False,
         is_active=True,
-        date_joined=datetime.now(timezone.utc),
+        date_joined=datetime.now(UTC),
         last_login=None,
         idm_data=idm_data or {},
         groups=[],

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,9 +15,10 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator, field_serializer
-from typing import Any, Optional, Union, Annotated
 from enum import Enum
+from typing import Annotated, Any
+
+from pydantic import BaseModel, Field, StringConstraints, field_serializer, model_validator
 
 from wirecloud.platform.wiring import docs
 
@@ -60,7 +60,7 @@ class WiringOperatorPreference(BaseModel):
 
 
 class WiringOperator(BaseModel):
-    id: Optional[IntegerStr] = Field(description=docs.wiring_operator_id_description)
+    id: IntegerStr | None = Field(description=docs.wiring_operator_id_description)
     name: ResourceName = Field(description=docs.wiring_operator_name_description)
     preferences: dict[str, WiringOperatorPreference] = Field(description=docs.wiring_operator_preference_description)
 
@@ -78,11 +78,11 @@ class WiringPosition(BaseModel):
 class WiringComponent(BaseModel):
     collapsed: bool = Field(description=docs.wiring_component_collapsed_description,
                             default=False)
-    endpoints: Optional[WiringComponentEndpoints] = Field(description=docs.wiring_component_endpoints_description,
+    endpoints: WiringComponentEndpoints | None = Field(description=docs.wiring_component_endpoints_description,
                                                           default=None)
-    position: Optional[WiringPosition] = Field(description=docs.wiring_component_position_description,
+    position: WiringPosition | None = Field(description=docs.wiring_component_position_description,
                                                default=None)
-    name: Optional[ResourceName] = Field(default=None)
+    name: ResourceName | None = Field(default=None)
 
 
 class WiringComponents(BaseModel):
@@ -99,10 +99,10 @@ class WiringConnectionHandlePositionType(Enum):
 class WiringVisualDescriptionConnection(BaseModel):
     sourcename: str = Field(description=docs.wiring_visual_description_connection_sourcename_description)
     targetname: str = Field(description=docs.wiring_visual_description_connection_targetname_description)
-    sourcehandle: Union[WiringConnectionHandlePositionType, WiringPosition] = (
+    sourcehandle: WiringConnectionHandlePositionType | WiringPosition = (
         Field(description=docs.wiring_visual_description_connection_sourcehandle_description,
               default=WiringConnectionHandlePositionType.auto))
-    targethandle: Union[WiringConnectionHandlePositionType, WiringPosition] = (
+    targethandle: WiringConnectionHandlePositionType | WiringPosition = (
         Field(description=docs.wiring_visual_description_connection_targethandle_description,
               default=WiringConnectionHandlePositionType.auto))
 
@@ -182,7 +182,7 @@ class WiringEndpoints(BaseModel):
 class WiringEntryPatch(BaseModel):
     op: str
     path: str
-    value: Optional[Any] = None
+    value: Any | None = None
 
 
 class WiringOperatorVariablesValues(BaseModel):

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,11 +16,10 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import asyncio
-from typing import Union
 from urllib.parse import quote_plus, urlparse
 
 from wirecloud import settings
-from wirecloud.commons.auth.crud import get_user_with_all_info, update_user, get_user_preferences
+from wirecloud.commons.auth.crud import get_user_preferences, get_user_with_all_info, update_user
 from wirecloud.database import DBSession
 from wirecloud.fiware import FIWARE_LAB_CLOUD_SERVER
 from wirecloud.fiware.openstack_token_manager import OpenStackTokenManager
@@ -31,7 +29,7 @@ from wirecloud.proxy.utils import ValidationError
 from wirecloud.translation import gettext as _
 
 
-def get_header_or_query(request: ProxyRequestData, header: str, delete: bool = False) -> Union[str, None]:
+def get_header_or_query(request: ProxyRequestData, header: str, delete: bool = False) -> str | None:
     query_param = '__' + header.replace('-', '_').lower()
     url_query_params = urlparse(request.url).query
     url_query_dict = dict(param.split('=') for param in url_query_params.split('&') if '=' in param)
@@ -68,7 +66,7 @@ def replace_get_parameter(request: ProxyRequestData, gets: list[str], token: str
         else:
             url += '?'
 
-        url += "{}={}".format(quote_plus(parameter_name), quote_plus(token))
+        url += f"{quote_plus(parameter_name)}={quote_plus(token)}"
         request.url = url
 
         return
@@ -147,8 +145,8 @@ class IDMTokenProcessor:
         else:
             raise ValidationError(_('Invalid FIWARE OAuth token source'))
 
-        if user is None or 'idm_token' not in user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")] \
-                or not user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")]['idm_token']:
+        if user is None or 'idm_token' not in user.idm_data[settings.OID_CONNECT_PLUGIN] \
+                or not user.idm_data[settings.OID_CONNECT_PLUGIN]['idm_token']:
             raise ValidationError(_('User has not an active FIWARE profile'))
 
         user_prefs = await get_user_preferences(db, user.id)
@@ -165,21 +163,21 @@ class IDMTokenProcessor:
         if user is not None and source == 'workspace' and (not allows_use_of_token or not (domain in domain_whitelist or '*' in domain_whitelist)):
             raise ValidationError(_('Workspace owner does not have permission to give their token to other users'))
 
-        token_data_get_func = get_idm_get_token_functions()[getattr(settings, "OID_CONNECT_PLUGIN")]
+        token_data_get_func = get_idm_get_token_functions()[settings.OID_CONNECT_PLUGIN]
 
         try:
             if asyncio.iscoroutinefunction(token_data_get_func):
                 token_data = await token_data_get_func(
-                    refresh_token=user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")]["idm_token"], code=None,
+                    refresh_token=user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"], code=None,
                     redirect_uri=None)
             else:
                 token_data = token_data_get_func(
-                    refresh_token=user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")]["idm_token"], code=None,
+                    refresh_token=user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"], code=None,
                     redirect_uri=None)
         except ValueError:
             raise Exception(_("Failed to get token from IdM"))
 
-        user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")]["idm_token"] = token_data["refresh_token"]
+        user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"] = token_data["refresh_token"]
 
         if 'fiware-openstack-token' in filtered:
             tenant_id = request.headers.get('fiware-openstack-tenant-id', None)

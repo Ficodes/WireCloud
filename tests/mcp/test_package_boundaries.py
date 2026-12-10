@@ -11,9 +11,10 @@ if sys.version_info < (3, 11):
 pytest.importorskip("mcp.server")
 
 from fastapi import HTTPException
-from wirecloud.mcp import packages
-from test_mcp import package
 from test_adapter_boundaries import mashup_package
+from test_mcp import package
+
+from wirecloud.mcp import packages
 
 
 def test_empty_and_oversized_packages_are_rejected_before_parsing(monkeypatch):

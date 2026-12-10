@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,21 +15,22 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from importlib import import_module
-from typing import Optional, Any
-from collections.abc import Callable
-from pydantic import BaseModel
-from fastapi import FastAPI, Request
-from argparse import _SubParsersAction
 import inspect
-import logging
 import json
+import logging
+from argparse import _SubParsersAction
+from collections.abc import Callable
+from importlib import import_module
+from typing import Any
 
+from fastapi import FastAPI, Request
+from pydantic import BaseModel
+
+from wirecloud.commons.auth.schemas import Session, UserAll
 from wirecloud.commons.utils.encoding import LazyEncoderXHTML
 from wirecloud.database import DBSession
 from wirecloud.platform.context.schemas import BaseContextKey, WorkspaceContextKey
 from wirecloud.platform.preferences.schemas import PreferenceKey, TabPreferenceKey
-from wirecloud.commons.auth.schemas import UserAll, Session
 from wirecloud.platform.workspace.models import Workspace
 
 
@@ -52,7 +52,7 @@ class WirecloudPlugin:
     features: dict[str, str] = {}
     urls: dict[str, URLTemplate] = ()
 
-    def __init__(self, app: Optional[FastAPI]):
+    def __init__(self, app: FastAPI | None):
         self.app = app
 
     def get_market_classes(self) -> dict[str, type]:
@@ -64,7 +64,7 @@ class WirecloudPlugin:
     def get_platform_context_definitions(self) -> dict[str, BaseContextKey]:
         return {}
 
-    async def get_platform_context_current_values(self, db: DBSession, request: Optional[Request], user: Optional[UserAll], session: Optional[Session]):
+    async def get_platform_context_current_values(self, db: DBSession, request: Request | None, user: UserAll | None, session: Session | None):
         return {}
 
     def get_platform_preferences(self) -> list[PreferenceKey]:
@@ -76,7 +76,7 @@ class WirecloudPlugin:
     def get_workspace_context_definitions(self) -> dict[str, WorkspaceContextKey]:
         return {}
 
-    def get_workspace_context_current_values(self, workspace: Workspace, user: Optional[UserAll]) -> dict[str, Any]:
+    def get_workspace_context_current_values(self, workspace: Workspace, user: UserAll | None) -> dict[str, Any]:
         return {}
 
     def get_workspace_preferences(self) -> list[PreferenceKey]:
@@ -135,19 +135,19 @@ class WirecloudPlugin:
 logger = logging.getLogger(__name__)
 
 _wirecloud_plugins_had_app = False
-_wirecloud_plugins: Optional[tuple[WirecloudPlugin, ...]] = None
-_wirecloud_features: Optional[dict[str, dict[str, str]]] = None
-_wirecloud_features_info: Optional[dict[str, str]] = None
-_wirecloud_proxy_processors: Optional[tuple[type, ...]] = None
+_wirecloud_plugins: tuple[WirecloudPlugin, ...] | None = None
+_wirecloud_features: dict[str, dict[str, str]] | None = None
+_wirecloud_features_info: dict[str, str] | None = None
+_wirecloud_proxy_processors: tuple[type, ...] | None = None
 _wirecloud_request_proxy_processors: tuple[Any, ...] = ()
 _wirecloud_response_proxy_processors: tuple[Any, ...] = ()
-_wirecloud_api_auth_backends: Optional[dict[str, Callable]] = None
-_wirecloud_templates: Optional[dict[str, list[str]]] = {}
-_wirecloud_config_validators: Optional[tuple[Callable, ...]] = None
-_wirecloud_idm_get_authorization_url_functions: Optional[dict[str, Callable]] = None
-_wirecloud_idm_get_token_functions: Optional[dict[str, Callable]] = None
-_wirecloud_idm_get_user_functions: Optional[dict[str, Callable]] = None
-_wirecloud_idm_backchannel_logout_functions: Optional[dict[str, Callable]] = None
+_wirecloud_api_auth_backends: dict[str, Callable] | None = None
+_wirecloud_templates: dict[str, list[str]] | None = {}
+_wirecloud_config_validators: tuple[Callable, ...] | None = None
+_wirecloud_idm_get_authorization_url_functions: dict[str, Callable] | None = None
+_wirecloud_idm_get_token_functions: dict[str, Callable] | None = None
+_wirecloud_idm_get_user_functions: dict[str, Callable] | None = None
+_wirecloud_idm_backchannel_logout_functions: dict[str, Callable] | None = None
 
 
 def find_wirecloud_plugins() -> list[WirecloudPlugin]:
@@ -180,7 +180,7 @@ def find_wirecloud_plugins() -> list[WirecloudPlugin]:
     return modules
 
 
-def get_plugins(app: Optional[FastAPI] = None) -> tuple[WirecloudPlugin, ...]:
+def get_plugins(app: FastAPI | None = None) -> tuple[WirecloudPlugin, ...]:
     from wirecloud import settings
     global _wirecloud_plugins
     global _wirecloud_features
@@ -542,7 +542,7 @@ def get_management_commands(subparsers: _SubParsersAction) -> dict[str, Callable
     return commands
 
 
-def build_url_template(urltemplate: URLTemplate, kwargs: Optional[list[str]] = None, prefix: Optional[str] = None) -> str:
+def build_url_template(urltemplate: URLTemplate, kwargs: list[str] | None = None, prefix: str | None = None) -> str:
     if kwargs is None:
         kwargs = []
 

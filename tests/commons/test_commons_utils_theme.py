@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
+import gettext as gt
 from pathlib import Path
 from types import SimpleNamespace
 
-import gettext as gt
 import pytest
 
 from wirecloud.commons.utils import theme

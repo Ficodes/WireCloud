@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,13 +15,12 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional, Union
 from bson import ObjectId
 from fastapi import Request
 
 from wirecloud.catalogue.crud import get_catalogue_resource
 from wirecloud.commons.auth.crud import get_user_by_id, get_user_with_all_info
-from wirecloud.commons.auth.schemas import UserAll, User
+from wirecloud.commons.auth.schemas import User, UserAll
 from wirecloud.commons.utils.db import save_alternative
 from wirecloud.commons.utils.template import TemplateParser
 from wirecloud.commons.utils.template.parsers import TemplateValueProcessor
@@ -33,17 +31,36 @@ from wirecloud.platform.context.utils import get_context_values
 from wirecloud.platform.iwidget.models import WidgetLayout
 from wirecloud.platform.iwidget.schemas import WidgetInstanceData
 from wirecloud.platform.iwidget.utils import save_widget_instance, set_initial_values
-from wirecloud.platform.preferences.crud import update_workspace_preferences, update_tab_preferences
-from wirecloud.platform.preferences.schemas import WorkspacePreference, TabPreference
-from wirecloud.platform.wiring.schemas import WiringConnectionEndpoint, WiringType, WiringConnection, \
-    WiringComponents, WiringVisualDescription, WiringVisualDescriptionConnection, WiringBehaviour
+from wirecloud.platform.preferences.crud import update_tab_preferences, update_workspace_preferences
+from wirecloud.platform.preferences.schemas import TabPreference, WorkspacePreference
+from wirecloud.platform.wiring.schemas import (
+    WiringBehaviour,
+    WiringComponents,
+    WiringConnection,
+    WiringConnectionEndpoint,
+    WiringType,
+    WiringVisualDescription,
+    WiringVisualDescriptionConnection,
+)
 from wirecloud.platform.wiring.utils import get_endpoint_name, is_empty_wiring
-from wirecloud.platform.workspace.crud import change_workspace, \
-    is_a_workspace_with_that_name, insert_workspace
-from wirecloud.platform.workspace.models import Workspace, WorkspaceExtraPreference, WorkspaceForcedValue, \
-    WorkspaceWiringOperator, WorkspaceAccessPermissions
-from wirecloud.platform.workspace.schemas import IdMapping, WorkspaceForcedValues, IdMappingOperator, \
-    IdMappingWidget
+from wirecloud.platform.workspace.crud import (
+    change_workspace,
+    insert_workspace,
+    is_a_workspace_with_that_name,
+)
+from wirecloud.platform.workspace.models import (
+    Workspace,
+    WorkspaceAccessPermissions,
+    WorkspaceExtraPreference,
+    WorkspaceForcedValue,
+    WorkspaceWiringOperator,
+)
+from wirecloud.platform.workspace.schemas import (
+    IdMapping,
+    IdMappingOperator,
+    IdMappingWidget,
+    WorkspaceForcedValues,
+)
 from wirecloud.platform.workspace.utils import create_tab
 from wirecloud.translation import gettext as _
 
@@ -135,7 +152,7 @@ def _create_new_behaviour(mashup_description: WiringVisualDescription, title: st
 
 
 def _remap_connection_endpoints(source_mapping: dict, target_mapping: dict,
-                                description: Union[WiringVisualDescription, WiringBehaviour]) -> None:
+                                description: WiringVisualDescription | WiringBehaviour) -> None:
     connections = []
 
     for connection in description.connections:
@@ -149,7 +166,7 @@ def _remap_connection_endpoints(source_mapping: dict, target_mapping: dict,
 
 
 async def fill_workspace_using_template(db: DBSession, request: Request, user_func: User, workspace: Workspace,
-                                        template: TemplateParser, resource_owner: Optional[UserAll] = None) -> None:
+                                        template: TemplateParser, resource_owner: UserAll | None = None) -> None:
     from wirecloud.platform.widget.utils import get_or_add_widget_from_catalogue
     user = workspace.creator
 
@@ -358,9 +375,9 @@ async def fill_workspace_using_template(db: DBSession, request: Request, user_fu
 
 
 async def build_workspace_from_template(db: DBSession, request: Request, template: TemplateParser, user: UserAll,
-                                        allow_renaming: bool = False, new_name: Optional[str] = None,
-                                        new_title: Optional[str] = None, searchable: bool = True,
-                                        public: bool = False, resource_owner: Optional[UserAll] = None) -> Optional[Workspace]:
+                                        allow_renaming: bool = False, new_name: str | None = None,
+                                        new_title: str | None = None, searchable: bool = True,
+                                        public: bool = False, resource_owner: UserAll | None = None) -> Workspace | None:
     if (new_name is None or new_name.strip() == '') and (new_title is None or new_title.strip() == ''):
         processed_info = template.get_resource_processed_info(process_urls=False)
         new_name = processed_info.name

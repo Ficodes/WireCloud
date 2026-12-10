@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,8 +17,9 @@
 
 import codecs
 import platform
-import httpx
 from urllib.parse import urlparse
+
+import httpx
 
 from wirecloud import platform as wirecloud
 from wirecloud.translation import gettext as _

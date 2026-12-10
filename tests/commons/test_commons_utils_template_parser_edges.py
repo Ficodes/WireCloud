@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
 
 import json
 
-import rdflib
 import pytest
+import rdflib
 from lxml import etree
 from pydantic import ValidationError
 
@@ -11,7 +10,10 @@ from wirecloud.commons.utils.template.base import TemplateParseException
 from wirecloud.commons.utils.template.parsers import rdf as rdf_parser
 from wirecloud.commons.utils.template.parsers import xml as xml_parser
 from wirecloud.commons.utils.template.parsers.rdf import RDFTemplateParser
-from wirecloud.commons.utils.template.parsers.xml import ApplicationMashupTemplateParser, WIRECLOUD_TEMPLATE_NS
+from wirecloud.commons.utils.template.parsers.xml import (
+    WIRECLOUD_TEMPLATE_NS,
+    ApplicationMashupTemplateParser,
+)
 from wirecloud.commons.utils.template.schemas.macdschemas import (
     MACDMashup,
     MACDOperator,
@@ -19,7 +21,7 @@ from wirecloud.commons.utils.template.schemas.macdschemas import (
     MACDWidgetContents,
     MACType,
 )
-from wirecloud.platform.wiring.schemas import WiringComponents, WiringVisualDescription
+from wirecloud.platform.wiring.schemas import WiringVisualDescription
 from wirecloud.platform.wiring.utils import get_wiring_skeleton
 
 
@@ -418,7 +420,10 @@ def test_rdf_parser_workspace_legacy_position_rendering(monkeypatch):
 
     parser._parse_workspace_info()
 
-    from wirecloud.commons.utils.template.base import convert_legacy_layout, default_desktop_screen_size_id
+    from wirecloud.commons.utils.template.base import (
+        convert_legacy_layout,
+        default_desktop_screen_size_id,
+    )
 
     expected = convert_legacy_layout(top=8, left=10, width=6, height=4, relx=True, rely=True,
                                      relwidth=True, relheight=True, layout=3)

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,25 +15,25 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import os
 import base64
 import logging
-from typing import Optional, Callable, Union, Any
-from urllib.parse import quote, urlparse, urljoin
+import os
+from collections.abc import Callable
+from typing import Any
+from urllib.parse import quote, urljoin, urlparse
 
 from fastapi import FastAPI, Request
 
-from wirecloud import settings
-from wirecloud import fiware
+from wirecloud import fiware, settings
 from wirecloud.commons.auth.crud import get_user_with_all_info_by_username
-from wirecloud.commons.auth.schemas import UserAll, Session
+from wirecloud.commons.auth.schemas import Session, UserAll
 from wirecloud.commons.auth.utils import make_oidc_provider_request
 from wirecloud.database import DBSession
 from wirecloud.platform.context.schemas import BaseContextKey
 from wirecloud.platform.core.plugins import populate_component
 from wirecloud.platform.markets.models import MarketOptions
 from wirecloud.platform.markets.utils import MarketManager
-from wirecloud.platform.plugins import WirecloudPlugin, URLTemplate
+from wirecloud.platform.plugins import URLTemplate, WirecloudPlugin
 from wirecloud.platform.workspace.crud import create_workspace, get_workspace_by_username_and_name
 from wirecloud.translation import gettext as _
 
@@ -56,7 +55,7 @@ class FIWAREBAEManager(MarketManager):
     _name: str = None
     _options: MarketOptions = None
 
-    def __init__(self, user: Optional[str], name: str, options: MarketOptions):
+    def __init__(self, user: str | None, name: str, options: MarketOptions):
         super().__init__(user, name, options)
 
         if user is None:
@@ -96,7 +95,7 @@ class FiWareWirecloudPlugin(WirecloudPlugin):
 
     AUTH_TOKEN = None
 
-    def __init__(self, app: Optional[FastAPI]):
+    def __init__(self, app: FastAPI | None):
         super().__init__(app)
 
     def get_market_classes(self):
@@ -123,8 +122,8 @@ class FiWareWirecloudPlugin(WirecloudPlugin):
             )
         }
 
-    async def get_platform_context_current_values(self, db: DBSession, request: Optional[Request], user: Optional[UserAll],
-                                                  session: Optional[Session]):
+    async def get_platform_context_current_values(self, db: DBSession, request: Request | None, user: UserAll | None,
+                                                  session: Session | None):
         if getattr(settings, "OID_CONNECT_PLUGIN", "") != "fiware" or not IDM_SUPPORT_ENABLED:
             return {
                 'fiware_version': fiware.__version__
@@ -196,7 +195,7 @@ class FiWareWirecloudPlugin(WirecloudPlugin):
         def get_keyrock_authorization_url() -> URLTemplate:
             base_url = urljoin(getattr(settings, 'FIWARE_IDM_SERVER', ''), FIWARE_AUTHORIZATION_ENDPOINT)
             query_params = {
-                'client_id': getattr(settings, 'OID_CONNECT_CLIENT_ID'),
+                'client_id': settings.OID_CONNECT_CLIENT_ID,
                 'response_type': 'code',
                 'scope': quote(' '.join(getattr(settings, 'FIWARE_EXTENDED_PERMISSIONS', []))),
             }
@@ -220,8 +219,8 @@ class FiWareWirecloudPlugin(WirecloudPlugin):
         return {"fiware": get_keyrock_authorization_url}
 
     def get_idm_get_token_functions(self) -> dict[str, Callable]:
-        async def get_keyrock_token(code: Optional[str], refresh_token: Optional[str],
-                                    redirect_uri: Optional[str]) -> dict[str, Union[str, int]]:
+        async def get_keyrock_token(code: str | None, refresh_token: str | None,
+                                    redirect_uri: str | None) -> dict[str, str | int]:
             if not code and not refresh_token:
                 raise ValueError("Either code or refresh_token must be provided")
 
@@ -238,7 +237,7 @@ class FiWareWirecloudPlugin(WirecloudPlugin):
                     token_data = await make_oidc_provider_request(token_url, token_data_to_send, auth=self.AUTH_TOKEN,
                                                                   auth_type="Basic")
                 except Exception as e:
-                    raise ValueError(f"Exception while requesting OIDC access token: {str(e)}")
+                    raise ValueError(f"Exception while requesting OIDC access token: {e!s}")
             else:
                 token_data_to_send = {
                     "refresh_token": refresh_token,
@@ -251,7 +250,7 @@ class FiWareWirecloudPlugin(WirecloudPlugin):
                     token_data = await make_oidc_provider_request(token_url, token_data_to_send, auth=self.AUTH_TOKEN,
                                                                   auth_type="Basic")
                 except Exception as e:
-                    raise ValueError(f"Exception while requesting OIDC access token: {str(e)}")
+                    raise ValueError(f"Exception while requesting OIDC access token: {e!s}")
 
             if "access_token" not in token_data or "refresh_token" not in token_data:
                 raise ValueError(_("OIDC provider has not returned a valid response: missing access_token or refresh_token"))
@@ -261,16 +260,16 @@ class FiWareWirecloudPlugin(WirecloudPlugin):
         return {"fiware": get_keyrock_token}
 
     def get_idm_get_user_functions(self) -> dict[str, Callable]:
-        async def get_keyrock_user_info(token_data: dict[str, Union[str, int]]) -> dict[str, Union[str, dict]]:
+        async def get_keyrock_user_info(token_data: dict[str, str | int]) -> dict[str, str | dict]:
             if not token_data:
                 raise ValueError("Access token must be provided")
 
             try:
-                user_data = await make_oidc_provider_request(getattr(settings, "OID_CONNECT_DATA")["userinfo_endpoint"],
+                user_data = await make_oidc_provider_request(settings.OID_CONNECT_DATA["userinfo_endpoint"],
                                                              data=None,
                                                              auth=token_data['access_token'])
             except Exception as e:
-                raise ValueError(f"Exception while requesting OIDC access token: {str(e)}")
+                raise ValueError(f"Exception while requesting OIDC access token: {e!s}")
 
             if "username" not in user_data:
                 raise ValueError(_("OIDC provider has not returned a valid response: missing username"))

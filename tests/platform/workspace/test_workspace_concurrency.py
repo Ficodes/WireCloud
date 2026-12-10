@@ -5,7 +5,11 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from wirecloud.platform.workspace.concurrency import check_write, conditional_query, write_preconditions
+from wirecloud.platform.workspace.concurrency import (
+    check_write,
+    conditional_query,
+    write_preconditions,
+)
 
 
 def test_successful_write_updates_the_next_precondition():

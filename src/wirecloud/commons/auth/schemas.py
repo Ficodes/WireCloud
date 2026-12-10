@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,13 +15,15 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from pydantic import BaseModel, Field, field_serializer
-from typing import Optional, Any
-from enum import Enum
 from datetime import datetime
+from enum import Enum
+from typing import Any
+
+from pydantic import BaseModel, Field, field_serializer
 
 from wirecloud.commons.auth import docs
 from wirecloud.database import Id
+
 
 class Permission(BaseModel):
     codename: str = Field(description=docs.permission_codename_description, min_length=1, max_length=255)
@@ -43,7 +44,7 @@ class UserDetails(UserBase):
     is_superuser: bool = Field(description=docs.user_is_superuser_description)
     is_staff: bool = Field(description=docs.user_is_staff_description)
     is_active: bool = Field(description=docs.user_is_active_description)
-    idm_data: dict[str, dict[str, Optional[Any]]] = {} # FIXME Docs?? Why this has docs if it's not returned by the API?
+    idm_data: dict[str, dict[str, Any | None]] = {} # FIXME Docs?? Why this has docs if it's not returned by the API?
 
     def get_full_name(self):
         return f"{self.first_name} {self.last_name}".strip()
@@ -52,7 +53,7 @@ class UserDetails(UserBase):
 class User(UserDetails):
     id: Id = Field(description=docs.user_id_description)
     date_joined: datetime = Field(description=docs.user_date_joined_description)
-    last_login: Optional[datetime] = Field(description=docs.user_last_login_description, default=None)
+    last_login: datetime | None = Field(description=docs.user_last_login_description, default=None)
 
 
 class UserCreate(UserDetails, UserLogin):
@@ -87,8 +88,8 @@ class OIDCToken(BaseModel):
 
 class Session(BaseModel):
     id: Id
-    real_user: Optional[str] = Field(default=None)
-    real_fullname: Optional[str] = Field(default=None)
+    real_user: str | None = Field(default=None)
+    real_fullname: str | None = Field(default=None)
     requires_csrf: bool = Field(default=True)
     token_data: dict = Field(default_factory=dict)
 
@@ -114,7 +115,7 @@ class UserUpdate(BaseModel):
     is_staff: bool
     is_active: bool
     is_superuser: bool
-    permissions: Optional[list[str]] = None
+    permissions: list[str] | None = None
 
 
 class GroupCreate(BaseModel):
@@ -126,7 +127,7 @@ class GroupCreate(BaseModel):
 class GroupUpdate(BaseModel):
     name: str
     codename: str
-    permissions: Optional[list[str]] = None
+    permissions: list[str] | None = None
     users: list[Id]
 
     @field_serializer('users')

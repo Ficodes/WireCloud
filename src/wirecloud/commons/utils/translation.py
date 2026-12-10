@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,7 +17,6 @@
 
 import re
 from pathlib import Path
-from typing import Optional
 
 
 def compile_catalog(po_file: Path, mo_file: Path) -> None:
@@ -41,7 +39,7 @@ def compile_catalog(po_file: Path, mo_file: Path) -> None:
         write_mo(stream, catalog)
 
 
-def get_trans_index(value: Optional[str]) -> Optional[str]:
+def get_trans_index(value: str | None) -> str | None:
     """Checks if the string received as argument is a translation index"""
     if isinstance(value, str):
         index = re.match("__MSG_(?P<value>.+)__", value, re.I)

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,23 +16,27 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import re
-from typing import Optional
 
 import wirecloud.catalogue.utils as catalogue_utils
-from wirecloud.commons.auth.models import Group
-from wirecloud.database import DBSession, commit
-from wirecloud.commons.utils.wgt import WgtFile
-from wirecloud.catalogue.utils import add_packaged_resource, check_vendor_permissions
-from wirecloud.catalogue.crud import (get_catalogue_resource, delete_catalogue_resources, install_resource_to_user,
-                                          install_resource_to_group, change_resource_publicity)
-from wirecloud.commons.auth.schemas import UserAll, User
+from wirecloud.catalogue.crud import (
+    change_resource_publicity,
+    delete_catalogue_resources,
+    get_catalogue_resource,
+    install_resource_to_group,
+    install_resource_to_user,
+)
 from wirecloud.catalogue.schemas import CatalogueResource
-from wirecloud.commons.utils.template import TemplateParser
+from wirecloud.catalogue.utils import add_packaged_resource, check_vendor_permissions
+from wirecloud.commons.auth.models import Group
+from wirecloud.commons.auth.schemas import User, UserAll
 from wirecloud.commons.utils.http import PermissionDenied
+from wirecloud.commons.utils.template import TemplateParser
 from wirecloud.commons.utils.template.writers.json import write_json_description
+from wirecloud.commons.utils.wgt import WgtFile
+from wirecloud.database import DBSession, commit
 
 
-async def install_resource(db: DBSession, wgt_file: WgtFile, executor_user: Optional[UserAll], restricted: bool = False) -> CatalogueResource:
+async def install_resource(db: DBSession, wgt_file: WgtFile, executor_user: UserAll | None, restricted: bool = False) -> CatalogueResource:
     if not isinstance(wgt_file, WgtFile):
         raise TypeError('wgt_file must be a WgtFile')
 
@@ -47,7 +50,7 @@ async def install_resource(db: DBSession, wgt_file: WgtFile, executor_user: Opti
             raise PermissionDenied("dev versions cannot be published")
         vendor = template.get_resource_vendor()
         if await check_vendor_permissions(db, executor_user, vendor) is False:
-            raise PermissionDenied("You don't have persmissions to publish in name of {}".format(vendor))
+            raise PermissionDenied(f"You don't have persmissions to publish in name of {vendor}")
 
     resource = await get_catalogue_resource(db, template.get_resource_vendor(), template.get_resource_name(), template.get_resource_version())
 
@@ -63,7 +66,7 @@ async def install_resource(db: DBSession, wgt_file: WgtFile, executor_user: Opti
     return resource
 
 
-async def install_component(db: DBSession, file_contents: WgtFile, executor_user: Optional[UserAll] = None,
+async def install_component(db: DBSession, file_contents: WgtFile, executor_user: UserAll | None = None,
                             public: bool = False, users: list[User] = [], groups: list[Group] = [],
                             restricted: bool = False) -> tuple[bool, CatalogueResource]:
     resource = await install_resource(db, file_contents, executor_user, restricted=restricted)

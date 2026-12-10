@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,21 +15,20 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from fastapi import Request, FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.gzip import GZipMiddleware
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.types import ASGIApp, Receive, Scope, Send
 from starlette.datastructures import Headers, QueryParams
+from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import cookie_parser
+from starlette.types import ASGIApp, Receive, Scope, Send
 
-from typing import Optional
 from wirecloud import settings
 
 DEFAULT_LANGUAGE = getattr(settings, "DEFAULT_LANGUAGE", "en")
 AVAILABLE_LANGUAGES = [lang[0] for lang in settings.LANGUAGES]
 
 
-def _match_available_language(tag: str) -> Optional[str]:
+def _match_available_language(tag: str) -> str | None:
     """Return the available language for a language tag, or None.
 
     Tags are compared case-insensitively (RFC 5646). A tag that is not
@@ -46,7 +44,7 @@ def _match_available_language(tag: str) -> Optional[str]:
     return None
 
 
-def get_language_from_req_data(accept_lang_header: Optional[str], lang_param: Optional[str], cookie: Optional[str]) -> str:
+def get_language_from_req_data(accept_lang_header: str | None, lang_param: str | None, cookie: str | None) -> str:
     if accept_lang_header is None:
         browser_language = DEFAULT_LANGUAGE
     else:

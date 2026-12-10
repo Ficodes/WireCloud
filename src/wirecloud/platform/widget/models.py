@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -19,6 +18,7 @@
 from pydantic import BaseModel
 
 from wirecloud.database import Id
+
 
 class Widget(BaseModel):
     resource: Id

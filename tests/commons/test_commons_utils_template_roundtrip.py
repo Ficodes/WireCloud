@@ -1,16 +1,15 @@
-# -*- coding: utf-8 -*-
 
 from types import SimpleNamespace
 
 import pytest
 
-from wirecloud.commons.utils.template.parsers.json import JSONTemplateParser
-from wirecloud.commons.utils.template.parsers.xml import ApplicationMashupTemplateParser
-from wirecloud.commons.utils.template.parsers.rdf import RDFTemplateParser
 from wirecloud.commons.utils.template.parsers import TemplateParser
-from wirecloud.commons.utils.template.writers import xml as xml_writer
-from wirecloud.commons.utils.template.writers import rdf as rdf_writer
+from wirecloud.commons.utils.template.parsers.json import JSONTemplateParser
+from wirecloud.commons.utils.template.parsers.rdf import RDFTemplateParser
+from wirecloud.commons.utils.template.parsers.xml import ApplicationMashupTemplateParser
 from wirecloud.commons.utils.template.schemas.macdschemas import MACType
+from wirecloud.commons.utils.template.writers import rdf as rdf_writer
+from wirecloud.commons.utils.template.writers import xml as xml_writer
 
 
 def _widget_payload():
