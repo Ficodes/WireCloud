@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
 
+import zipfile
 from io import BytesIO
 from pathlib import Path
-import zipfile
 
 import pytest
 

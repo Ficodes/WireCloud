@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,17 +15,23 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from bson import ObjectId
 
-from wirecloud.commons.auth.schemas import User, UserWithPassword, Permission, UserAll, UserCreate, GroupCreate, \
-    OrganizationCreate
-from wirecloud.commons.auth.models import DBUser as UserModel
-from wirecloud.commons.auth.models import DBLoginAttempt
-from wirecloud.commons.auth.models import Group as GroupModel, Group
+from wirecloud.commons.auth.models import DBLoginAttempt, Group
 from wirecloud.commons.auth.models import DBPlatformPreference as PlatformPreferenceModel
+from wirecloud.commons.auth.models import DBUser as UserModel
+from wirecloud.commons.auth.models import Group as GroupModel
+from wirecloud.commons.auth.schemas import (
+    GroupCreate,
+    OrganizationCreate,
+    Permission,
+    User,
+    UserAll,
+    UserCreate,
+    UserWithPassword,
+)
 from wirecloud.database import DBSession, Id
 
 
@@ -40,14 +45,14 @@ async def create_login_attempt(db: DBSession, attempt: DBLoginAttempt) -> None:
 
 async def consume_login_attempt(
     db: DBSession, attempt_id: str, browser: str, current_time: datetime
-) -> Optional[DBLoginAttempt]:
+) -> DBLoginAttempt | None:
     attempt = await db.client.login_attempts.find_one_and_delete(
         {"_id": attempt_id, "browser": browser, "expires_at": {"$gt": current_time}}
     )
     return DBLoginAttempt.model_validate(attempt) if attempt is not None else None
 
 
-async def create_token(db: DBSession, expiration: datetime, user_id: Id, idm_session: Optional[str] = None) -> ObjectId:
+async def create_token(db: DBSession, expiration: datetime, user_id: Id, idm_session: str | None = None) -> ObjectId:
     token = {
         "_id": ObjectId(),
         "valid": True,
@@ -69,8 +74,8 @@ async def is_token_valid(db: DBSession, token_id: ObjectId) -> bool:
         return False
 
     exp_datetime = token.get("expiration")
-    exp_datetime = exp_datetime.replace(tzinfo=timezone.utc)  # Ensure the expiration datetime is timezone-aware
-    if exp_datetime < datetime.now(timezone.utc):
+    exp_datetime = exp_datetime.replace(tzinfo=UTC)  # Ensure the expiration datetime is timezone-aware
+    if exp_datetime < datetime.now(UTC):
         return False
 
     return token["valid"]
@@ -81,7 +86,7 @@ async def set_token_expiration(db: DBSession, token_id: ObjectId, expiration: da
     await db.client.tokens.update_one(*query)
 
 
-async def get_token_expiration(db: DBSession, token_id: ObjectId) -> Optional[datetime]:
+async def get_token_expiration(db: DBSession, token_id: ObjectId) -> datetime | None:
     token = await db.client.tokens.find_one({"_id": token_id})
     return token["expiration"] if token is not None else None
 
@@ -101,7 +106,7 @@ async def invalidate_all_user_tokens(db: DBSession, user_id: Id) -> None:
     await db.client.tokens.update_many(*query)
 
 
-async def get_token_idm_session(db: DBSession, token_id: ObjectId) -> Optional[str]:
+async def get_token_idm_session(db: DBSession, token_id: ObjectId) -> str | None:
     token = await db.client.tokens.find_one({"_id": token_id})
     return token.get("idm_session")
 
@@ -119,7 +124,7 @@ async def create_user_db(db: DBSession, user_info: UserCreate) -> UserModel:
         is_staff=user_info.is_staff,
         is_active=user_info.is_active,
         idm_data=user_info.idm_data,
-        date_joined=datetime.now(timezone.utc),
+        date_joined=datetime.now(UTC),
         last_login=None,
         user_permissions=[Permission(codename=perm) for perm in default_permissions]
     )
@@ -158,7 +163,7 @@ async def delete_user(db: DBSession, user: User) -> None:
     await delete_user_from_index(user)
 
 
-async def get_user_by_id(db: DBSession, user_id: Id) -> Optional[User]:
+async def get_user_by_id(db: DBSession, user_id: Id) -> User | None:
     query = {"_id": ObjectId(user_id)}
     user_data = await db.client.users.find_one(query)
 
@@ -207,7 +212,7 @@ async def get_all_user_permissions(db: DBSession, user_id: Id) -> list[Permissio
     return [Permission(codename=codename) for codename in permission_codenames]
 
 
-async def get_user_with_all_info(db: DBSession, user_id: Id, only_user_permissions: bool = False) -> Optional[UserAll]:
+async def get_user_with_all_info(db: DBSession, user_id: Id, only_user_permissions: bool = False) -> UserAll | None:
     query = {"_id": ObjectId(user_id)}
     user_data = await db.client.users.find_one(query)
 
@@ -232,7 +237,7 @@ async def get_user_with_all_info(db: DBSession, user_id: Id, only_user_permissio
     )
 
 
-async def get_user_with_all_info_by_username(db: DBSession, username: str, only_user_permissions: bool = False) -> Optional[UserAll]:
+async def get_user_with_all_info_by_username(db: DBSession, username: str, only_user_permissions: bool = False) -> UserAll | None:
     query = {"username": username}
     user_data = await db.client.users.find_one(query)
 
@@ -257,7 +262,7 @@ async def get_user_with_all_info_by_username(db: DBSession, username: str, only_
     )
 
 
-async def get_user_by_username(db: DBSession, username: str) -> Optional[User]:
+async def get_user_by_username(db: DBSession, username: str) -> User | None:
     query = {"username": username}
     user = await db.client.users.find_one(query)
 
@@ -287,7 +292,7 @@ async def get_user_groups(db: DBSession, user_id: Id) -> list[Group]:
     return results
 
 
-async def get_user_with_password(db: DBSession, username: str) -> Optional[UserWithPassword]:
+async def get_user_with_password(db: DBSession, username: str) -> UserWithPassword | None:
     query = {"username": username}
     user = await db.client.users.find_one(query)
 
@@ -360,7 +365,7 @@ async def remove_user_from_all_groups(db: DBSession, user_id: Id) -> None:
 
 
 async def set_login_date_for_user(db: DBSession, user_id: Id) -> None:
-    query = {"_id": ObjectId(user_id)}, {"$set": {"last_login": datetime.now(timezone.utc)}}
+    query = {"_id": ObjectId(user_id)}, {"$set": {"last_login": datetime.now(UTC)}}
     await db.client.users.update_one(*query)
 
 
@@ -369,7 +374,7 @@ async def remove_user_idm_data(db: DBSession, user_id: Id, provider: str) -> Non
     await db.client.users.update_one(*query)
 
 
-async def get_username_by_id(db: DBSession, user_id: Id) -> Optional[str]:
+async def get_username_by_id(db: DBSession, user_id: Id) -> str | None:
     query = {"_id": ObjectId(user_id)}
     user = await db.client.users.find_one(query, {"username": 1})
 
@@ -379,7 +384,7 @@ async def get_username_by_id(db: DBSession, user_id: Id) -> Optional[str]:
     return user.get("username")
 
 
-async def get_user_preferences(db: DBSession, user_id: Id, name: str = None) -> Optional[list[PlatformPreferenceModel]]:
+async def get_user_preferences(db: DBSession, user_id: Id, name: str = None) -> list[PlatformPreferenceModel] | None:
     query = {"_id": ObjectId(user_id)}
     user = await db.client.users.find_one(query)
 
@@ -400,7 +405,7 @@ async def set_user_preferences(db: DBSession, user_id: Id, preferences: list[Pla
     await db.client.users.update_one(*query)
 
 
-async def get_group_by_name(db: DBSession, name: str) -> Optional[Group]:
+async def get_group_by_name(db: DBSession, name: str) -> Group | None:
     query = {"name": name}
     group = await db.client.groups.find_one(query)
     if group is None:
@@ -409,7 +414,7 @@ async def get_group_by_name(db: DBSession, name: str) -> Optional[Group]:
     return GroupModel.model_validate(group)
 
 
-async def get_group_by_id(db: DBSession, group_id: Id) -> Optional[Group]:
+async def get_group_by_id(db: DBSession, group_id: Id) -> Group | None:
     query = {"_id": ObjectId(group_id)}
     group = await db.client.groups.find_one(query)
     if group is None:
@@ -449,7 +454,7 @@ async def get_all_user_groups(db: DBSession, user: UserAll) -> list[Group]:
     return groups
 
 
-async def get_top_group_organization(db: DBSession, group: Group) -> Optional[Group]:
+async def get_top_group_organization(db: DBSession, group: Group) -> Group | None:
     if not group.is_organization:
         return None
 

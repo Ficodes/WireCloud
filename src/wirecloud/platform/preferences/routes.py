@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,40 +16,61 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import json
-from typing import Union
 
-from fastapi import APIRouter, Request, Response, Body, Path
+from fastapi import APIRouter, Body, Path, Request, Response
 
-from wirecloud.commons.auth.crud import get_user_preferences, get_group_by_name, get_user_by_username, \
-    get_top_group_organization
+from wirecloud import docs as root_docs
+from wirecloud.commons.auth.crud import (
+    get_group_by_name,
+    get_top_group_organization,
+    get_user_by_username,
+    get_user_preferences,
+)
 from wirecloud.commons.auth.models import DBPlatformPreference as PlatformPreferenceModel
 from wirecloud.commons.auth.utils import UserDep, UserDepNoCSRF
-from wirecloud.commons.utils.http import build_error_response, consumes, authentication_required
+from wirecloud.commons.utils.http import authentication_required, build_error_response, consumes
 from wirecloud.database import DBDep, Id, commit
-from wirecloud.platform.preferences.crud import update_preferences, \
-    update_workspace_preferences, update_tab_preferences
-from wirecloud.platform.preferences.schemas import PlatformPreferenceCreate, WorkspacePreference, \
-    ShareListPreference, ShareListEnum, TabPreference, PlatformPreferenceCreateValue
-from wirecloud.platform.preferences.utils import get_tab_preference_values, get_workspace_preference_values
-from wirecloud.platform.workspace.crud import get_workspace_by_id, clear_workspace_users, \
-    clear_workspace_groups, add_user_to_workspace, add_group_to_workspace, change_workspace
-from wirecloud import docs as root_docs
 from wirecloud.platform.preferences import docs
+from wirecloud.platform.preferences.crud import (
+    update_preferences,
+    update_tab_preferences,
+    update_workspace_preferences,
+)
+from wirecloud.platform.preferences.schemas import (
+    PlatformPreferenceCreate,
+    PlatformPreferenceCreateValue,
+    ShareListEnum,
+    ShareListPreference,
+    TabPreference,
+    WorkspacePreference,
+)
+from wirecloud.platform.preferences.utils import (
+    get_tab_preference_values,
+    get_workspace_preference_values,
+)
+from wirecloud.platform.workspace.crud import (
+    add_group_to_workspace,
+    add_user_to_workspace,
+    change_workspace,
+    clear_workspace_groups,
+    clear_workspace_users,
+    get_workspace_by_id,
+)
 from wirecloud.platform.workspace.utils import is_owner_or_has_permission
 from wirecloud.translation import gettext as _
 
 preferences_router = APIRouter()
 
 
-def parse_values(preferences: list[PlatformPreferenceModel]) -> dict[str, dict[str, Union[bool, str]]]:
+def parse_values(preferences: list[PlatformPreferenceModel]) -> dict[str, dict[str, bool | str]]:
     return {pref.name: {'inherit': False, 'value': pref.value} for pref in preferences}
 
 
 @preferences_router.get(
-    "/preferences/platform/",
+    "/preferences/platform",
     summary=docs.get_platform_preference_collection_summary,
     description=docs.get_platform_preference_collection_description,
-    response_model=dict[str, dict[str, Union[bool, str]]],
+    response_model=dict[str, dict[str, bool | str]],
     response_description=docs.get_platform_preference_collection_response_description,
     responses={
         200: {"content": {"application/json": {"example": docs.get_platform_preference_collection_response_example}}},
@@ -72,7 +92,7 @@ async def get_platform_preferences(db: DBDep, request: Request, user: UserDepNoC
 
 
 @preferences_router.post(
-    "/preferences/platform/",
+    "/preferences/platform",
     summary=docs.create_platform_preference_collection_summary,
     description=docs.create_platform_preference_collection_description,
     status_code=204,
@@ -94,7 +114,7 @@ async def get_platform_preferences(db: DBDep, request: Request, user: UserDepNoC
 @authentication_required()
 @consumes(["application/json"])
 async def create_platform_preferences(db: DBDep, user: UserDep,
-                                      preferences: dict[str, Union[str, PlatformPreferenceCreateValue]] = Body(
+                                      preferences: dict[str, str | PlatformPreferenceCreateValue] = Body(
                                           description=docs.create_platform_preference_collection_platform_preference_create_description,
                                           examples=docs.create_platform_preference_collection_platform_preference_create_example)):
     create_obj = PlatformPreferenceCreate(preferences=preferences)
@@ -102,7 +122,7 @@ async def create_platform_preferences(db: DBDep, user: UserDep,
 
 
 @preferences_router.get(
-    "/workspace/{workspace_id}/preferences/",
+    "/workspace/{workspace_id}/preferences",
     summary=docs.get_workspace_preference_collection_summary,
     description=docs.get_workspace_preference_collection_description,
     response_model=dict[str, WorkspacePreference],
@@ -134,7 +154,7 @@ async def get_workspace_preferences(db: DBDep, request: Request, user: UserDepNo
 
 
 @preferences_router.post(
-    "/workspace/{workspace_id}/preferences/",
+    "/workspace/{workspace_id}/preferences",
     summary=docs.create_workspace_preference_collection_summary,
     description=docs.create_workspace_preference_collection_description,
     status_code=204,
@@ -161,7 +181,7 @@ async def get_workspace_preferences(db: DBDep, request: Request, user: UserDepNo
 @consumes(["application/json"])
 async def create_workspace_preferences(db: DBDep, request: Request, user: UserDep, workspace_id: Id = Path(
     description=docs.create_workspace_preference_collection_workspace_id_description),
-                                       preferences: dict[str, Union[str, WorkspacePreference]] = Body(
+                                       preferences: dict[str, str | WorkspacePreference] = Body(
                                            description=docs.create_workspace_preference_collection_platform_preference_create_description,
                                            examples=docs.create_workspace_preference_collection_platform_preference_create_example)):
     workspace = await get_workspace_by_id(db, workspace_id)
@@ -240,7 +260,7 @@ async def create_workspace_preferences(db: DBDep, request: Request, user: UserDe
 
 
 @preferences_router.get(
-    "/workspace/{workspace_id}/tab/{tab_id}/preferences/",
+    "/workspace/{workspace_id}/tab/{tab_id}/preferences",
     summary=docs.get_tab_preference_collection_summary,
     description=docs.get_tab_preference_collection_description,
     response_model=dict[str, WorkspacePreference],
@@ -281,7 +301,7 @@ async def get_tab_preferences(db: DBDep, request: Request, user: UserDepNoCSRF, 
 
 
 @preferences_router.post(
-    "/workspace/{workspace_id}/tab/{tab_id}/preferences/",
+    "/workspace/{workspace_id}/tab/{tab_id}/preferences",
     summary=docs.create_tab_preference_collection_summary,
     description=docs.create_tab_preference_collection_description,
     status_code=204,
@@ -304,7 +324,7 @@ async def get_tab_preferences(db: DBDep, request: Request, user: UserDepNoCSRF, 
 async def create_tab_preferences(db: DBDep, request: Request, user: UserDep, workspace_id: Id = Path(
     description=docs.create_tab_preference_collection_workspace_id_description), tab_id: str = Path(
     description=docs.create_tab_preference_collection_tab_id_description),
-                                 preferences: dict[str, Union[str, TabPreference]] = Body(
+                                 preferences: dict[str, str | TabPreference] = Body(
                                      description=docs.create_tab_preference_collection_platform_preference_create_description,
                                      examples=docs.create_tab_preference_collection_platform_preference_create_example)):
     workspace = await get_workspace_by_id(db, workspace_id)

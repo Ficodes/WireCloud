@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,45 +17,86 @@
 
 import os.path
 import zipfile
-from typing import Optional
 from io import BytesIO
 
-from fastapi import APIRouter, Response, Request, Body, Form, UploadFile, File, Path
+from fastapi import APIRouter, Body, File, Form, Path, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 
 from wirecloud import docs as root_docs
-from wirecloud.catalogue.utils import wgt_deployer
 from wirecloud.catalogue.crud import get_catalogue_resource
-from wirecloud.commons.utils.http import produces, authentication_required, consumes, build_error_response
-from wirecloud.commons.utils.template import TemplateParser, is_valid_vendor, is_valid_name, is_valid_version
-from wirecloud.commons.utils.template.schemas.macdschemas import MACDMashupWithParametrization, MACType, MACD
+from wirecloud.catalogue.utils import wgt_deployer
+from wirecloud.commons.auth.utils import UserDep, UserDepNoCSRF
+from wirecloud.commons.utils.http import (
+    authentication_required,
+    build_error_response,
+    consumes,
+    produces,
+)
+from wirecloud.commons.utils.template import (
+    TemplateParser,
+    is_valid_name,
+    is_valid_vendor,
+    is_valid_version,
+)
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACD,
+    MACDMashupWithParametrization,
+    MACType,
+)
+from wirecloud.commons.utils.urlify import URLify
 from wirecloud.commons.utils.wgt import WgtFile
+from wirecloud.database import DBDep, Id
 from wirecloud.platform.markets.utils import get_local_catalogue
 from wirecloud.platform.preferences.crud import update_workspace_preferences
 from wirecloud.platform.search import add_workspace_to_index
-from wirecloud.platform.workspace.crud import get_workspace_list, create_empty_workspace, get_workspace_by_id, \
-    create_workspace, get_workspace_by_username_and_name, is_a_workspace_with_that_name, change_workspace, \
-    delete_workspace, change_tab, set_visible_tab
-from wirecloud.commons.auth.utils import UserDep, UserDepNoCSRF
-from wirecloud.platform.workspace.mashupTemplateGenerator import build_json_template_from_workspace, \
-    build_xml_template_from_workspace
-from wirecloud.platform.workspace.mashupTemplateParser import check_mashup_dependencies, MissingDependencies, \
-    fill_workspace_using_template
-from wirecloud.platform.workspace.schemas import WorkspaceData, WorkspaceCreate, WorkspaceGlobalData, \
-    WorkspaceEntry, TabCreate, TabData, TabCreateEntry, MashupMergeService
-from wirecloud.database import DBDep, Id
-from wirecloud.platform.workspace.utils import get_workspace_data, get_global_workspace_data, create_tab, \
-    get_tab_data, get_workspace_entry, is_owner_or_has_permission
 from wirecloud.platform.workspace import docs
+from wirecloud.platform.workspace.crud import (
+    change_tab,
+    change_workspace,
+    create_empty_workspace,
+    create_workspace,
+    delete_workspace,
+    get_workspace_by_id,
+    get_workspace_by_username_and_name,
+    get_workspace_list,
+    is_a_workspace_with_that_name,
+    set_visible_tab,
+)
+from wirecloud.platform.workspace.mashupTemplateGenerator import (
+    build_json_template_from_workspace,
+    build_xml_template_from_workspace,
+)
+from wirecloud.platform.workspace.mashupTemplateParser import (
+    MissingDependencies,
+    check_mashup_dependencies,
+    fill_workspace_using_template,
+)
+from wirecloud.platform.workspace.schemas import (
+    MashupMergeService,
+    TabCreate,
+    TabCreateEntry,
+    TabData,
+    WorkspaceCreate,
+    WorkspaceData,
+    WorkspaceEntry,
+    WorkspaceGlobalData,
+)
+from wirecloud.platform.workspace.utils import (
+    create_tab,
+    get_global_workspace_data,
+    get_tab_data,
+    get_workspace_data,
+    get_workspace_entry,
+    is_owner_or_has_permission,
+)
 from wirecloud.translation import gettext as _
-from wirecloud.commons.utils.urlify import URLify
 
 workspace_router = APIRouter()
 workspaces_router = APIRouter()
 
 
 @workspaces_router.get(
-    "/",
+    "",
     summary=docs.get_workspace_collection_summary,
     description=docs.get_workspace_collection_description,
     response_model=list[WorkspaceData],
@@ -76,7 +116,7 @@ async def get_workspace_list_route(db: DBDep, user: UserDepNoCSRF) -> list[Works
 
 
 @workspaces_router.post(
-    "/",
+    "",
     summary=docs.create_workspace_collection_summary,
     description=docs.create_workspace_collection_description,
     response_model=WorkspaceGlobalData,
@@ -173,7 +213,7 @@ async def create_workspace_collection(db: DBDep, user: UserDep, request: Request
 
 
 @workspace_router.get(
-    "/{workspace_id}/",
+    "/{workspace_id}",
     summary=docs.get_workspace_entry_id_summary,
     description=docs.get_workspace_entry_id_description,
     response_model=WorkspaceGlobalData,
@@ -197,7 +237,7 @@ async def get_workspace_entry_with_id(db: DBDep, user: UserDepNoCSRF, request: R
 
 
 @workspace_router.get(
-    "/{owner}/{name}/",
+    "/{owner}/{name}",
     summary=docs.get_workspace_entry_owner_name_summary,
     description=docs.get_workspace_entry_owner_name_description,
     response_model=WorkspaceGlobalData,
@@ -220,7 +260,7 @@ async def get_workspace_entry_with_owner_and_name(db: DBDep, user: UserDepNoCSRF
 
 
 @workspace_router.post(
-    "/{workspace_id}/",
+    "/{workspace_id}",
     summary=docs.update_workspace_entry_summary,
     description=docs.update_workspace_entry_description,
     status_code=204,
@@ -287,7 +327,7 @@ async def create_workspace_entry(db: DBDep, user: UserDep, request: Request, wor
 
 
 @workspace_router.delete(
-    "/{workspace_id}/",
+    "/{workspace_id}",
     summary=docs.delete_workspace_entry_summary,
     description=docs.delete_workspace_entry_description,
     status_code=204,
@@ -324,7 +364,7 @@ async def delete_workspace_entry(db: DBDep, user: UserDep, request: Request, wor
 
 
 @workspace_router.post(
-    "/{workspace_id}/tabs/",
+    "/{workspace_id}/tabs",
     summary=docs.create_tab_collection_summary,
     description=docs.create_tab_collection_description,
     response_model=TabData,
@@ -389,7 +429,7 @@ async def create_tab_collection(db: DBDep, user: UserDep, request: Request, work
 
 
 @workspace_router.get(
-    "/{workspace_id}/tab/{tab_id}/",
+    "/{workspace_id}/tab/{tab_id}",
     summary=docs.get_tab_entry_summary,
     description=docs.get_tab_entry_description,
     response_model=TabData,
@@ -425,7 +465,7 @@ async def get_tab_entry(db: DBDep, user: UserDepNoCSRF, request: Request,
 
 
 @workspace_router.post(
-    "/{workspace_id}/tab/{tab_id}/",
+    "/{workspace_id}/tab/{tab_id}",
     summary=docs.update_tab_entry_summary,
     description=docs.update_tab_entry_description,
     status_code=204,
@@ -496,7 +536,7 @@ async def create_tab_entry(db: DBDep, user: UserDep, request: Request,
 
 
 @workspace_router.delete(
-    "/{workspace_id}/tab/{tab_id}/",
+    "/{workspace_id}/tab/{tab_id}",
     summary=docs.delete_tab_entry_summary,
     description=docs.delete_tab_entry_description,
     status_code=204,
@@ -549,7 +589,7 @@ async def delete_tab_entry(db: DBDep, user: UserDep, request: Request,
 
 
 @workspace_router.post(
-    "/{to_ws_id}/merge/",
+    "/{to_ws_id}/merge",
     summary=docs.process_mashup_merge_service_summary,
     description=docs.process_mashup_merge_service_description,
     status_code=204,
@@ -658,7 +698,7 @@ def check_json_fields(json_data, fields):
 
 
 @workspace_router.post(
-    "/{workspace_id}/publish/",
+    "/{workspace_id}/publish",
     summary=docs.process_publish_service_summary,
     description=docs.process_publish_service_description,
     response_model=MACD,
@@ -690,9 +730,9 @@ async def publish_workspace(db: DBDep, user: UserDep, request: Request,
                             workspace_id: Id = Path(description=docs.process_publish_service_workspace_id_description),
                             json_data: str = Form(alias="json", description=docs.process_publish_service_json_data_description,
                                                   examples=[docs.process_publish_service_json_data_example]),
-                            image: Optional[UploadFile] = File(None,
+                            image: UploadFile | None = File(None,
                                                                     description=docs.process_publish_service_image_file_description),
-                            smartphoneimage: Optional[UploadFile] = File(None,
+                            smartphoneimage: UploadFile | None = File(None,
                                                                               description=docs.process_publish_service_smartphoneimage_file_description)):  # TODO: put schema in json_data
     if not user.has_perm("WORKSPACE.PUBLISH"):
         return build_error_response(request, 403, _("You do not have permission to publish workspaces"))

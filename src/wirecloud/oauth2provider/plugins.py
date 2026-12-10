@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,7 +15,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Callable, Optional
+from collections.abc import Callable
 
 from fastapi import FastAPI, Request
 
@@ -32,7 +31,7 @@ class OAuth2ProviderPlugin(WirecloudPlugin):
     features = {"OAuth2Provider": "1.0"}
     urls = patterns
 
-    def __init__(self, app: Optional[FastAPI]) -> None:
+    def __init__(self, app: FastAPI | None) -> None:
         super().__init__(app)
         if app is None:
             return

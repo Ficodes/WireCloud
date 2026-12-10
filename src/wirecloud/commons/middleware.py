@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,29 +15,43 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from fastapi import Request, FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.gzip import GZipMiddleware
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.types import ASGIApp, Receive, Scope, Send
 from starlette.datastructures import Headers, QueryParams
+from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import cookie_parser
+from starlette.types import ASGIApp, Receive, Scope, Send
 
-from typing import Optional
 from wirecloud import settings
 
 DEFAULT_LANGUAGE = getattr(settings, "DEFAULT_LANGUAGE", "en")
 AVAILABLE_LANGUAGES = [lang[0] for lang in settings.LANGUAGES]
 
 
-def get_language_from_req_data(accept_lang_header: Optional[str], lang_param: Optional[str], cookie: Optional[str]) -> str:
+def _match_available_language(tag: str) -> str | None:
+    """Return the available language for a language tag, or None.
+
+    Tags are compared case-insensitively (RFC 5646). A tag that is not
+    available as such falls back to shorter prefixes, as in the lookup scheme
+    of RFC 4647: es-ES and es-419 match es, zh-Hant-TW matches zh-Hant.
+    """
+    available = {code.lower(): code for code in AVAILABLE_LANGUAGES}
+    subtags = tag.lower().split("-")
+    for length in range(len(subtags), 0, -1):
+        language = available.get("-".join(subtags[:length]))
+        if language is not None:
+            return language
+    return None
+
+
+def get_language_from_req_data(accept_lang_header: str | None, lang_param: str | None, cookie: str | None) -> str:
     if accept_lang_header is None:
         browser_language = DEFAULT_LANGUAGE
     else:
-        # Parse the header and get a list of languages sorted by priority
+        # Parse the header and get a list of available languages with their quality
         languages = []
         for lang in accept_lang_header.split(","):
             parts = lang.strip().split(";")
-            lang = parts[0].strip()
             quality = 1.0
             if len(parts) == 2:
                 if parts[1].strip().startswith("q="):
@@ -46,19 +59,13 @@ def get_language_from_req_data(accept_lang_header: Optional[str], lang_param: Op
                         quality = float(parts[1].strip()[2:])
                     except ValueError:
                         pass
-            if lang in AVAILABLE_LANGUAGES:
-                languages.append((lang, quality))
+            language = _match_available_language(parts[0].strip())
+            if language is not None and quality > 0:
+                languages.append((language, quality))
 
-        # Sort the languages by quality
+        # The highest quality wins; on a tie, the first one in the header (stable sort)
         languages.sort(key=lambda x: x[1], reverse=True)
-
-        language = None
-        for lang, _ in languages:
-            if lang in AVAILABLE_LANGUAGES:
-                language = lang
-                break
-
-        browser_language = language if language is not None else DEFAULT_LANGUAGE
+        browser_language = languages[0][0] if languages else DEFAULT_LANGUAGE
 
     if lang_param in AVAILABLE_LANGUAGES:
         language = lang_param
@@ -111,6 +118,31 @@ class LocaleWSMiddleware:
         return None
 
 
+class APITrailingSlashMiddleware:
+    """Serve API paths written with a trailing slash as if they had none.
+
+    API routes are declared and documented without a trailing slash. Earlier
+    versions declared some of them with one, so clients may still use that
+    form: it is answered directly instead of with a redirect, which many
+    clients do not follow on POST.
+    """
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] in ("http", "websocket"):
+            path = scope["path"]
+            if path.startswith("/api/") and path.endswith("/"):
+                scope = dict(scope)
+                scope["path"] = path.rstrip("/")
+                raw_path = scope.get("raw_path")
+                if raw_path:
+                    scope["raw_path"] = raw_path.rstrip(b"/")
+
+        await self.app(scope, receive, send)
+
+
 class ContentTypeUTF8Middleware(BaseHTTPMiddleware):
     def __init__(self, app: FastAPI):
         super().__init__(app)
@@ -133,3 +165,4 @@ def install_all_middlewares(app: FastAPI) -> None:
     app.add_middleware(LocaleWSMiddleware)
     app.add_middleware(GZipMiddleware)
     app.add_middleware(ContentTypeUTF8Middleware)
+    app.add_middleware(APITrailingSlashMiddleware)

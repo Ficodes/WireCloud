@@ -1,5 +1,5 @@
-# -*- coding: utf-8 -*-
 
+import pytest
 from fastapi import Response
 from starlette.requests import Request
 
@@ -37,19 +37,27 @@ def test_get_language_from_req_data_branches(monkeypatch):
     assert middleware.get_language_from_req_data("pt;q=0.9", None, "es") == "es"
     assert middleware.get_language_from_req_data("en,fr", None, None) == "en"
 
-    class _FlipList(list):
-        def __init__(self, *args):
-            super().__init__(*args)
-            self._calls = 0
 
-        def __contains__(self, item):
-            self._calls += 1
-            if self._calls <= 2:
-                return True
-            return item == "pt"
+@pytest.mark.parametrize(("header", "expected"), [
+    ("es-ES", "es"),
+    ("es-419", "es"),
+    ("ES-es", "es"),
+    ("pt-BR,en;q=0.8", "pt"),
+    ("es-ES,es;q=0.9", "es"),
+    ("fr-FR,es-ES;q=0.5", "es"),
+    ("en-GB;q=0.4,es-MX;q=0.6", "es"),
+    ("zh-Hant-TW", "zh-hant"),
+    ("zh-CN", "en"),
+    ("es;q=0,pt", "pt"),
+    ("es-ES;q=0", "en"),
+    ("*", "en"),
+])
+def test_get_language_from_req_data_language_tags(monkeypatch, header, expected):
+    # Issue #15: regional tags fall back to their primary subtag; tags are case-insensitive
+    monkeypatch.setattr(middleware, "DEFAULT_LANGUAGE", "en")
+    monkeypatch.setattr(middleware, "AVAILABLE_LANGUAGES", ["en", "es", "pt", "zh-hant"])
 
-    monkeypatch.setattr(middleware, "AVAILABLE_LANGUAGES", _FlipList(["en", "pt"]))
-    assert middleware.get_language_from_req_data("en;q=0.9,pt;q=0.8", None, None) == "pt"
+    assert middleware.get_language_from_req_data(header, None, None) == expected
 
 
 async def test_locale_middleware_dispatch_sets_language(monkeypatch):
@@ -136,4 +144,29 @@ def test_install_all_middlewares():
         middleware.LocaleWSMiddleware,
         middleware.GZipMiddleware,
         middleware.ContentTypeUTF8Middleware,
+        middleware.APITrailingSlashMiddleware,
     ]
+
+
+@pytest.mark.parametrize(("scope_type", "path", "raw_path", "expected_path", "expected_raw_path"), [
+    ("http", "/api/workspaces/", b"/api/workspaces/", "/api/workspaces", b"/api/workspaces"),
+    ("websocket", "/api/workspace/1/tab/2/", b"/api/workspace/1/tab/2/", "/api/workspace/1/tab/2", b"/api/workspace/1/tab/2"),
+    ("http", "/api/workspaces//", None, "/api/workspaces", None),
+    ("http", "/api/workspaces", b"/api/workspaces", "/api/workspaces", b"/api/workspaces"),
+    ("http", "/workspace/owner/name/", b"/workspace/owner/name/", "/workspace/owner/name/", b"/workspace/owner/name/"),
+    ("lifespan", "/api/workspaces/", None, "/api/workspaces/", None),
+])
+async def test_api_trailing_slash_middleware(scope_type, path, raw_path, expected_path, expected_raw_path):
+    seen = []
+
+    async def app(scope, receive, send):
+        seen.append(scope)
+
+    scope = {"type": scope_type, "path": path}
+    if raw_path is not None:
+        scope["raw_path"] = raw_path
+    await middleware.APITrailingSlashMiddleware(app)(scope, None, None)
+
+    assert seen[0]["path"] == expected_path
+    assert seen[0].get("raw_path") == expected_raw_path
+    assert scope["path"] == path  # the caller's scope is not modified

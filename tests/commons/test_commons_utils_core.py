@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -8,7 +7,17 @@ from fastapi import Response
 from fastapi.responses import StreamingResponse
 from starlette.requests import Request
 
-from wirecloud.commons.utils import cache, db, downloader, encoding, git, structures, translation, urlify, version
+from wirecloud.commons.utils import (
+    cache,
+    db,
+    downloader,
+    encoding,
+    git,
+    structures,
+    translation,
+    urlify,
+    version,
+)
 from wirecloud.platform.workspace.models import Tab
 from wirecloud.platform.workspace.schemas import WorkspaceGlobalData
 
@@ -39,7 +48,7 @@ def _workspace_global_data():
         requireauth=False,
         owner="alice",
         removable=True,
-        lastmodified=datetime.now(timezone.utc),
+        lastmodified=datetime.now(UTC),
         description="",
         longdescription="",
     )
@@ -66,7 +75,7 @@ def test_patch_cache_headers_and_modified_since(monkeypatch):
     patched_stream = cache.patch_cache_headers(stream, timestamp=None, cache_timeout=None)
     assert "ETag" not in patched_stream.headers
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     req = _request_with_headers({"if-modified-since": cache.http_date(int((now - timedelta(seconds=10)).timestamp()))})
     assert cache.check_if_modified_since(req, now) is True
 
@@ -87,7 +96,7 @@ def test_cacheable_data_get_response(monkeypatch):
     assert response_html.headers["Content-Type"].startswith("text/html")
     assert "ETag" in response_html.headers
 
-    json_data = cache.CacheableData(data=_workspace_global_data(), timeout=0, timestamp=datetime.now(timezone.utc))
+    json_data = cache.CacheableData(data=_workspace_global_data(), timeout=0, timestamp=datetime.now(UTC))
     response_json = json_data.get_response(cacheable=True)
     assert response_json.headers["Content-Type"].startswith("application/json")
     assert response_json.headers["Cache-Control"].startswith("private, max-age=")

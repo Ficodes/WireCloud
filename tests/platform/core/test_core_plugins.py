@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from types import SimpleNamespace
 
@@ -91,7 +90,7 @@ def test_core_plugin_init_and_market_constants(registered_route_paths):
     assert plugin.app is app
     paths = registered_route_paths(app)
     assert "/" in paths
-    assert "/api/context/" in paths
+    assert "/api/context" in paths
     assert "/workspace/{owner}/{name}" in paths
     assert "/showcase/media/{vendor}/{name}/{version}/{file_path:path}" in paths
 
@@ -380,7 +379,6 @@ def test_get_ajax_endpoints_paths(monkeypatch):
         return f"{prefix or ''}{urltemplate.urlpattern}|{suffix}"
 
     monkeypatch.setattr(core_plugins, "build_url_template", _build_url_template)
-    monkeypatch.setattr(core_plugins, "get_absolute_reverse_url", lambda *_args, **_kwargs: "https://wc/oidc/callback")
     monkeypatch.setattr(core_plugins.settings, "OID_CONNECT_ENABLED", False)
 
     endpoints = plugin.get_ajax_endpoints("classic", request)

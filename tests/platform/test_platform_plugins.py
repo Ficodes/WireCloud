@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
 
 import sys
 from types import SimpleNamespace
 
 import pytest
 
-from wirecloud.platform import plugins
 from wirecloud import settings as project_settings
+from wirecloud.platform import plugins
 
 
 @pytest.fixture(autouse=True)

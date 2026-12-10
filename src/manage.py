@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,12 +15,12 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import inspect
-import asyncio
 import argparse
+import asyncio
+import inspect
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Optional, Callable
 
 # Add the parent directory to the path to allow importing src module
 # This allows the script to work when run as "python manage.py" or "python -m src.manage"
@@ -34,12 +33,12 @@ project_sources = current_file.parent
 if str(project_sources) not in sys.path:
     sys.path.insert(0, str(project_sources))
 
-from wirecloud.settings_validator import validate_settings
 from wirecloud.platform.plugins import get_management_commands
+from wirecloud.settings_validator import validate_settings
 
 _commands: dict[str, Callable[[argparse.Namespace], None]] = {}
 
-def _parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
+def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     global _commands
 
     parser = argparse.ArgumentParser(prog="manage.py",
@@ -51,7 +50,7 @@ def _parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-async def main(argv: Optional[list[str]] = None) -> int:
+async def main(argv: list[str] | None = None) -> int:
     await validate_settings()
     args = _parse_args(argv)
 

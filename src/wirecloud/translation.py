@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,16 +15,16 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import inspect
 import gettext as gt
-import os
+import inspect
 import logging
+import os
+from collections.abc import Callable
 from gettext import NullTranslations
-from typing import Optional, Callable
+
 from fastapi import Request, WebSocket
 
 from wirecloud import settings
-
 
 translations = {}
 
@@ -46,7 +45,7 @@ def generate_translations() -> None:
                 pass
 
 
-def find_request_language() -> Optional[str]:
+def find_request_language() -> str | None:
     # We find a call in the stack that has a Request object in its arguments, and return the language from it
     stack = inspect.stack()
     for frame_info in stack:
@@ -61,7 +60,7 @@ def find_request_language() -> Optional[str]:
     return None
 
 
-def gettext(text: str, lang: Optional[str] = None, translation: Optional[NullTranslations] = None) -> str:
+def gettext(text: str, lang: str | None = None, translation: NullTranslations | None = None) -> str:
     lang = lang or find_request_language()
     if lang is None and translation is None:
         raise ValueError("Was not able to find the request language for gettext. Was this function called from a request context?")
@@ -72,7 +71,7 @@ def gettext(text: str, lang: Optional[str] = None, translation: Optional[NullTra
 
     if translation is None:
         # Find the plugin that requested the translation
-        plugin: Optional[str] = None
+        plugin: str | None = None
         module_name = inspect.stack()[1].frame.f_globals.get('__name__')
         for plugin_name in settings.INSTALLED_APPS:
             if module_name.startswith(f"{plugin_name}"):
@@ -100,7 +99,7 @@ def gettext(text: str, lang: Optional[str] = None, translation: Optional[NullTra
 
 
 def gettext_lazy(text: str) -> Callable[[], str]:
-    def _gettext(lang: Optional[str] = None, translation: Optional[NullTranslations] = None):
+    def _gettext(lang: str | None = None, translation: NullTranslations | None = None):
         return gettext(text, lang, translation)
 
     return _gettext

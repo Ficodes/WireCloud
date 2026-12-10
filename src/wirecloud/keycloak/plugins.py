@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,28 +15,29 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import aiohttp
 import logging
+from collections.abc import Callable
+from urllib.parse import quote, urlparse
+
+import aiohttp
 from fastapi import FastAPI, Request
-from typing import Callable, Optional, Union
-from urllib.parse import urlparse, quote
 
 from wirecloud import settings
-from wirecloud.commons.auth.schemas import UserAll, Session
+from wirecloud.commons.auth.schemas import Session, UserAll
 from wirecloud.commons.auth.utils import make_oidc_provider_request
 from wirecloud.database import DBSession
+from wirecloud.keycloak.routes import keycloak_router
 from wirecloud.keycloak.utils import format_jwks_key
 from wirecloud.platform.context.schemas import BaseContextKey
-from wirecloud.platform.plugins import WirecloudPlugin, URLTemplate, AjaxEndpoint
+from wirecloud.platform.plugins import AjaxEndpoint, URLTemplate, WirecloudPlugin
 from wirecloud.translation import gettext as _
-from wirecloud.keycloak.routes import keycloak_router
 
 logger = logging.getLogger(__name__)
 
 IDM_SUPPORT_ENABLED = False
 
 class WirecloudKeycloakPlugin(WirecloudPlugin):
-    def __init__(self, app: Optional[FastAPI]):
+    def __init__(self, app: FastAPI | None):
         super().__init__(app)
 
         if app is None:
@@ -51,7 +51,7 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
 
         return (
             AjaxEndpoint(id='KEYCLOAK_LOGIN_STATUS_IFRAME',
-                         url=getattr(settings, 'OID_CONNECT_DATA')["check_session_iframe"]),
+                         url=settings.OID_CONNECT_DATA["check_session_iframe"]),
         )
 
     def get_proxy_processors(self) -> tuple[str, ...]:
@@ -80,8 +80,8 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
             )
         }
 
-    async def get_platform_context_current_values(self, db: DBSession, request: Optional[Request], user: Optional[UserAll],
-                                                  session: Optional[Session]):
+    async def get_platform_context_current_values(self, db: DBSession, request: Request | None, user: UserAll | None,
+                                                  session: Session | None):
         if getattr(settings, "OID_CONNECT_PLUGIN", "") != "keycloak" or not IDM_SUPPORT_ENABLED:
             return {}
 
@@ -89,16 +89,16 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
         return {
             'fiware_token_available': fiware_token_available,
             'keycloak_client_id': getattr(settings, "OID_CONNECT_CLIENT_ID", None),
-            'keycloak_session': user.idm_data[getattr(settings, "OID_CONNECT_PLUGIN")].get('idm_session', None) if fiware_token_available else None
+            'keycloak_session': user.idm_data[settings.OID_CONNECT_PLUGIN].get('idm_session', None) if fiware_token_available else None
         }
 
     def get_idm_get_authorization_url_functions(self) -> dict[str, Callable]:
         def get_oidc_authorization_url() -> URLTemplate:
-            base_url = getattr(settings, 'OID_CONNECT_DATA')["authorization_endpoint"]
+            base_url = settings.OID_CONNECT_DATA["authorization_endpoint"]
             query_params = {
-                'client_id': getattr(settings, 'OID_CONNECT_CLIENT_ID'),
+                'client_id': settings.OID_CONNECT_CLIENT_ID,
                 'response_type': 'code',
-                'scope': quote(' '.join(getattr(settings, 'OID_CONNECT_DATA')["scopes"]))
+                'scope': quote(' '.join(settings.OID_CONNECT_DATA["scopes"]))
             }
 
             # Add the query parameters to the URL
@@ -118,8 +118,8 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
 
 
     def get_idm_get_token_functions(self) -> dict[str, Callable]:
-        async def get_oidc_token(code: Optional[str], refresh_token: Optional[str],
-                                 redirect_uri: Optional[str], login_context: Optional[dict] = None) -> dict[str, Union[str, int]]:
+        async def get_oidc_token(code: str | None, refresh_token: str | None,
+                                 redirect_uri: str | None, login_context: dict | None = None) -> dict[str, str | int]:
             if not code and not refresh_token:
                 raise ValueError("Either code or refresh_token must be provided")
 
@@ -128,23 +128,23 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                     "code": code,
                     "redirect_uri": redirect_uri,
                     "grant_type": "authorization_code",
-                    "client_id": getattr(settings, "OID_CONNECT_CLIENT_ID"),
+                    "client_id": settings.OID_CONNECT_CLIENT_ID,
                 }
                 if login_context:
                     token_data_to_send["code_verifier"] = login_context["code_verifier"]
 
                 if getattr(settings, "OID_CONNECT_CLIENT_SECRET", None) is not None:
-                    token_data_to_send["client_secret"] = getattr(settings, "OID_CONNECT_CLIENT_SECRET")
+                    token_data_to_send["client_secret"] = settings.OID_CONNECT_CLIENT_SECRET
 
                 try:
-                    token_data = await make_oidc_provider_request(getattr(settings, "OID_CONNECT_DATA")["token_endpoint"],
+                    token_data = await make_oidc_provider_request(settings.OID_CONNECT_DATA["token_endpoint"],
                                                                   token_data_to_send)
                 except Exception as e:
-                    raise ValueError(f"Exception while requesting OIDC access token: {str(e)}")
+                    raise ValueError(f"Exception while requesting OIDC access token: {e!s}")
 
                 # Check that the given scope is valid
                 given_scopes = token_data["scope"].split(" ")
-                for scope in getattr(settings, "OID_CONNECT_DATA")["scopes"]:
+                for scope in settings.OID_CONNECT_DATA["scopes"]:
                     if scope not in given_scopes:
                         raise ValueError(_("OIDC provider has not returned a valid response: invalid scope"))
 
@@ -152,19 +152,20 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                     raise ValueError(_("OIDC provider has not returned a valid response: missing access_token or refresh_token"))
 
                 if login_context:
-                    import jwt
                     from secrets import compare_digest
+
+                    import jwt
                     id_token = token_data.get("id_token", "")
                     header = jwt.get_unverified_header(id_token)
                     if header.get("alg") not in ("RS256", "RS384", "RS512", "ES256", "ES384", "ES512", "EdDSA"):
                         raise ValueError("Unsupported ID token algorithm")
-                    claims = jwt.decode(id_token, key=getattr(settings, "OID_CONNECT_DATA")["keys"][header["kid"]],
-                        algorithms=[header["alg"]], audience=getattr(settings, "OID_CONNECT_CLIENT_ID"),
-                        issuer=getattr(settings, "OID_CONNECT_DATA")["issuer"],
+                    claims = jwt.decode(id_token, key=settings.OID_CONNECT_DATA["keys"][header["kid"]],
+                        algorithms=[header["alg"]], audience=settings.OID_CONNECT_CLIENT_ID,
+                        issuer=settings.OID_CONNECT_DATA["issuer"],
                         options={"require": ["exp", "iat", "sub", "iss", "aud", "nonce"]})
                     if not compare_digest(claims["nonce"], login_context["nonce"]):
                         raise ValueError("Invalid ID token nonce")
-                    if (claims.get("azp") is not None or isinstance(claims["aud"], list) and len(claims["aud"]) > 1) and claims.get("azp") != getattr(settings, "OID_CONNECT_CLIENT_ID"):
+                    if (claims.get("azp") is not None or (isinstance(claims["aud"], list) and len(claims["aud"]) > 1)) and claims.get("azp") != settings.OID_CONNECT_CLIENT_ID:
                         raise ValueError("Invalid ID token authorized party")
                     token_data["_wirecloud_subject"] = claims["sub"]
 
@@ -173,17 +174,17 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                 token_data_to_send = {
                     "refresh_token": refresh_token,
                     "grant_type": "refresh_token",
-                    "client_id": getattr(settings, "OID_CONNECT_CLIENT_ID"),
+                    "client_id": settings.OID_CONNECT_CLIENT_ID,
                 }
 
                 if getattr(settings, "OID_CONNECT_CLIENT_SECRET", None) is not None:
-                    token_data_to_send["client_secret"] = getattr(settings, "OID_CONNECT_CLIENT_SECRET")
+                    token_data_to_send["client_secret"] = settings.OID_CONNECT_CLIENT_SECRET
 
                 try:
-                    token_data = await make_oidc_provider_request(getattr(settings, "OID_CONNECT_DATA")["token_endpoint"],
+                    token_data = await make_oidc_provider_request(settings.OID_CONNECT_DATA["token_endpoint"],
                                                                   token_data_to_send)
                 except Exception as e:
-                    raise ValueError(f"Exception while requesting OIDC access token: {str(e)}")
+                    raise ValueError(f"Exception while requesting OIDC access token: {e!s}")
 
                 if "access_token" not in token_data or "refresh_token" not in token_data:
                     raise ValueError(_("OIDC provider has not returned a valid response: missing access_token or refresh_token"))
@@ -194,16 +195,16 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
 
 
     def get_idm_get_user_functions(self) -> dict[str, Callable]:
-        async def get_oidc_user_info(token_data: dict[str, Union[str, int]]) -> dict[str, Union[str, dict]]:
+        async def get_oidc_user_info(token_data: dict[str, str | int]) -> dict[str, str | dict]:
             if not token_data:
                 raise ValueError("Access token must be provided")
 
             try:
-                user_data = await make_oidc_provider_request(getattr(settings, "OID_CONNECT_DATA")["userinfo_endpoint"],
+                user_data = await make_oidc_provider_request(settings.OID_CONNECT_DATA["userinfo_endpoint"],
                                                              data=None,
                                                              auth=token_data['access_token'])
             except Exception as e:
-                raise ValueError(f"Exception while requesting OIDC access token: {str(e)}")
+                raise ValueError(f"Exception while requesting OIDC access token: {e!s}")
 
             if "preferred_username" not in user_data:
                 raise ValueError(_("OIDC provider has not returned a valid response: missing preferred_username"))
@@ -224,15 +225,15 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                 # If the user has an OIDC token, we will try to perform a backchannel logout
                 try:
                     data = {
-                        "client_id": getattr(settings, "OID_CONNECT_CLIENT_ID"),
+                        "client_id": settings.OID_CONNECT_CLIENT_ID,
                         "refresh_token": refresh_token
                     }
 
                     if getattr(settings, "OID_CONNECT_CLIENT_SECRET", None) is not None:
-                        data["client_secret"] = getattr(settings, "OID_CONNECT_CLIENT_SECRET")
+                        data["client_secret"] = settings.OID_CONNECT_CLIENT_SECRET
 
                     await make_oidc_provider_request(
-                        getattr(settings, "OID_CONNECT_DATA")["end_session_endpoint"],
+                        settings.OID_CONNECT_DATA["end_session_endpoint"],
                         data=data
                     )
                 except Exception as e:
@@ -255,7 +256,7 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                     session = aiohttp.ClientSession()
                     try:
                         res = await session.get(
-                            getattr(settings, "OID_CONNECT_DISCOVERY_URL"),
+                            settings.OID_CONNECT_DISCOVERY_URL,
                             timeout=5,
                             headers={"Accept": "application/json"},
                             allow_redirects=True,
@@ -335,7 +336,7 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                         try:
                             keys_data = await make_oidc_provider_request(data["jwks_uri"])
                         except Exception as e:
-                            raise ValueError(f"Exception while requesting OIDC jwks_uri: {str(e)}")
+                            raise ValueError(f"Exception while requesting OIDC jwks_uri: {e!s}")
 
                         if "keys" not in keys_data or type(keys_data["keys"]) != list:
                             raise ValueError("OIDC provider jwks_uri does not contain keys")
@@ -348,7 +349,7 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                             try:
                                 keys[key_data['kid']] = format_jwks_key(key_data)
                             except Exception as e:
-                                logger.warning(f"OIDC provider jwks_uri contains an invalid key: {str(e)}")
+                                logger.warning(f"OIDC provider jwks_uri contains an invalid key: {e!s}")
 
                     OID_DATA = {
                         "issuer": data["issuer"],
@@ -371,7 +372,7 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                     if "check_session_iframe" in data:
                         OID_DATA["check_session_iframe"] = data["check_session_iframe"]
 
-                    setattr(settings, "OID_CONNECT_DATA", OID_DATA)
+                    settings.OID_CONNECT_DATA = OID_DATA
                 elif not offline:
                     data = getattr(settings, "OID_CONNECT_DATA", None)
                     if not data:

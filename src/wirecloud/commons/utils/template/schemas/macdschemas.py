@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,15 +15,18 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from pydantic import BaseModel, StringConstraints, Field, model_validator, field_serializer
 from enum import Enum
-from typing import Optional, Annotated, Union
+from typing import Annotated
 
-from wirecloud.platform.wiring.schemas import WiringEndpoints, Wiring
-from wirecloud.commons.utils.template.base import Contact, parse_contacts_info, TemplateParseException
+from pydantic import BaseModel, Field, StringConstraints, field_serializer, model_validator
 
+from wirecloud.commons.utils.template.base import (
+    Contact,
+    TemplateParseException,
+    parse_contacts_info,
+)
+from wirecloud.platform.wiring.schemas import Wiring, WiringEndpoints
 from wirecloud.translation import gettext as _
-
 
 IntegerStr = Annotated[str, StringConstraints(pattern=r'^\d+$')]
 SizeStr = Annotated[str, StringConstraints(pattern=r'^\d+(\.\d+)?\s*(px|%)?$')]
@@ -49,9 +51,9 @@ class MACDRequirement(BaseModel):
 
 class MACDTranslationIndexUsage(BaseModel):
     type: str
-    field: Optional[str] = None
-    variable: Optional[str] = None
-    option: Optional[int] = None
+    field: str | None = None
+    variable: str | None = None
+    option: int | None = None
 
 
 class MACDBase(BaseModel):
@@ -83,7 +85,7 @@ class MACDBase(BaseModel):
     translations: dict[str, dict[str, str]] = {}
     translation_index_usage: dict[str, list[MACDTranslationIndexUsage]] = {}
 
-    wgt_files: Optional[list[str]] = None
+    wgt_files: list[str] | None = None
 
     # Parse contacts if present
     @model_validator(mode='before')
@@ -149,9 +151,9 @@ class MACDPreference(MACDPropertyBase):
     required: bool = True
     secure: bool = False
     multiuser: bool = False
-    value: Optional[str] = None
-    options: Optional[list[MACDPreferenceListOption]] = None
-    language: Optional[str] = None  # Used when the type is 'code', and refers to a programming language (e.g. 'javascript')
+    value: str | None = None
+    options: list[MACDPreferenceListOption] | None = None
+    language: str | None = None  # Used when the type is 'code', and refers to a programming language (e.g. 'javascript')
 
     # multiuser must be False, set it in the after validator
     @model_validator(mode='after')
@@ -170,17 +172,17 @@ class MACDPreference(MACDPropertyBase):
 class MACDMashupPreference(MACDPropertyBase):
     readonly: bool = False
     required: bool = True
-    value: Optional[str] = None
+    value: str | None = None
 
 
 class MACDProperty(MACDPropertyBase):
     secure: bool = False
     multiuser: bool = False
-    value: Optional[str] = None
+    value: str | None = None
 
 
 class MACDWidgetOperatorVairables(BaseModel):
-    all: dict[str, Union[MACDPreference, MACDProperty]] = {}
+    all: dict[str, MACDPreference | MACDProperty] = {}
     preferences: dict[str, MACDPreference] = {}
     properties: dict[str, MACDProperty] = {}
 
@@ -189,7 +191,7 @@ class MACDWidgetOperatorVairables(BaseModel):
 class MACDWidgetOperatorBase(MACDBase):
     preferences: list[MACDPreference] = []
     properties: list[MACDProperty] = []
-    entrypoint: Optional[str] = None
+    entrypoint: str | None = None
     js_files: list[str] = []
     wiring: WiringEndpoints = WiringEndpoints()
 
@@ -248,7 +250,7 @@ class MACDOperator(MACDWidgetOperatorBase):
 
 class MACDMashupResourcePropertyBase(BaseModel):
     readonly: bool = False
-    value: Optional[str] = None
+    value: str | None = None
 
 
 class MACDMashupResourceProperty(MACDMashupResourcePropertyBase):
@@ -260,16 +262,16 @@ class MACDMashupResourcePreference(MACDMashupResourcePropertyBase):
 
 
 class MACDMashupResourceLayout(BaseModel):
-    x: Optional[int] = Field(default=None, ge=0)
-    y: Optional[int] = Field(default=None, ge=0)
+    x: int | None = Field(default=None, ge=0)
+    y: int | None = Field(default=None, ge=0)
     w: int = Field(default=1, ge=1)
     h: int = Field(default=1, ge=1)
     minimized: bool = False
     titlevisible: bool = True
     fulldragboard: bool = False
     visible: bool = True
-    dock: Optional[str] = None
-    dock_mode: Optional[str] = "overlay"
+    dock: str | None = None
+    dock_mode: str | None = "overlay"
     dock_open: bool = False
 
 
@@ -347,4 +349,4 @@ class MACDMashupWithParametrization(MACDMashup):
     readOnlyConnectables: bool = False
 
 
-MACD = Union[MACDWidget, MACDOperator, MACDMashup]
+MACD = MACDWidget | MACDOperator | MACDMashup

@@ -1,15 +1,14 @@
 """A non-MCP plugin can offer scoped connections using the shared OAuth server."""
-from urllib.parse import parse_qs, urlsplit
 from datetime import timedelta
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi import Request
 
-from oauth2provider.test_oauth import oauth_app, oauth_client, login_user, AUDIENCE
+from oauth2provider.test_oauth import AUDIENCE, login_user, oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 from wirecloud import settings
 from wirecloud.database import DBDep
-from wirecloud.oauth2provider import OAuthResource, register_resource, require_access
-from wirecloud.oauth2provider import service
+from wirecloud.oauth2provider import OAuthResource, register_resource, require_access, service
 from wirecloud.platform.plugins import ImproperlyConfigured
 
 EXAMPLE = "http://localhost/api/example"
@@ -84,6 +83,7 @@ def test_resource_registration_rejects_duplicates_invalid_defaults_and_disabled_
 
 def test_commons_does_not_mount_optional_oauth_routes(registered_route_paths):
     from fastapi import FastAPI
+
     from wirecloud.commons.plugins import WirecloudCommonsPlugin
     app = FastAPI()
     WirecloudCommonsPlugin(app)
@@ -156,6 +156,7 @@ async def test_child_theme_inherits_oauth_pages(oauth_client, db_session, monkey
 async def test_connections_escape_client_content_and_preserve_prefixed_links(oauth_app, oauth_client, db_session):
     from httpx import ASGITransport, AsyncClient
     from lxml import html
+
     from oauth2provider.test_oauth import authorize_client
 
     await login_user(db_session, oauth_client)

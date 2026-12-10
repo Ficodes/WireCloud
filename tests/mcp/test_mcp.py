@@ -4,8 +4,6 @@ import io
 import json
 import sys
 import zipfile
-from types import SimpleNamespace
-from typing import Optional
 from unittest.mock import AsyncMock
 from urllib.parse import parse_qs, urlsplit
 
@@ -19,18 +17,25 @@ from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
 from starlette.requests import Request
 
-from oauth2provider.test_oauth import oauth_app, oauth_client, authorize_client, exchange, login_user, AUDIENCE
+from oauth2provider.test_oauth import (  # noqa: F401  (pytest fixtures)
+    AUDIENCE,
+    authorize_client,
+    exchange,
+    login_user,
+    oauth_app,
+    oauth_client,
+)
 from wirecloud import settings
-from wirecloud.oauth2provider import service as delegated
 from wirecloud.commons.auth.crud import invalidate_token
 from wirecloud.commons.utils.wgt import WgtDeployer
+from wirecloud.database import DBSession, Id
 from wirecloud.mcp.adapter import WireCloudAdapter
-from wirecloud.mcp.utils import redact
-from wirecloud.mcp.packages import validate_package, decode_package, store_upload, consume_upload
+from wirecloud.mcp.packages import consume_upload, decode_package, store_upload, validate_package
 from wirecloud.mcp.plugins import WirecloudMCPPlugin
 from wirecloud.mcp.tools import SCOPES
+from wirecloud.mcp.utils import redact
+from wirecloud.oauth2provider import service as delegated
 from wirecloud.platform.workspace.crud import get_workspace_by_id
-from wirecloud.database import DBSession, Id
 
 
 def package(kind="widget", version="1.0.0", unsafe_path=None):
@@ -60,8 +65,8 @@ async def mcp_setup(oauth_app, monkeypatch, db_session, tmp_path):
     await db_session.client.catalogue_resources.delete_many({"vendor": "test"})
     from wirecloud.platform.workspace import utils as workspace_utils
     monkeypatch.setattr(workspace_utils, "SECRET_KEY", "0123456789abcdef0123456789abcdef")
-    from wirecloud.commons import search
     from wirecloud.catalogue import utils as catalogue_utils
+    from wirecloud.commons import search
     from wirecloud.platform.widget import utils as widget_utils
     monkeypatch.setattr(search, "es_client", AsyncMock())
     monkeypatch.setattr(catalogue_utils, "wgt_deployer", WgtDeployer(str(tmp_path / "catalogue")))
@@ -102,8 +107,9 @@ async def test_transport_authentication_and_real_sdk_client(mcp_setup, oauth_cli
     assert "resource_metadata=" in unauthorized.headers["www-authenticate"]
     principal, token, session_id = await token_for_client(oauth_client, db_session)
     import httpx2
-    from mcp import Client
     from mcp.client.streamable_http import streamable_http_client
+
+    from mcp import Client
     async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), headers={"Authorization": "Bearer " + token}) as http:
         async with Client(streamable_http_client(AUDIENCE, http_client=http)) as client:
             tools = await client.list_tools()
@@ -122,7 +128,7 @@ async def test_connection_defaults_to_all_scopes_and_honors_explicit_scopes(
     mcp_setup: tuple[FastAPI, WirecloudMCPPlugin],
     oauth_client: AsyncClient,
     db_session: DBSession,
-    requested_scope: Optional[str],
+    requested_scope: str | None,
 ) -> None:
     challenge = await oauth_client.post("/mcp", json={})
     assert challenge.status_code == 401
@@ -309,8 +315,9 @@ def test_invalid_packages_and_secret_redaction():
 async def test_url_import_uses_proxy_policy_and_user_without_bearer(mcp_setup, oauth_client, db_session, monkeypatch):
     app, _ = mcp_setup
     principal, _, _ = await token_for_client(oauth_client, db_session)
-    from wirecloud.proxy.routes import WIRECLOUD_PROXY
     from fastapi import Response
+
+    from wirecloud.proxy.routes import WIRECLOUD_PROXY
     seen = []
     async def download(request, url, method, context, db, user=None):
         seen.append((request, url, user))
@@ -343,6 +350,7 @@ async def test_another_worker_can_validate_existing_tokens(mcp_setup, oauth_clie
     app, _ = mcp_setup
     _, token, _ = await token_for_client(oauth_client, db_session)
     from fastapi import FastAPI
+
     from wirecloud.database import get_session
     second = FastAPI()
     async def session():
@@ -390,8 +398,9 @@ async def test_connection_permissions_can_change_without_replacing_the_client_to
     mcp_setup: tuple[FastAPI, WirecloudMCPPlugin], oauth_client: AsyncClient, db_session: DBSession
 ) -> None:
     import httpx2
-    from mcp import Client
     from mcp.client.streamable_http import streamable_http_client
+
+    from mcp import Client
 
     app, _ = mcp_setup
     principal, token, _ = await token_for_client(oauth_client, db_session, scopes=["wirecloud:read"])
@@ -419,8 +428,9 @@ async def test_connection_permissions_can_change_without_replacing_the_client_to
 async def test_all_authoring_tools_through_the_official_sdk(mcp_setup, oauth_client, db_session):
     """Use the real transport, schemas, permission checks, and persistence for all tools."""
     import httpx2
-    from mcp import Client
     from mcp.client.streamable_http import streamable_http_client
+
+    from mcp import Client
     from wirecloud.mcp.tools import TOOL_MAP
 
     app, _ = mcp_setup
@@ -517,8 +527,9 @@ async def test_all_authoring_tools_through_the_official_sdk(mcp_setup, oauth_cli
 
 async def test_live_permissions_private_workspaces_and_closed_inputs_over_sdk(mcp_setup, oauth_client, db_session):
     import httpx2
-    from mcp import Client
     from mcp.client.streamable_http import streamable_http_client
+
+    from mcp import Client
 
     app, _ = mcp_setup
     owner, owner_token, _ = await token_for_client(oauth_client, db_session)
@@ -595,6 +606,7 @@ async def test_expired_and_incomplete_uploads_cannot_be_installed(mcp_setup, oau
 
 def test_linked_duplicate_and_oversized_packages_are_rejected(monkeypatch):
     import stat
+
     from wirecloud.mcp import packages
     linked = io.BytesIO(package())
     with zipfile.ZipFile(linked, "a") as archive:
@@ -622,11 +634,13 @@ async def test_oauth_discovery_and_sdk_over_tcp_with_a_deployment_prefix(oauth_a
     import asyncio
     import socket
     from urllib.parse import parse_qs, urlsplit
+
     import httpx2
     import uvicorn
     from fastapi import FastAPI
-    from mcp import Client
     from mcp.client.streamable_http import streamable_http_client
+
+    from mcp import Client
     from wirecloud.database import get_session
     from wirecloud.oauth2provider.plugins import OAuth2ProviderPlugin
 

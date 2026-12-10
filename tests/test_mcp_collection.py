@@ -1,7 +1,7 @@
 """Core test collection must work when the optional MCP SDK is absent."""
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 
 def test_mcp_collection_skips_sdk_tests_when_local_namespace_exists():

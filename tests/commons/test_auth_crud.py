@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,17 +15,23 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from datetime import datetime, timedelta, timezone
-from types import SimpleNamespace
 import sys
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
 
 from bson import ObjectId
 
 from wirecloud.commons.auth import crud
-from wirecloud.commons.auth.models import Group, DBPlatformPreference
-from wirecloud.commons.auth.schemas import Permission, UserAll, UserCreate, GroupCreate, OrganizationCreate
+from wirecloud.commons.auth.models import DBPlatformPreference, Group
+from wirecloud.commons.auth.schemas import (
+    GroupCreate,
+    OrganizationCreate,
+    Permission,
+    UserAll,
+    UserCreate,
+)
 from wirecloud.database import Id
-from unittest.mock import AsyncMock, MagicMock
 
 
 async def _seed_user(db_session, username="alice"):
@@ -48,18 +53,18 @@ async def _seed_user(db_session, username="alice"):
 async def test_token_crud_expiration_and_bulk_invalidation(db_session):
     user_id = Id(str(ObjectId()))
 
-    token_id = await crud.create_token(db_session, datetime.now(timezone.utc) - timedelta(minutes=1), user_id)
+    token_id = await crud.create_token(db_session, datetime.now(UTC) - timedelta(minutes=1), user_id)
     assert await crud.is_token_valid(db_session, token_id) is False
 
-    token1 = await crud.create_token(db_session, datetime.now(timezone.utc) + timedelta(minutes=30), user_id)
-    token2 = await crud.create_token(db_session, datetime.now(timezone.utc) + timedelta(minutes=30), user_id)
+    token1 = await crud.create_token(db_session, datetime.now(UTC) + timedelta(minutes=30), user_id)
+    token2 = await crud.create_token(db_session, datetime.now(UTC) + timedelta(minutes=30), user_id)
 
     await crud.invalidate_all_user_tokens(db_session, user_id)
 
     assert (await db_session.client.tokens.find_one({"_id": token1}))["valid"] is False
     assert (await db_session.client.tokens.find_one({"_id": token2}))["valid"] is False
 
-    new_exp = datetime.now(timezone.utc) + timedelta(hours=1)
+    new_exp = datetime.now(UTC) + timedelta(hours=1)
     old_exp = (await db_session.client.tokens.find_one({"_id": token1}))["expiration"]
     await crud.set_token_expiration(db_session, token1, new_exp)
     stored_exp = (await db_session.client.tokens.find_one({"_id": token1}))["expiration"]
@@ -269,7 +274,7 @@ async def test_get_all_user_groups(monkeypatch, db_session):
         is_superuser=False,
         is_staff=False,
         is_active=True,
-        date_joined=datetime.now(timezone.utc),
+        date_joined=datetime.now(UTC),
         last_login=None,
         idm_data={},
         groups=[g1, g2],
@@ -458,7 +463,7 @@ async def test_delete_user_removes_db_tokens_groups_and_index(monkeypatch, db_se
     gid = ObjectId()
     await db_session.client.groups.insert_one({"_id": gid, "name": "Team", "codename": "team", "users": [ObjectId(user.id)], "path": [gid]})
     await db_session.client.users.update_one({"_id": ObjectId(user.id)}, {"$set": {"groups": [gid]}})
-    await crud.create_token(db_session, datetime.now(timezone.utc) + timedelta(minutes=30), user.id)
+    await crud.create_token(db_session, datetime.now(UTC) + timedelta(minutes=30), user.id)
 
     delete_user_from_index = AsyncMock()
     monkeypatch.setitem(sys.modules, "wirecloud.commons.search", SimpleNamespace(delete_user_from_index=delete_user_from_index))

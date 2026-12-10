@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,13 +15,13 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional
 
 from wirecloud.commons.auth.models import DBUser as UserModel
 from wirecloud.commons.auth.schemas import User
 from wirecloud.database import DBSession
 
-async def get_user_by_idm_user_id(db: DBSession, idm_user_id: str) -> Optional[User]:
+
+async def get_user_by_idm_user_id(db: DBSession, idm_user_id: str) -> User | None:
     user_data = await db.client.users.find_one({"idm_data.keycloak.idm_user": idm_user_id})
 
     if user_data is None:

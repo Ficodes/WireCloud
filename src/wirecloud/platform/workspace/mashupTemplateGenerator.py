@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,26 +16,40 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from fastapi import Request
-from typing import Optional
 
 from wirecloud.catalogue.crud import get_catalogue_resource, get_catalogue_resource_by_id
-from wirecloud.commons.auth.crud import get_username_by_id, get_user_with_all_info
+from wirecloud.commons.auth.crud import get_user_with_all_info, get_username_by_id
 from wirecloud.commons.utils.template.base import Contact
-from wirecloud.commons.utils.template.schemas.macdschemas import MACDMashupWithParametrization, MACDTab, \
-    MACDMashupEmbedded, MACDMashupWiring, IntegerStr, MACDParametrizationOptions, MACDParametrizationOptionsStatus, \
-    MACDParametrizationOptionsSource, MACDMashupResourcePreference, MACDMashupResourceProperty, \
-    MACDMashupResourceLayout, MACDMashupResource
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    IntegerStr,
+    MACDMashupEmbedded,
+    MACDMashupResource,
+    MACDMashupResourceLayout,
+    MACDMashupResourcePreference,
+    MACDMashupResourceProperty,
+    MACDMashupWiring,
+    MACDMashupWithParametrization,
+    MACDParametrizationOptions,
+    MACDParametrizationOptionsSource,
+    MACDParametrizationOptionsStatus,
+    MACDTab,
+)
+from wirecloud.commons.utils.template.writers import xml
 from wirecloud.database import DBSession
 from wirecloud.platform.iwidget.models import WidgetInstance
-from wirecloud.platform.wiring.schemas import WiringOperator, WiringOperatorPreference, WiringConnection, \
-    WiringOutput, WiringInput
+from wirecloud.platform.wiring.schemas import (
+    WiringConnection,
+    WiringInput,
+    WiringOperator,
+    WiringOperatorPreference,
+    WiringOutput,
+)
 from wirecloud.platform.workspace.crud import get_workspace_description
 from wirecloud.platform.workspace.models import Workspace
 from wirecloud.platform.workspace.utils import VariableValueCacheManager
-from wirecloud.commons.utils.template.writers import xml
 
 
-async def process_widget_instance(db: DBSession, request: Optional[Request], iwidget: WidgetInstance, wiring: MACDMashupWiring,
+async def process_widget_instance(db: DBSession, request: Request | None, iwidget: WidgetInstance, wiring: MACDMashupWiring,
                           parametrization: dict[IntegerStr, dict[str, MACDParametrizationOptions]],
                           read_only_widgets: bool, cache_manager: VariableValueCacheManager) -> MACDMashupResource:
 
@@ -151,7 +164,7 @@ async def process_widget_instance(db: DBSession, request: Optional[Request], iwi
     return iwidget_data
 
 
-async def build_json_template_from_workspace(db: DBSession, request: Optional[Request], options: MACDMashupWithParametrization,
+async def build_json_template_from_workspace(db: DBSession, request: Request | None, options: MACDMashupWithParametrization,
                                              workspace: Workspace) -> MACDMashupWithParametrization:
     description = options.description.strip()
     if description == '':

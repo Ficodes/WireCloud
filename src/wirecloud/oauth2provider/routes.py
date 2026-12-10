@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -21,12 +20,13 @@ from __future__ import annotations
 import hmac
 import json
 import re
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
-from typing import Annotated, Any, AsyncIterator, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Any
 from urllib.parse import urlencode, urlsplit
 
-from fastapi import APIRouter, FastAPI, Request, HTTPException, Query
+from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import Field
 
@@ -35,9 +35,22 @@ from wirecloud.commons.auth.crud import get_token_expiration
 from wirecloud.commons.auth.schemas import UserAll
 from wirecloud.commons.auth.utils import Token, get_token_contents, get_user
 from wirecloud.database import DBDep, DBSession, Id, commit, get_session
-from wirecloud.oauth2provider import crud, docs, service as auth
+from wirecloud.oauth2provider import crud, docs
+from wirecloud.oauth2provider import service as auth
 from wirecloud.oauth2provider.pages import page_headers
 from wirecloud.platform.routes import render_wirecloud
+
+_BROWSER_BINDING = re.compile(r"[A-Za-z0-9_-]{43}")
+
+
+def _browser_binding(request: Request) -> str:
+    """Return the browser binding token from the cookie, or a new one.
+
+    Only values with the shape of auth.random_token() are reused, so the cookie
+    that is set again never carries arbitrary client-supplied content.
+    """
+    browser = request.cookies.get("wc_oauth_browser", "")
+    return browser if _BROWSER_BINDING.fullmatch(browser) else auth.random_token()
 
 
 @asynccontextmanager
@@ -60,7 +73,7 @@ async def oauth_error_handler(request: Request, exc: auth.OAuthError) -> JSONRes
     return JSONResponse(exc.detail, exc.status_code, headers=headers)
 
 
-async def browser_identity(request: Request, db: DBSession) -> tuple[Optional[UserAll], Token]:
+async def browser_identity(request: Request, db: DBSession) -> tuple[UserAll | None, Token]:
     # A browser consent is never authenticated by a bearer token or URL argument.
     token = await get_token_contents(request.cookies.get("token", ""), request, db, csrf=False)
     user = await get_user(db, token, False)
@@ -311,7 +324,7 @@ async def authorize(request: Request, db: DBDep) -> RedirectResponse:
     if not scopes or not set(scopes).issubset(resource.scopes) or len(q.get("state", "")) > 2048:
         auth.oauth_error("invalid_scope", "Unknown or empty scopes")
     handle, csrf = auth.random_token(), auth.random_token()
-    browser = request.cookies.get("wc_oauth_browser") or auth.random_token()
+    browser = _browser_binding(request)
     await crud.create_attempt(
         db,
         {
@@ -467,7 +480,7 @@ async def approve(request: Request, db: DBDep) -> RedirectResponse:
             auth.oauth_error("invalid_grant", "Authorizing session ended")
         expiration = min(
             auth.utc(session_expiration),
-            datetime.fromtimestamp(token["exp"], tz=timezone.utc),
+            datetime.fromtimestamp(token["exp"], tz=UTC),
         )
         await crud.create_grant(
             db,
@@ -638,7 +651,7 @@ async def connections(request: Request, db: DBDep) -> Response:
             auth.public_base(request) + "/auth/login?" + urlencode({"return_to": request.url.path}), 302
         )
     csrf = auth.random_token()
-    browser = request.cookies.get("wc_oauth_browser") or auth.random_token()
+    browser = _browser_binding(request)
     await crud.create_attempt(
         db,
         {

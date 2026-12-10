@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from types import SimpleNamespace
 
@@ -9,7 +8,7 @@ from wirecloud.platform.context import crud, utils
 from wirecloud.platform.context.schemas import BaseContextKey, PlatformContextKey
 
 
-def _request(path="/api/context/", query=""):
+def _request(path="/api/context", query=""):
     req = Request(
         {
             "type": "http",

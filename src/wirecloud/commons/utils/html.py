@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,14 +16,12 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import re
-from typing import Optional
-
-from lxml import etree
-from lxml.html import fragment_fromstring, XHTMLParser
 from urllib.parse import urljoin, urlparse
 
-from wirecloud.commons.utils.version import Version
+from lxml import etree
+from lxml.html import XHTMLParser, fragment_fromstring
 
+from wirecloud.commons.utils.version import Version
 
 VERSION_HEADER_RE = re.compile(r"[\s(]")
 
@@ -45,7 +42,7 @@ def _serialize_children(doc) -> str:
     return (doc.text or '') + ''.join([etree.tostring(child, method='xml').decode('utf-8') for child in doc.iterchildren()])
 
 
-def clean_html(code: str, base_url: Optional[str] = None) -> str:
+def clean_html(code: str, base_url: str | None = None) -> str:
     parser = XHTMLParser()
     doc = fragment_fromstring(code, create_parent=True, parser=parser)
 

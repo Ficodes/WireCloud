@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import pytest
 
@@ -32,7 +31,7 @@ async def _platform_context():
 
 
 async def test_get_context_route_default_and_theme_override(app_client):
-    response = await app_client.get("/api/context/")
+    response = await app_client.get("/api/context")
     assert response.status_code == 200
     payload = response.json()
     assert payload["platform"]["theme"]["value"] == "wirecloud.defaulttheme"

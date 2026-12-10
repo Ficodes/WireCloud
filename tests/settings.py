@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -22,4 +21,4 @@
 # conftest.py).  We simply re-export everything from settings_test so that
 # the application uses lightweight test settings instead of the real ones.
 # ---------------------------------------------------------------------------
-from settings_test import *  # noqa: F401, F403
+from settings_test import *  # noqa: F403

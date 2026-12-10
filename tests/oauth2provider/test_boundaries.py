@@ -1,16 +1,20 @@
 """OAuth protocol boundaries, provider compatibility, and deployment settings."""
 from datetime import timedelta
 from types import SimpleNamespace
-from urllib.parse import parse_qs, urlsplit
 from unittest.mock import AsyncMock
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi import Request
+from test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 
-from oauth2provider.test_oauth import (
-    oauth_app, oauth_client, login_user, authorize_client, exchange, AUDIENCE,
-)
 from oauth2provider.test_edge_cases import metadata_transport
+from oauth2provider.test_oauth import (
+    AUDIENCE,
+    authorize_client,
+    exchange,
+    login_user,
+)
 from wirecloud import settings
 from wirecloud.commons.auth import routes as auth_routes
 from wirecloud.oauth2provider import require_access, service
@@ -188,7 +192,7 @@ def test_oauth_plugin_validates_preconfigured_clients():
 async def test_oidc_provider_missing_or_async_legacy_hooks(oauth_client, monkeypatch):
     monkeypatch.setattr(settings, "OID_CONNECT_ENABLED", True)
     monkeypatch.setattr(settings, "OID_CONNECT_PLUGIN", "legacy")
-    monkeypatch.setattr(auth_routes, "get_idm_get_authorization_url_functions", lambda: {})
+    monkeypatch.setattr(auth_routes, "get_idm_get_authorization_url_functions", dict)
     assert (await oauth_client.get("/auth/login")).status_code == 503
     async def authorize():
         return URLTemplate(urlpattern="https://id.example/auth?client_id=wc", defaults={})
@@ -256,3 +260,15 @@ async def test_connections_omit_a_grant_that_expires_while_listing(oauth_client,
     monkeypatch.setattr(service, "now", clock)
     response = await oauth_client.get("/oauth2/connections", headers={"Accept": "application/json"})
     assert response.status_code == 200 and response.json()["connections"] == []
+
+
+async def test_authorize_reuses_only_well_formed_browser_binding_cookies(oauth_client, db_session):
+    await login_user(db_session, oauth_client)
+    valid = service.random_token()
+    oauth_client.cookies.set("wc_oauth_browser", valid)
+    assert (await pending_consent(oauth_client)).cookies["wc_oauth_browser"] == valid
+
+    for injected in ("x", "a" * 42 + ";", "a" * 44, "a" * 42 + " "):
+        oauth_client.cookies.set("wc_oauth_browser", injected)
+        browser = (await pending_consent(oauth_client)).cookies["wc_oauth_browser"]
+        assert browser != injected and len(browser) == 43

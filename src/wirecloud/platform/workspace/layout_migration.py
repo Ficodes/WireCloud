@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -21,8 +20,12 @@
 import json
 from typing import Any
 
-from wirecloud.commons.utils.template.base import convert_legacy_layout, default_desktop_screen_size_id, \
-    is_legacy_default_screen_sizes, parse_screen_sizes_value
+from wirecloud.commons.utils.template.base import (
+    convert_legacy_layout,
+    default_desktop_screen_size_id,
+    is_legacy_default_screen_sizes,
+    parse_screen_sizes_value,
+)
 
 
 def _as_bool(value: Any) -> bool:

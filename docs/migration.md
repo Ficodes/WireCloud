@@ -15,6 +15,8 @@ The command attempts to migrate:
 
 Unsupported or inconsistent records are reported while the importer continues where possible. A wiring configuration whose stored version is not `2.0` is skipped.
 
+Values of secure preferences and properties (`secure="true"`) are not usable after the migration: WireCloud 1 encrypted them with its own `SECRET_KEY` and a different format, and the importer copies them as they are. Enter those values again in the new instance once the migration has finished.
+
 ## Before migrating
 
 1. Back up the old SQL database and old application files.

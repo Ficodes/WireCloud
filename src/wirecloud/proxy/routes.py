@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,30 +15,48 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from urllib.parse import urlparse, urlencode
-from http.cookies import SimpleCookie
-from fastapi import APIRouter, Depends, Path, Response, Request, WebSocket, WebSocketException, status
-from fastapi.responses import StreamingResponse
-from typing import Annotated, Optional, Union
 import asyncio
-import aiohttp
 import base64
 import hashlib
-import logging
 import inspect
+import logging
+from http.cookies import SimpleCookie
+from typing import Annotated
+from urllib.parse import urlencode, urlparse
 
+import aiohttp
+from fastapi import (
+    APIRouter,
+    Depends,
+    Path,
+    Request,
+    Response,
+    WebSocket,
+    WebSocketException,
+    status,
+)
+from fastapi.responses import StreamingResponse
+
+from wirecloud import docs as root_docs
+from wirecloud import settings
+from wirecloud.commons.auth.schemas import UserAll
 from wirecloud.commons.auth.utils import UserDepNoCSRF, get_token_contents, get_user
+from wirecloud.commons.utils.http import (
+    build_error_response,
+    get_current_domain,
+    get_relative_reverse_url,
+    iri_to_uri,
+    resolve_url_name,
+)
 from wirecloud.database import DBDep, DBSession, Id
-from wirecloud.platform.workspace.crud import get_workspace_by_username_and_name, get_workspace_by_id
+from wirecloud.platform.plugins import get_request_proxy_processors, get_response_proxy_processors
+from wirecloud.platform.workspace.crud import (
+    get_workspace_by_id,
+    get_workspace_by_username_and_name,
+)
 from wirecloud.proxy import docs
 from wirecloud.proxy.schemas import ProxyRequestData
 from wirecloud.proxy.utils import is_valid_response_header
-from wirecloud.commons.utils.http import (build_error_response, resolve_url_name, iri_to_uri, get_current_domain,
-                                              get_relative_reverse_url)
-from wirecloud.commons.auth.schemas import UserAll
-from wirecloud.platform.plugins import get_request_proxy_processors, get_response_proxy_processors
-from wirecloud import settings
-from wirecloud import docs as root_docs
 from wirecloud.translation import gettext as _
 
 router = APIRouter()
@@ -52,7 +69,7 @@ BLACKLISTED_HTTP_HEADERS = [
 ]
 
 
-async def parse_request_headers(request: Union[Request, WebSocket], request_data: ProxyRequestData) -> None:
+async def parse_request_headers(request: Request | WebSocket, request_data: ProxyRequestData) -> None:
     if 'Transfer-Encoding' in request.headers and request.headers['Transfer-Encoding'] != 'identity' and not request_data.is_ws:
         raise ValueError("WireCloud doesn't support requests using the Transfer-Encoding header")
 
@@ -78,7 +95,7 @@ async def parse_request_headers(request: Union[Request, WebSocket], request_data
         del request_data.headers['Content-Type']
 
 
-async def parse_context_from_referer(db: DBSession, user: Optional[UserAll], request: Union[Request, WebSocket],
+async def parse_context_from_referer(db: DBSession, user: UserAll | None, request: Request | WebSocket,
                                      request_method: str = "GET") -> ProxyRequestData:
     referrer = request.headers.get('Referer')
     if referrer is None:
@@ -111,7 +128,7 @@ async def parse_context_from_referer(db: DBSession, user: Optional[UserAll], req
     )
 
 
-async def parse_context_from_query(db: DBSession, user: Optional[UserAll], request: Union[Request, WebSocket],
+async def parse_context_from_query(db: DBSession, user: UserAll | None, request: Request | WebSocket,
                                    request_method: str = "GET") -> ProxyRequestData:
     query_params = request.query_params
     workspace_id = query_params.get('__wirecloud_workspace_id', None)
@@ -148,7 +165,7 @@ def generate_ws_accept_header_from_key(key: str) -> str:
     return accept_key
 
 class Proxy:
-    async def read_ws_from_client(self, ws: WebSocket) -> tuple[str, Union[bytes, None], Union[bool, None], Union[tuple[int, str], None]]:
+    async def read_ws_from_client(self, ws: WebSocket) -> tuple[str, bytes | None, bool | None, tuple[int, str] | None]:
         try:
             # Receive data in text or binary mode
             data = await ws.receive()
@@ -162,13 +179,13 @@ class Proxy:
                     return 'client', data["text"], False, None
             elif data["type"] == "websocket.disconnect":
                 return 'client', None, None, (data["code"], data.get("reason", ''))
-        except Exception as e:
+        except Exception:
             return 'client', None, None, (1014, 'Gateway Error')
 
         return 'client', None, None, (1014, 'Gateway Error')
 
 
-    async def read_ws_from_server(self, response: aiohttp.ClientWebSocketResponse) -> tuple[str, Union[bytes, None], Union[bool, None], Union[tuple[int, str], None]]:
+    async def read_ws_from_server(self, response: aiohttp.ClientWebSocketResponse) -> tuple[str, bytes | None, bool | None, tuple[int, str] | None]:
         try:
             data = await response.receive()
 
@@ -246,8 +263,8 @@ class Proxy:
                 await asyncio.gather(*pending, return_exceptions=True)
 
 
-    async def do_request(self, request: Union[Request, WebSocket], url: str, method: str, request_data: ProxyRequestData,
-                         db: DBSession, user: Optional[UserAll] = None) -> Optional[Response]:
+    async def do_request(self, request: Request | WebSocket, url: str, method: str, request_data: ProxyRequestData,
+                         db: DBSession, user: UserAll | None = None) -> Response | None:
         url = iri_to_uri(url)
 
         request_data.method = method
@@ -418,7 +435,7 @@ async def proxy_request(request: Request,
     return response
 
 
-async def websocket_proxy_user(ws: WebSocket, db: DBDep) -> Optional[UserAll]:
+async def websocket_proxy_user(ws: WebSocket, db: DBDep) -> UserAll | None:
     # Explicitly use the WebSocket connection, not an HTTP Request dependency.
     authorization = ws.headers.get('authorization', '')
     bearer = authorization[7:] if authorization.lower().startswith('bearer ') else None
@@ -440,7 +457,7 @@ async def websocket_proxy_user(ws: WebSocket, db: DBDep) -> Optional[UserAll]:
 
 async def proxy_ws_request(ws: WebSocket,
                            db: DBDep,
-                           user: Annotated[Optional[UserAll], Depends(websocket_proxy_user)],
+                           user: Annotated[UserAll | None, Depends(websocket_proxy_user)],
                            protocol: str = Path(description=docs.proxy_request_protocol_description, pattern='ws|wss'),
                            domain: str = Path(description=docs.proxy_request_domain_description, pattern=r'(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:]+\])(?::[0-9]{1,5})?'),
                            path: str = Path(description=docs.proxy_request_path_description)):

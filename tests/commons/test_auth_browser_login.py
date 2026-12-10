@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,13 +16,14 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import timedelta
-from typing import Any, AsyncIterator, Awaitable, Callable
+from typing import Any
 from unittest.mock import AsyncMock
 from urllib.parse import parse_qs, urlsplit
 
-import pytest
 import jwt
+import pytest
 from asgi_lifespan import LifespanManager
 from fastapi import FastAPI, Request, Response
 from httpx import ASGITransport, AsyncClient
@@ -32,7 +32,7 @@ from lxml import html
 from wirecloud import settings
 from wirecloud.commons import search, urls
 from wirecloud.commons.auth import crud, routes, tokens
-from wirecloud.commons.auth.models import DBUser, DBLoginAttempt
+from wirecloud.commons.auth.models import DBLoginAttempt, DBUser
 from wirecloud.commons.auth.schemas import UserCreate
 from wirecloud.commons.auth.utils import hash_password
 from wirecloud.database import DBSession, Id, get_session
@@ -62,11 +62,10 @@ async def browser_client(
         yield db_session
 
     app.dependency_overrides[get_session] = session
-    async with LifespanManager(app):
-        async with AsyncClient(
-            transport=ASGITransport(app=app, root_path=prefix), base_url="http://127.0.0.1:8000"
-        ) as client:
-            yield client
+    async with LifespanManager(app), AsyncClient(
+        transport=ASGITransport(app=app, root_path=prefix), base_url="http://127.0.0.1:8000"
+    ) as client:
+        yield client
 
 
 @pytest.fixture

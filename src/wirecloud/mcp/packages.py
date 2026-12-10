@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -24,14 +23,14 @@ import posixpath
 import stat
 import zipfile
 from datetime import timedelta
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import HTTPException
 
 from wirecloud.commons.auth.tokens import digest, now, random_token
-from wirecloud.commons.utils.wgt import WgtFile, InvalidContents
-from wirecloud.commons.utils.template import TemplateParser, TemplateParseException
+from wirecloud.commons.utils.template import TemplateParseException, TemplateParser
 from wirecloud.commons.utils.template.schemas.macdschemas import MACD
+from wirecloud.commons.utils.wgt import InvalidContents, WgtFile
 from wirecloud.database import DBSession
 from wirecloud.oauth2provider import OAuthPrincipal
 
@@ -41,7 +40,7 @@ EXTRACTED_LIMIT = 500 * 1024 * 1024
 
 
 def validate_package(
-    content: bytes, _depth: int = 0, _budget: Optional[list[int]] = None
+    content: bytes, _depth: int = 0, _budget: list[int] | None = None
 ) -> tuple[WgtFile, MACD]:
     if not content or len(content) > PACKAGE_LIMIT:
         raise HTTPException(413, "Package must contain at most 100 MiB")

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,6 +17,7 @@
 
 from json import JSONEncoder
 
+
 class LazyEncoderXHTML(JSONEncoder):
 
     def encode(self, o):
@@ -25,7 +25,7 @@ class LazyEncoderXHTML(JSONEncoder):
         return ''.join(chunks)
 
     def iterencode(self, o, _one_shot=False):
-        chunks = super(LazyEncoderXHTML, self).iterencode(o, _one_shot)
+        chunks = super().iterencode(o, _one_shot)
         for chunk in chunks:
             chunk = chunk.replace('&', '\\u0026')
             chunk = chunk.replace('<', '\\u003c')

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import asyncio
 from http.cookies import SimpleCookie
@@ -10,8 +9,8 @@ import pytest
 from fastapi import Response, WebSocketException, status
 from httpx import ASGITransport, AsyncClient
 
-from wirecloud.proxy import routes
 from wirecloud.main import app
+from wirecloud.proxy import routes
 
 
 @pytest.fixture(autouse=True)
@@ -19,7 +18,7 @@ def _patch_gettext(monkeypatch):
     monkeypatch.setattr(routes, "_", lambda text: text)
 
 
-@pytest.fixture()
+@pytest.fixture
 async def app_http_client(db_session):
     from wirecloud.database import get_session
 
@@ -425,8 +424,8 @@ async def test_do_request_ws_success_and_close_paths(monkeypatch, db_session):
     proxy = routes.Proxy()
     monkeypatch.setattr(routes, "iri_to_uri", lambda url: url)
     monkeypatch.setattr(routes, "get_current_domain", lambda _req: "wirecloud.example.org")
-    monkeypatch.setattr(routes, "get_request_proxy_processors", lambda: [])
-    monkeypatch.setattr(routes, "get_response_proxy_processors", lambda: [])
+    monkeypatch.setattr(routes, "get_request_proxy_processors", list)
+    monkeypatch.setattr(routes, "get_response_proxy_processors", list)
     monkeypatch.setattr(routes, "build_error_response", lambda *_args, **_kwargs: {"code": 422})
 
     class _ResponseHeaders:
@@ -508,7 +507,7 @@ async def test_do_request_ws_accept_failure_and_ws_exception_handlers(monkeypatc
     proxy = routes.Proxy()
     monkeypatch.setattr(routes, "iri_to_uri", lambda url: url)
     monkeypatch.setattr(routes, "get_current_domain", lambda _req: "wirecloud.example.org")
-    monkeypatch.setattr(routes, "get_request_proxy_processors", lambda: [])
+    monkeypatch.setattr(routes, "get_request_proxy_processors", list)
 
     class _RespProc:
         sponse = object()
@@ -613,8 +612,8 @@ async def test_do_request_ws_loop_branches_and_streaming_body(monkeypatch, db_se
     proxy = routes.Proxy()
     monkeypatch.setattr(routes, "iri_to_uri", lambda url: url)
     monkeypatch.setattr(routes, "get_current_domain", lambda _req: "wirecloud.example.org")
-    monkeypatch.setattr(routes, "get_request_proxy_processors", lambda: [])
-    monkeypatch.setattr(routes, "get_response_proxy_processors", lambda: [])
+    monkeypatch.setattr(routes, "get_request_proxy_processors", list)
+    monkeypatch.setattr(routes, "get_response_proxy_processors", list)
 
     class _Content:
         async def iter_any(self):
@@ -755,8 +754,8 @@ async def test_do_request_ws_loop_remaining_branches(monkeypatch, db_session):
     proxy = routes.Proxy()
     monkeypatch.setattr(routes, "iri_to_uri", lambda url: url)
     monkeypatch.setattr(routes, "get_current_domain", lambda _req: "wirecloud.example.org")
-    monkeypatch.setattr(routes, "get_request_proxy_processors", lambda: [])
-    monkeypatch.setattr(routes, "get_response_proxy_processors", lambda: [])
+    monkeypatch.setattr(routes, "get_request_proxy_processors", list)
+    monkeypatch.setattr(routes, "get_response_proxy_processors", list)
 
     class _WSConn:
         protocol = "proto"
@@ -844,8 +843,8 @@ async def test_do_request_ws_direct_break_path(monkeypatch, db_session):
     proxy = routes.Proxy()
     monkeypatch.setattr(routes, "iri_to_uri", lambda url: url)
     monkeypatch.setattr(routes, "get_current_domain", lambda _req: "wirecloud.example.org")
-    monkeypatch.setattr(routes, "get_request_proxy_processors", lambda: [])
-    monkeypatch.setattr(routes, "get_response_proxy_processors", lambda: [])
+    monkeypatch.setattr(routes, "get_request_proxy_processors", list)
+    monkeypatch.setattr(routes, "get_response_proxy_processors", list)
 
     class _WSConn:
         protocol = "proto"

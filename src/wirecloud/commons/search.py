@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,16 +15,16 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional, Callable, Union
-from fastapi import Request
+from collections.abc import Callable
 
 from elasticsearch import AsyncElasticsearch
 from elasticsearch.helpers import async_bulk
+from fastapi import Request
 from pydantic import BaseModel
 
 from wirecloud import settings
-from wirecloud.catalogue.search import ResourceOutResponse, RESOURCES_INDEX
-from wirecloud.commons.auth.crud import get_all_users, get_all_groups
+from wirecloud.catalogue.search import RESOURCES_INDEX, ResourceOutResponse
+from wirecloud.commons.auth.crud import get_all_groups, get_all_users
 from wirecloud.commons.auth.models import Group
 from wirecloud.commons.auth.schemas import User
 from wirecloud.database import DBSession
@@ -146,16 +145,16 @@ class SearchResponse(BaseModel):
     pagecount: int
     pagelen: int
     pagenum: int
-    results: list[Union[SearchUserOutput, SearchGroupOutput, SearchWorkspaceOutputResponse, ResourceOutResponse]]
+    results: list[SearchUserOutput | SearchGroupOutput | SearchWorkspaceOutputResponse | ResourceOutResponse]
     total: int
 
 
-def get_available_search_engines() -> dict[str, Callable[[str, int, int, Optional[str]], SearchResponse]]:
+def get_available_search_engines() -> dict[str, Callable[[str, int, int, str | None], SearchResponse]]:
     global _available_search_engines
 
     if _available_search_engines is None:
-        from wirecloud.platform.search import search_workspaces
         from wirecloud.catalogue.search import search_resources
+        from wirecloud.platform.search import search_workspaces
         _available_search_engines = {"group": search_groups,
                                      "user": search_users,
                                      "workspace": search_workspaces,
@@ -169,8 +168,8 @@ def get_available_rebuild_engines() -> dict[str, Callable[[DBSession], None]]:
     global _available_rebuild_engines
 
     if _available_rebuild_engines is None:
-        from wirecloud.platform.search import rebuild_workspace_index
         from wirecloud.catalogue.search import rebuild_resource_index
+        from wirecloud.platform.search import rebuild_workspace_index
         _available_rebuild_engines = {"group": rebuild_group_index,
                                       "user": rebuild_user_index,
                                       "workspace": rebuild_workspace_index,
@@ -188,11 +187,11 @@ def is_available_rebuild_engine(indexname: str) -> bool:
     return indexname in get_available_rebuild_engines()
 
 
-def get_search_engine(indexname: str) -> Optional[Callable[[str, int, int, Optional[str]], SearchResponse]]:
+def get_search_engine(indexname: str) -> Callable[[str, int, int, str | None], SearchResponse] | None:
     return get_available_search_engines().get(indexname)
 
 
-def get_rebuild_engine(indexname: str) -> Optional[Callable[[DBSession], None]]:
+def get_rebuild_engine(indexname: str) -> Callable[[DBSession], None] | None:
     return get_available_rebuild_engines().get(indexname)
 
 
@@ -213,10 +212,10 @@ async def calculate_pagination(index: str, body: dict, pagenum: int, max_results
     return offset, pagecount, pagenum, total
 
 
-async def build_search_response(index: Union[str, list[str]], body: dict, pagenum: int,
+async def build_search_response(index: str | list[str], body: dict, pagenum: int,
                                 max_results: int,
-                                clean: Union[Callable[[dict], Union[SearchUserOutput, SearchGroupOutput, SearchWorkspaceOutputResponse, ResourceOutResponse]], Callable[[dict, Request], Union[SearchUserOutput, SearchGroupOutput, SearchWorkspaceOutputResponse, ResourceOutResponse]]],
-                                request: Optional[Request] = None) -> SearchResponse:
+                                clean: Callable[[dict], SearchUserOutput | SearchGroupOutput | SearchWorkspaceOutputResponse | ResourceOutResponse] | Callable[[dict, Request], SearchUserOutput | SearchGroupOutput | SearchWorkspaceOutputResponse | ResourceOutResponse],
+                                request: Request | None = None) -> SearchResponse:
     offset, pagecount, pagenum, total = await calculate_pagination(index=index, body=body, pagenum=pagenum, max_results=max_results)
 
     resp = await es_client.search(index=index, body=body, from_=offset, size=max_results)
@@ -248,7 +247,7 @@ def clean_user_out(hit: dict) -> SearchUserOutput:
     )
 
 
-async def search_users(querytext: str, pagenum: int, max_results: int, order_by: Optional[tuple[str]] = None) -> Optional[SearchResponse]:
+async def search_users(querytext: str, pagenum: int, max_results: int, order_by: tuple[str] | None = None) -> SearchResponse | None:
     body = {}
     if querytext:
         body = {"query": {"multi_match": {"query": querytext, "fields": USER_CONTENT_FIELDS}}}
@@ -304,7 +303,7 @@ def clean_group_out(hit: dict) -> SearchGroupOutput:
     )
 
 
-async def search_groups(querytext: str, pagenum: int, max_results: int, order_by: Optional[str] = None) -> Optional[SearchResponse]:
+async def search_groups(querytext: str, pagenum: int, max_results: int, order_by: str | None = None) -> SearchResponse | None:
     body = {}
     if querytext:
         body = {"query": {"multi_match": {"query": querytext, "fields": GROUP_CONTENT_FIELDS}}}
@@ -324,7 +323,7 @@ async def search_groups(querytext: str, pagenum: int, max_results: int, order_by
     return await build_search_response(index=GROUPS_INDEX, body=body, pagenum=pagenum, max_results=max_results, clean=clean_group_out)
 
 
-async def search_user_groups(querytext: str, pagenum: int, max_results: int, order_by: Optional[str] = None) -> Optional[SearchResponse]:
+async def search_user_groups(querytext: str, pagenum: int, max_results: int, order_by: str | None = None) -> SearchResponse | None:
     body = {}
     if querytext:
         all_fields = USER_CONTENT_FIELDS + GROUP_CONTENT_FIELDS
@@ -381,8 +380,8 @@ async def rebuild_group_index(db: DBSession):
 
 
 async def rebuild_all_indexes(db: DBSession):
-    from wirecloud.platform.search import rebuild_workspace_index
     from wirecloud.catalogue.search import rebuild_resource_index
+    from wirecloud.platform.search import rebuild_workspace_index
 
     await rebuild_user_index(db)
     await rebuild_group_index(db)

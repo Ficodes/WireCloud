@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -19,21 +18,36 @@
 import os
 
 from bson import ObjectId
-from fastapi import APIRouter, Request, Body, Path, Response
+from fastapi import APIRouter, Body, Path, Request, Response
 
-from wirecloud.platform.markets.schemas import MarketData, MarketCreate, Market, PublishData, MarketPermissions
-from wirecloud.platform.markets import docs
-from wirecloud.platform.markets.crud import (get_markets_for_user, get_market_user, create_market,
-                                                 delete_market_by_name)
-from wirecloud.platform.markets.utils import get_market_managers
-from wirecloud.commons.auth.crud import get_user_by_username, get_user_with_all_info_by_username
-from wirecloud.commons.utils.http import produces, consumes, authentication_required, build_error_response
-from wirecloud.commons.auth.utils import UserDep, UserDepNoCSRF
-from wirecloud.commons.utils.wgt import WgtFile
-from wirecloud.catalogue.crud import get_catalogue_resource
-from wirecloud.catalogue import utils as catalogue
 from wirecloud import docs as root_docs
+from wirecloud.catalogue import utils as catalogue
+from wirecloud.catalogue.crud import get_catalogue_resource
+from wirecloud.commons.auth.crud import get_user_by_username, get_user_with_all_info_by_username
+from wirecloud.commons.auth.utils import UserDep, UserDepNoCSRF
+from wirecloud.commons.utils.http import (
+    authentication_required,
+    build_error_response,
+    consumes,
+    produces,
+)
+from wirecloud.commons.utils.wgt import WgtFile
 from wirecloud.database import DBDep
+from wirecloud.platform.markets import docs
+from wirecloud.platform.markets.crud import (
+    create_market,
+    delete_market_by_name,
+    get_market_user,
+    get_markets_for_user,
+)
+from wirecloud.platform.markets.schemas import (
+    Market,
+    MarketCreate,
+    MarketData,
+    MarketPermissions,
+    PublishData,
+)
+from wirecloud.platform.markets.utils import get_market_managers
 from wirecloud.translation import gettext as _
 
 router = APIRouter()
@@ -41,7 +55,7 @@ markets_router = APIRouter()
 
 
 @markets_router.get(
-    "/",
+    "",
     summary=docs.get_market_collection_summary,
     description=docs.get_market_collection_description,
     response_model=list[MarketData],
@@ -72,7 +86,7 @@ async def get_market_collection(db: DBDep, user: UserDepNoCSRF, _request: Reques
     return result
 
 @markets_router.post(
-    "/",
+    "",
     summary=docs.create_market_collection_summary,
     description=docs.create_market_collection_description,
     status_code=201,

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -21,6 +20,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from wirecloud.platform.theme import docs
+
 
 class ThemeInfo(BaseModel):
     name: str = Field(description=docs.theme_info_name_description)

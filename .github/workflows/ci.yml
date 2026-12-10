@@ -29,6 +29,9 @@ jobs:
           uv export --locked --no-emit-project --extra test -o /tmp/requirements.txt
           python -m pip install --require-hashes -r /tmp/requirements.txt
 
+      - name: Lint
+        run: ruff check --output-format=github .
+
       - name: Test without optional MCP dependencies
         run: python -m pytest tests -q
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from types import SimpleNamespace
 
@@ -72,7 +71,7 @@ def test_find_request_language_and_gettext_paths(monkeypatch, tmp_path):
     monkeypatch.setattr(translation.inspect, "stack", lambda: [mixed_frame])
     assert translation.find_request_language() == "es"
 
-    monkeypatch.setattr(translation.inspect, "stack", lambda: [])
+    monkeypatch.setattr(translation.inspect, "stack", list)
     assert translation.find_request_language() is None
 
     with pytest.raises(ValueError, match="request language"):

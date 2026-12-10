@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,22 +16,28 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import logging
-from typing import Optional
-from fastapi import APIRouter, Request, Query
-from fastapi.responses import Response
-from fastapi.exceptions import RequestValidationError
+
+from fastapi import APIRouter, Query, Request
 from fastapi.exception_handlers import http_exception_handler as default_http_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import Response
 from starlette.exceptions import HTTPException
 
 import settings as settings
-from wirecloud.commons.auth.utils import UserDepNoCSRF
-from wirecloud.commons.search import get_search_engine, is_available_search_engine, SearchResponse
-from wirecloud.commons.templates.tags import get_javascript_catalogue
-from wirecloud.commons import docs
 from wirecloud import docs as root_docs
-from wirecloud.commons.utils import mimeparser
-from wirecloud.commons.utils.http import produces, build_error_response, PermissionDenied, NotFound, ERROR_FORMATTERS
+from wirecloud.commons import docs
+from wirecloud.commons.auth.utils import UserDepNoCSRF
 from wirecloud.commons.exceptions import ErrorResponse
+from wirecloud.commons.search import SearchResponse, get_search_engine, is_available_search_engine
+from wirecloud.commons.templates.tags import get_javascript_catalogue
+from wirecloud.commons.utils import mimeparser
+from wirecloud.commons.utils.http import (
+    ERROR_FORMATTERS,
+    NotFound,
+    PermissionDenied,
+    build_error_response,
+    produces,
+)
 from wirecloud.database import DBDep
 from wirecloud.translation import gettext as _
 
@@ -101,7 +106,7 @@ async def general_exception_handler(request: Request, exc: Exception):
     error_msg = _('An unexpected error occurred')
 
     if settings.DEBUG:
-        error_msg = f"{error_msg}: {str(exc)}"
+        error_msg = f"{error_msg}: {exc!s}"
 
     return build_error_response(request, 500, error_msg)
 
@@ -139,10 +144,10 @@ def get_js_catalogue(themeactive: str, language: str):
 @produces(["application/json"])
 async def search_resources(db: DBDep, user: UserDepNoCSRF, request: Request,
                            namespace: str = Query(description=docs.get_search_resources_namespace_description),
-                           q: Optional[str] = Query(default='', description=docs.get_search_resources_q_description),
+                           q: str | None = Query(default='', description=docs.get_search_resources_q_description),
                            pagenum: int = Query(default=1, description=docs.get_search_resources_pagenum_description),
                            maxresults: int = Query(default=30, description=docs.get_search_resources_maxresults_description),
-                           orderby: Optional[str] = Query(default='', description=docs.get_search_resources_orderby_description)):
+                           orderby: str | None = Query(default='', description=docs.get_search_resources_orderby_description)):
 
     if not is_available_search_engine(namespace):
         return build_error_response(request, 422,  _(f'Invalid search namespace {namespace}'))

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,26 +15,36 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 import argparse
-import sys
-from contextlib import contextmanager
-from datetime import datetime, timezone
-from io import BytesIO
-from pathlib import Path
-from typing import Callable, Any, Optional
 import json
 import re
-from bson import ObjectId
+import sys
 import traceback
+from collections.abc import Callable
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from io import BytesIO
+from pathlib import Path
+from typing import Any
 
-from wirecloud.catalogue.utils import add_packaged_resource, create_widget_on_resource_creation, \
-    deploy_operators_on_resource_creation
+from bson import ObjectId
+
+from wirecloud.catalogue.utils import (
+    add_packaged_resource,
+    create_widget_on_resource_creation,
+    deploy_operators_on_resource_creation,
+)
 from wirecloud.commons.auth.crud import get_user_by_username
-from wirecloud.commons.utils.template.base import default_desktop_screen_size_id, \
-    is_legacy_default_screen_sizes
-from wirecloud.commons.utils.template.schemas.macdschemas import MACDWidget, MACDOperator, MACDMashup
-from wirecloud.platform.workspace.models import WorkspaceAccessPermissions, DBWorkspacePreference
-from wirecloud.platform.workspace.layout_migration import merge_existing_layouts, \
-    migrate_widget_positions_to_layouts
+from wirecloud.commons.utils.template.base import is_legacy_default_screen_sizes
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACDMashup,
+    MACDOperator,
+    MACDWidget,
+)
+from wirecloud.platform.workspace.layout_migration import (
+    merge_existing_layouts,
+    migrate_widget_positions_to_layouts,
+)
+from wirecloud.platform.workspace.models import DBWorkspacePreference, WorkspaceAccessPermissions
 
 try:
     import aiohttp
@@ -61,14 +70,14 @@ try:
 except ImportError:
     sqlite3 = None
 
-from wirecloud.database import get_session, commit, Id
+from wirecloud.database import Id, commit, get_session
 
 
 def _hash_password(password: str) -> str:
     """Hash a password using pbkdf2_sha256, compatible with Django's password hashing."""
     import os
-    from hashlib import pbkdf2_hmac
     from base64 import b64encode
+    from hashlib import pbkdf2_hmac
 
     iterations = 600000
     salt = b64encode(os.urandom(16)).decode('ascii').rstrip('=')[:22]
@@ -107,7 +116,7 @@ async def createsuperuser_cmd(args: argparse.Namespace) -> None:
             break
 
     async for session in get_session():
-        from wirecloud.commons.auth.crud import get_user_by_username, create_user
+        from wirecloud.commons.auth.crud import create_user, get_user_by_username
         from wirecloud.commons.auth.schemas import UserCreate
 
         existing = await get_user_by_username(session, username)
@@ -436,7 +445,7 @@ def _as_bool(value: Any) -> bool:
     return str(value).strip().lower() in {"1", "true", "yes", "on"}
 
 
-def _as_datetime(value: Any) -> Optional[datetime]:
+def _as_datetime(value: Any) -> datetime | None:
     """Normalize Django database datetime values across supported SQL backends."""
     if value is None:
         return None
@@ -447,7 +456,7 @@ def _as_datetime(value: Any) -> Optional[datetime]:
         timestamp = float(value)
         if abs(timestamp) >= 100_000_000_000:
             timestamp /= 1000
-        result = datetime.fromtimestamp(timestamp, timezone.utc)
+        result = datetime.fromtimestamp(timestamp, UTC)
     elif isinstance(value, str):
         normalized = value.strip()
         if not normalized:
@@ -459,7 +468,7 @@ def _as_datetime(value: Any) -> Optional[datetime]:
         raise TypeError(f"Unsupported datetime value: {value!r}")
 
     if result.tzinfo is None:
-        result = result.replace(tzinfo=timezone.utc)
+        result = result.replace(tzinfo=UTC)
     return result
 
 
@@ -609,9 +618,13 @@ async def _migrate_constants(db_connection, new_db_session, db_type: str) -> int
 
 
 async def _migrate_users_and_groups(db_connection, new_db_session, db_type: str) -> tuple[dict[int, str], dict[int, str]]:
-    from wirecloud.commons.auth.crud import create_user_db, create_group_if_not_exists, get_group_by_name
-    from wirecloud.commons.auth.schemas import Permission, UserCreate
+    from wirecloud.commons.auth.crud import (
+        create_group_if_not_exists,
+        create_user_db,
+        get_group_by_name,
+    )
     from wirecloud.commons.auth.models import Group
+    from wirecloud.commons.auth.schemas import Permission, UserCreate
 
     user_id_mapping = {}  # old_id -> new_id
     group_id_mapping = {}  # old_id -> new_id
@@ -953,10 +966,10 @@ async def _migrate_catalogue_resources(
     old_url: str, token: str, user_id_mapping: dict[int, str],
     group_id_mapping: dict[int, str], db_type: str
 ) -> dict[int, str]:
+    import settings
     from wirecloud.catalogue.crud import create_catalogue_resource, get_catalogue_resource
     from wirecloud.catalogue.schemas import CatalogueResourceCreate, CatalogueResourceType
     from wirecloud.commons.auth.crud import get_user_by_id
-    import settings
 
     resource_id_mapping = {}  # old_id -> new_id
 
@@ -1006,7 +1019,7 @@ async def _migrate_catalogue_resources(
                     version=resource['version'],
                     type=CatalogueResourceType(resource['type']),
                     public=resource['public'] if type(resource['public']) == bool else (str(resource['public']).lower() == "true" or str(resource['public']).lower() == "1"),
-                    creation_date=_as_datetime(resource['creation_date']) or datetime.now(timezone.utc),
+                    creation_date=_as_datetime(resource['creation_date']) or datetime.now(UTC),
                     template_uri=resource['template_uri'],
                     popularity=float(resource['popularity'] or 0.0),
                     description=description,
@@ -1102,7 +1115,7 @@ async def _migrate_catalogue_resources(
 
 def _migrate_prop_users(field: dict[str, Any], user_id_mapping: dict[int, str]) -> None:
     for prop_name, prop_value in field.items():
-        if not 'users' in prop_value:
+        if 'users' not in prop_value:
             prop_value['users'] = {}
 
         new_users = {}
@@ -1115,9 +1128,9 @@ def _migrate_prop_users(field: dict[str, Any], user_id_mapping: dict[int, str]) 
 
 def _migrate_prop_value_users(field: dict[str, Any], user_id_mapping: dict[int, str]) -> None:
     for prop_name, prop_value in field.items():
-        if not 'value' in prop_value:
+        if 'value' not in prop_value:
             prop_value['value'] = {}
-        if not 'users' in prop_value['value']:
+        if 'users' not in prop_value['value']:
             prop_value['value']['users'] = {}
 
         new_users = {}
@@ -1211,10 +1224,10 @@ async def _migrate_workspaces(
     old_url: str, token: str, user_id_mapping: dict[int, str],
     group_id_mapping: dict[int, str], resource_mapping: dict[int, str], db_type: str
 ) -> int:
-    from wirecloud.platform.workspace.crud import create_empty_workspace
-    from wirecloud.platform.workspace.utils import create_tab
     from wirecloud.commons.auth.crud import get_user_by_id
     from wirecloud.platform.iwidget.models import WidgetInstance
+    from wirecloud.platform.workspace.crud import create_empty_workspace
+    from wirecloud.platform.workspace.utils import create_tab
 
     workspace_count = 0
 
@@ -1260,7 +1273,7 @@ async def _migrate_workspaces(
                     continue
 
                 new_workspace.creation_date = (
-                    _as_datetime(workspace['creation_date']) or datetime.now(timezone.utc)
+                    _as_datetime(workspace['creation_date']) or datetime.now(UTC)
                 )
                 legacy_last_modified = (
                     _as_datetime(workspace['last_modified']) or new_workspace.creation_date
@@ -1431,10 +1444,10 @@ async def _migrate_workspaces(
 
                         # Fix old positions
                         positions = json.loads(iwidget['positions']) if iwidget['positions'] else {}
-                        if not 'configurations' in positions:
+                        if 'configurations' not in positions:
                             new_positions = {}
 
-                            if not 'widget' in positions:
+                            if 'widget' not in positions:
                                 print(f"    ⚠ Widget instance '{iwidget['name']}' has no position information, skipping")
                                 continue
 
@@ -1470,15 +1483,15 @@ async def _migrate_workspaces(
 
                         # Fix permissions
                         permissions = json.loads(iwidget['permissions']) if iwidget['permissions'] else {}
-                        if not 'viewer' in permissions:
+                        if 'viewer' not in permissions:
                             permissions['viewer'] = {}
 
-                        if not 'editor' in permissions:
+                        if 'editor' not in permissions:
                             permissions['editor'] = {}
 
                         # Create widget instance structure
                         widget_instance = {
-                            "id": f"{tab.id}-{str(iwidget_id)}",
+                            "id": f"{tab.id}-{iwidget_id!s}",
                             "resource": ObjectId(new_resource_id),
                             "widget_uri": iwidget['widget_uri'],
                             "title": iwidget['name'],
@@ -1534,10 +1547,10 @@ async def _migrate_workspaces(
                 try:
                     wiring_status = json.loads(workspace['wiring_status']) if workspace['wiring_status'] else {}
 
-                    if not 'version' in wiring_status or wiring_status['version'] != '2.0':
+                    if 'version' not in wiring_status or wiring_status['version'] != '2.0':
                         print(f"    ⚠ Unsupported wiring configuration version for workspace '{workspace['name']}', skipping wiring migration")
                     else:
-                        if not 'connections' in wiring_status:
+                        if 'connections' not in wiring_status:
                             wiring_status['connections'] = []
 
                         for connection in wiring_status['connections']:
@@ -1546,23 +1559,23 @@ async def _migrate_workspaces(
                             if connection['target']['type'] == 'widget':
                                 connection['target']['id'] = iwidget_mapping.get(int(connection['target']['id'])) or connection['target']['id']
 
-                        if not 'operators' in wiring_status:
+                        if 'operators' not in wiring_status:
                             wiring_status['operators'] = {}
 
                         for operator_id, operator in wiring_status['operators'].items():
                             _migrate_prop_value_users(operator['preferences'], user_id_mapping)
                             _migrate_prop_value_users(operator['properties'], user_id_mapping)
 
-                        if not 'visualdescription' in wiring_status:
+                        if 'visualdescription' not in wiring_status:
                             wiring_status['visualdescription'] = {}
 
-                        if not 'behaviours' in wiring_status['visualdescription']:
+                        if 'behaviours' not in wiring_status['visualdescription']:
                             wiring_status['visualdescription']['behaviours'] = []
 
-                        if not 'components' in wiring_status['visualdescription']:
+                        if 'components' not in wiring_status['visualdescription']:
                             wiring_status['visualdescription']['components'] = {}
 
-                        if not 'connections' in wiring_status['visualdescription']:
+                        if 'connections' not in wiring_status['visualdescription']:
                             wiring_status['visualdescription']['connections'] = []
 
                         for behaviour in wiring_status['visualdescription']['behaviours']:

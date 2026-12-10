@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -19,11 +18,11 @@
 import json
 from typing import Any
 
-from wirecloud.platform.plugins import get_workspace_preferences, get_tab_preferences
+from wirecloud.platform.plugins import get_tab_preferences, get_workspace_preferences
 from wirecloud.platform.preferences.schemas import WorkspacePreference
-from wirecloud.platform.workspace.models import DBWorkspacePreference
-from wirecloud.platform.workspace.models import Workspace, Tab
+from wirecloud.platform.workspace.models import DBWorkspacePreference, Tab, Workspace
 from wirecloud.settings import cache
+
 
 def make_workspace_preferences_cache_key(workspace: Workspace):
     return f'_workspace_preferences_cache/{workspace.id}/{workspace.last_modified}'

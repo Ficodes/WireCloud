@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -17,18 +16,17 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from fastapi import APIRouter, Request
-from typing import Optional
 
+from wirecloud.commons.auth.utils import SessionDepNoCSRF, UserDepNoCSRF
 from wirecloud.database import DBDep
 from wirecloud.platform.context.schemas import Context
 from wirecloud.platform.context.utils import get_platform_context, get_workspace_context_definitions
-from wirecloud.commons.auth.utils import SessionDepNoCSRF, UserDepNoCSRF
 
 router = APIRouter()
 
 
-@router.get("/", response_model=Context)
-async def get_context(db: DBDep, request: Request, user: UserDepNoCSRF, session: SessionDepNoCSRF, theme: Optional[str] = None):
+@router.get("", response_model=Context)
+async def get_context(db: DBDep, request: Request, user: UserDepNoCSRF, session: SessionDepNoCSRF, theme: str | None = None):
     context = Context(
         platform=await get_platform_context(db, request, user=user, session=session),
         workspace=get_workspace_context_definitions()

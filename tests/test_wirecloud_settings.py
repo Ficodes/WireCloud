@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 import builtins
 import types
@@ -9,7 +8,7 @@ from wirecloud import settings as imported_settings
 
 def _load_settings_bootstrap(monkeypatch, import_impl):
     source_path = imported_settings.__file__
-    with open(source_path, "r", encoding="utf-8") as f:
+    with open(source_path, encoding="utf-8") as f:
         source = f.read()
 
     original_import = builtins.__import__

@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from bson import ObjectId
@@ -82,7 +81,7 @@ async def test_get_market_user(db_session):
             "email": "alice@example.org",
             "is_staff": False,
             "is_active": True,
-            "date_joined": datetime.now(timezone.utc),
+            "date_joined": datetime.now(UTC),
             "idm_data": {},
             "user_permissions": [],
             "groups": [],

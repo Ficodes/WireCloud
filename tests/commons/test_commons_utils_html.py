@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from wirecloud.commons.utils import html
 from wirecloud.commons.utils.version import Version

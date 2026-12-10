@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from types import SimpleNamespace
 
@@ -23,7 +22,7 @@ def _patch_gettext(monkeypatch):
     monkeypatch.setattr(routes, "_", lambda text: text)
 
 
-@pytest.fixture()
+@pytest.fixture
 def auth_state():
     state = {
         "perms": set(),
@@ -100,31 +99,31 @@ async def test_workspace_collection_routes(app_client, db_session, monkeypatch, 
 
     monkeypatch.setattr(routes, "get_workspace_list", _list)
     monkeypatch.setattr(routes, "get_workspace_data", _data)
-    listed = await app_client.get("/api/workspaces/")
+    listed = await app_client.get("/api/workspaces")
     assert listed.status_code == 200
     assert len(listed.json()) == 1
 
     payload = {"name": "new-workspace", "title": "", "workspace": "", "mashup": "", "preferences": {}}
-    denied = await app_client.post("/api/workspaces/", json=payload)
+    denied = await app_client.post("/api/workspaces", json=payload)
     assert denied.status_code == 403
 
     auth_state["perms"].add("WORKSPACE.CREATE")
 
-    dry = await app_client.post("/api/workspaces/", json={**payload, "dry_run": True})
+    dry = await app_client.post("/api/workspaces", json={**payload, "dry_run": True})
     assert dry.status_code == 204
 
     async def _name_conflict(*_args, **_kwargs):
         return True
 
     monkeypatch.setattr(routes, "is_a_workspace_with_that_name", _name_conflict)
-    dry_conflict = await app_client.post("/api/workspaces/", json={**payload, "dry_run": True})
+    dry_conflict = await app_client.post("/api/workspaces", json={**payload, "dry_run": True})
     assert dry_conflict.status_code == 409
 
     async def _empty_none(*_args, **_kwargs):
         return None
 
     monkeypatch.setattr(routes, "create_empty_workspace", _empty_none)
-    conflict = await app_client.post("/api/workspaces/", json=payload)
+    conflict = await app_client.post("/api/workspaces", json=payload)
     assert conflict.status_code == 409
 
     async def _empty_workspace(*_args, **_kwargs):
@@ -140,12 +139,12 @@ async def test_workspace_collection_routes(app_client, db_session, monkeypatch, 
     async def _none():
         return None
 
-    created = await app_client.post("/api/workspaces/", json=payload)
+    created = await app_client.post("/api/workspaces", json=payload)
     assert created.status_code == 201
 
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _none())
     missing_source = await app_client.post(
-        "/api/workspaces/",
+        "/api/workspaces",
         json={"name": "clone", "title": "", "workspace": "507f1f77bcf86cd799439012", "mashup": "", "preferences": {}},
     )
     assert missing_source.status_code == 404
@@ -158,7 +157,7 @@ async def test_workspace_collection_routes(app_client, db_session, monkeypatch, 
         return value
 
     forbidden_clone = await app_client.post(
-        "/api/workspaces/",
+        "/api/workspaces",
         json={"name": "clone", "title": "", "workspace": "507f1f77bcf86cd799439012", "mashup": "", "preferences": {}},
     )
     assert forbidden_clone.status_code == 403
@@ -172,7 +171,7 @@ async def test_workspace_collection_routes(app_client, db_session, monkeypatch, 
         raise ValueError("bad")
 
     bad_create = await app_client.post(
-        "/api/workspaces/",
+        "/api/workspaces",
         json={"name": "clone", "title": "", "workspace": "507f1f77bcf86cd799439012", "mashup": "", "preferences": {}},
     )
     assert bad_create.status_code == 422
@@ -183,7 +182,7 @@ async def test_workspace_collection_routes(app_client, db_session, monkeypatch, 
         raise routes.MissingDependencies(["acme/widget/1.0.0"])
 
     missing_dep = await app_client.post(
-        "/api/workspaces/",
+        "/api/workspaces",
         json={"name": "clone", "title": "", "workspace": "507f1f77bcf86cd799439012", "mashup": "", "preferences": {}},
     )
     assert missing_dep.status_code == 422
@@ -204,15 +203,15 @@ async def test_workspace_entry_routes(app_client, db_session, monkeypatch):
     async def _ok():
         return routes.Response(status_code=200, content="{}", media_type="application/json")
 
-    by_id = await app_client.get("/api/workspace/507f1f77bcf86cd799439012/")
+    by_id = await app_client.get("/api/workspace/507f1f77bcf86cd799439012")
     assert by_id.status_code == 200
 
     monkeypatch.setattr(routes, "get_workspace_by_username_and_name", _ws)
-    by_name = await app_client.get("/api/workspace/alice/workspace/")
+    by_name = await app_client.get("/api/workspace/alice/workspace")
     assert by_name.status_code == 200
 
     monkeypatch.setattr(routes, "get_workspace_by_id", _none)
-    missing = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/", json={"name": "new"})
+    missing = await app_client.post("/api/workspace/507f1f77bcf86cd799439012", json={"name": "new"})
     assert missing.status_code == 404
 
     ws = _workspace(editable=False)
@@ -221,7 +220,7 @@ async def test_workspace_entry_routes(app_client, db_session, monkeypatch):
     async def _ws_val(v):
         return v
 
-    forbidden = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/", json={"name": "new"})
+    forbidden = await app_client.post("/api/workspace/507f1f77bcf86cd799439012", json={"name": "new"})
     assert forbidden.status_code == 403
 
     ws = _workspace(editable=True)
@@ -231,7 +230,7 @@ async def test_workspace_entry_routes(app_client, db_session, monkeypatch):
     async def _true():
         return True
 
-    conflict = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/", json={"name": "new"})
+    conflict = await app_client.post("/api/workspace/507f1f77bcf86cd799439012", json={"name": "new"})
     assert conflict.status_code == 409
 
     calls = {"n": 0}
@@ -242,20 +241,20 @@ async def test_workspace_entry_routes(app_client, db_session, monkeypatch):
     monkeypatch.setattr(routes, "is_a_workspace_with_that_name", lambda *_args, **_kwargs: _none())
     monkeypatch.setattr(routes, "change_workspace", _change_workspace)
     updated = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/",
+        "/api/workspace/507f1f77bcf86cd799439012",
         json={"title": "New title", "description": "d", "longdescription": "ld"},
     )
     assert updated.status_code == 204
     assert calls["n"] == 1
 
     monkeypatch.setattr(routes, "get_workspace_by_id", _none)
-    del_missing = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/")
+    del_missing = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012")
     assert del_missing.status_code == 404
 
     ws = _workspace(editable=False)
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda *_args, **_kwargs: True)
-    del_forbidden = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/")
+    del_forbidden = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012")
     assert del_forbidden.status_code == 403
 
     deleted = {"n": 0}
@@ -267,7 +266,7 @@ async def test_workspace_entry_routes(app_client, db_session, monkeypatch):
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda *_args, **_kwargs: True)
     monkeypatch.setattr(routes, "delete_workspace", _delete_workspace)
-    del_ok = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/")
+    del_ok = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012")
     assert del_ok.status_code == 204
     assert deleted["n"] == 1
 
@@ -277,7 +276,7 @@ async def test_tab_routes(app_client, db_session, monkeypatch):
         return None
 
     monkeypatch.setattr(routes, "get_workspace_by_id", _none)
-    missing_ws = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tabs/", json={"name": "", "title": ""})
+    missing_ws = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tabs", json={"name": "", "title": ""})
     assert missing_ws.status_code == 404
 
     ws = _workspace(editable=True)
@@ -286,20 +285,20 @@ async def test_tab_routes(app_client, db_session, monkeypatch):
     async def _ws_val(v):
         return v
 
-    malformed = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tabs/", json={"name": "", "title": ""})
+    malformed = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tabs", json={"name": "", "title": ""})
     assert malformed.status_code == 422
 
     ws = _workspace(editable=False)
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda *_args, **_kwargs: True)
-    forbidden = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tabs/", json={"name": "t2", "title": "T2"})
+    forbidden = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tabs", json={"name": "t2", "title": "T2"})
     assert forbidden.status_code == 403
 
     ws = _workspace(editable=True)
     ws.tabs["tab-1"] = SimpleNamespace(id="tab-1", name="dup", title="Dup", visible=False, widgets={})
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda *_args, **_kwargs: True)
-    conflict = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tabs/", json={"name": "dup", "title": "Dup"})
+    conflict = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tabs", json={"name": "dup", "title": "Dup"})
     assert conflict.status_code == 409
 
     async def _create_tab(*_args, **_kwargs):
@@ -310,50 +309,50 @@ async def test_tab_routes(app_client, db_session, monkeypatch):
 
     monkeypatch.setattr(routes, "create_tab", _create_tab)
     monkeypatch.setattr(routes, "get_tab_data", _tab_data)
-    created = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tabs/", json={"name": "new-tab", "title": ""})
+    created = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tabs", json={"name": "new-tab", "title": ""})
     assert created.status_code == 201
 
     monkeypatch.setattr(routes, "get_workspace_by_id", _none)
-    get_missing = await app_client.get("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/")
+    get_missing = await app_client.get("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0")
     assert get_missing.status_code == 404
 
     ws = _workspace(accessible=False)
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
-    get_forbidden = await app_client.get("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/")
+    get_forbidden = await app_client.get("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0")
     assert get_forbidden.status_code == 403
 
     ws = _workspace(accessible=True)
     ws.tabs = {}
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
-    get_missing_tab = await app_client.get("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/")
+    get_missing_tab = await app_client.get("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0")
     assert get_missing_tab.status_code == 404
 
     ws = _workspace(accessible=True)
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
     monkeypatch.setattr(routes, "get_tab_data", _tab_data)
-    get_ok = await app_client.get("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/")
+    get_ok = await app_client.get("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0")
     assert get_ok.status_code == 200
 
     monkeypatch.setattr(routes, "get_workspace_by_id", _none)
-    upd_missing = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/", json={"name": "x", "title": "x"})
+    upd_missing = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0", json={"name": "x", "title": "x"})
     assert upd_missing.status_code == 404
 
     ws = _workspace(editable=False)
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda *_args, **_kwargs: True)
-    upd_forbidden = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/", json={"name": "x", "title": "x"})
+    upd_forbidden = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0", json={"name": "x", "title": "x"})
     assert upd_forbidden.status_code == 403
 
     ws = _workspace(editable=True)
     ws.tabs = {}
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
-    upd_missing_tab = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/", json={"name": "x", "title": "x"})
+    upd_missing_tab = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0", json={"name": "x", "title": "x"})
     assert upd_missing_tab.status_code == 404
 
     ws = _workspace(editable=True)
     ws.tabs["tab-1"] = SimpleNamespace(id="tab-1", name="dup", title="Dup", visible=False, widgets={})
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
-    upd_conflict = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/", json={"name": "dup", "title": "x"})
+    upd_conflict = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0", json={"name": "dup", "title": "x"})
     assert upd_conflict.status_code == 409
 
     visible_calls = {"n": 0}
@@ -366,38 +365,38 @@ async def test_tab_routes(app_client, db_session, monkeypatch):
 
     monkeypatch.setattr(routes, "set_visible_tab", _set_visible)
     monkeypatch.setattr(routes, "change_tab", _change_tab)
-    upd_ok = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/", json={"name": "renamed", "title": "Renamed", "visible": True})
+    upd_ok = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0", json={"name": "renamed", "title": "Renamed", "visible": True})
     assert upd_ok.status_code == 204
     assert visible_calls["n"] == 1
 
     monkeypatch.setattr(routes, "get_workspace_by_id", _none)
-    del_missing_ws = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/")
+    del_missing_ws = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0")
     assert del_missing_ws.status_code == 404
 
     ws = _workspace(editable=True)
     ws.tabs = {}
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
-    del_missing_tab = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/")
+    del_missing_tab = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0")
     assert del_missing_tab.status_code == 404
 
     ws = _workspace(editable=False)
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda *_args, **_kwargs: True)
-    del_forbidden = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/")
+    del_forbidden = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0")
     assert del_forbidden.status_code == 403
 
     ws = _workspace(editable=True)
     ws.tabs = {"tab-0": ws.tabs["tab-0"]}
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda *_args, **_kwargs: True)
-    del_single = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/")
+    del_single = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0")
     assert del_single.status_code == 403
 
     ws = _workspace(editable=True)
     ws.tabs["tab-0"].widgets = {"w1": SimpleNamespace(read_only=True)}
     ws.tabs["tab-1"] = SimpleNamespace(id="tab-1", name="tab1", title="Tab1", visible=False, widgets={})
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
-    del_readonly = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/")
+    del_readonly = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0")
     assert del_readonly.status_code == 403
 
     ws = _workspace(editable=True)
@@ -409,7 +408,7 @@ async def test_tab_routes(app_client, db_session, monkeypatch):
 
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
     monkeypatch.setattr(routes, "change_workspace", _change_workspace)
-    del_ok = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/")
+    del_ok = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0")
     assert del_ok.status_code == 204
     assert changed["n"] == 1
 
@@ -421,7 +420,7 @@ async def test_merge_publish_and_helpers_routes(app_client, db_session, monkeypa
         return None
 
     monkeypatch.setattr(routes, "get_workspace_by_id", _none)
-    missing = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge/", json={"workspace": "", "mashup": "a/b/1.0.0"})
+    missing = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge", json={"workspace": "", "mashup": "a/b/1.0.0"})
     assert missing.status_code == 404
 
     ws = _workspace(editable=False)
@@ -431,33 +430,33 @@ async def test_merge_publish_and_helpers_routes(app_client, db_session, monkeypa
         return v
 
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda *_args, **_kwargs: True)
-    forbidden = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge/", json={"workspace": "", "mashup": "a/b/1.0.0"})
+    forbidden = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge", json={"workspace": "", "mashup": "a/b/1.0.0"})
     assert forbidden.status_code == 403
 
     ws = _workspace(editable=True)
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
     monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda *_args, **_kwargs: True)
-    missing_params = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge/", json={"workspace": "", "mashup": ""})
+    missing_params = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge", json={"workspace": "", "mashup": ""})
     assert missing_params.status_code == 422
-    both_params = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge/", json={"workspace": "x", "mashup": "a/b/1.0.0"})
+    both_params = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge", json={"workspace": "x", "mashup": "a/b/1.0.0"})
     assert both_params.status_code == 422
-    invalid_mashup = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge/", json={"workspace": "", "mashup": "invalid"})
+    invalid_mashup = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge", json={"workspace": "", "mashup": "invalid"})
     assert invalid_mashup.status_code == 422
 
     monkeypatch.setattr(routes, "get_catalogue_resource", _none)
-    mashup_not_found = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge/", json={"workspace": "", "mashup": "a/b/1.0.0"})
+    mashup_not_found = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge", json={"workspace": "", "mashup": "a/b/1.0.0"})
     assert mashup_not_found.status_code == 404
 
     async def _resource():
         return SimpleNamespace(is_available_for=lambda _user: False, resource_type=lambda: "mashup")
 
     monkeypatch.setattr(routes, "get_catalogue_resource", lambda *_args, **_kwargs: _resource())
-    mashup_unavailable = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge/", json={"workspace": "", "mashup": "a/b/1.0.0"})
+    mashup_unavailable = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge", json={"workspace": "", "mashup": "a/b/1.0.0"})
     assert mashup_unavailable.status_code == 404
 
     auth_state["perms"] = set()
     denied_publish = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/publish/",
+        "/api/workspace/507f1f77bcf86cd799439012/publish",
         files={"json": (None, "{\"type\":\"mashup\",\"name\":\"x\",\"vendor\":\"v\",\"version\":\"1.0\"}")},
     )
     assert denied_publish.status_code == 403
@@ -465,7 +464,7 @@ async def test_merge_publish_and_helpers_routes(app_client, db_session, monkeypa
     auth_state["perms"] = {"WORKSPACE.PUBLISH"}
     monkeypatch.setattr(routes, "is_valid_vendor", lambda _v: False)
     invalid_vendor = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/publish/",
+        "/api/workspace/507f1f77bcf86cd799439012/publish",
         files={"json": (None, "{\"type\":\"mashup\",\"name\":\"x\",\"vendor\":\"v\",\"version\":\"1.0\"}")},
     )
     assert invalid_vendor.status_code == 400
@@ -473,7 +472,7 @@ async def test_merge_publish_and_helpers_routes(app_client, db_session, monkeypa
     monkeypatch.setattr(routes, "is_valid_vendor", lambda _v: True)
     monkeypatch.setattr(routes, "is_valid_name", lambda _v: False)
     invalid_name = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/publish/",
+        "/api/workspace/507f1f77bcf86cd799439012/publish",
         files={"json": (None, "{\"type\":\"mashup\",\"name\":\"x\",\"vendor\":\"v\",\"version\":\"1.0\"}")},
     )
     assert invalid_name.status_code == 400
@@ -481,7 +480,7 @@ async def test_merge_publish_and_helpers_routes(app_client, db_session, monkeypa
     monkeypatch.setattr(routes, "is_valid_name", lambda _v: True)
     monkeypatch.setattr(routes, "is_valid_version", lambda _v: False)
     invalid_version = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/publish/",
+        "/api/workspace/507f1f77bcf86cd799439012/publish",
         files={"json": (None, "{\"type\":\"mashup\",\"name\":\"x\",\"vendor\":\"v\",\"version\":\"1.0\"}")},
     )
     assert invalid_version.status_code == 400
@@ -489,7 +488,7 @@ async def test_merge_publish_and_helpers_routes(app_client, db_session, monkeypa
     monkeypatch.setattr(routes, "is_valid_version", lambda _v: True)
     monkeypatch.setattr(routes, "get_workspace_by_id", _none)
     missing_workspace = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/publish/",
+        "/api/workspace/507f1f77bcf86cd799439012/publish",
         files={"json": (None, "{\"type\":\"mashup\",\"name\":\"x\",\"vendor\":\"v\",\"version\":\"1.0\"}")},
     )
     assert missing_workspace.status_code == 404
@@ -497,7 +496,7 @@ async def test_merge_publish_and_helpers_routes(app_client, db_session, monkeypa
     ws = _workspace(editable=False, creator="another-user")
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
     forbidden_workspace = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/publish/",
+        "/api/workspace/507f1f77bcf86cd799439012/publish",
         files={"json": (None, "{\"type\":\"mashup\",\"name\":\"x\",\"vendor\":\"v\",\"version\":\"1.0\"}")},
     )
     assert forbidden_workspace.status_code == 403
@@ -537,7 +536,7 @@ async def test_merge_publish_and_helpers_routes(app_client, db_session, monkeypa
     monkeypatch.setattr(routes, "TemplateParser", _FakeTemplateParser)
     monkeypatch.setattr(routes, "check_mashup_dependencies", _deps_ok)
     monkeypatch.setattr(routes, "fill_workspace_using_template", _fill_ok)
-    merge_ok = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge/", json={"workspace": "", "mashup": "a/b/1.0.0"})
+    merge_ok = await app_client.post("/api/workspace/507f1f77bcf86cd799439012/merge", json={"workspace": "", "mashup": "a/b/1.0.0"})
     assert merge_ok.status_code == 204
 
     # Merge success using workspace source
@@ -555,7 +554,7 @@ async def test_merge_publish_and_helpers_routes(app_client, db_session, monkeypa
         return SimpleNamespace(model_dump_json=lambda: "{}")
 
     merge_workspace_ok = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/merge/",
+        "/api/workspace/507f1f77bcf86cd799439012/merge",
         json={"workspace": "507f1f77bcf86cd799439099", "mashup": ""},
     )
     assert merge_workspace_ok.status_code == 204
@@ -612,7 +611,7 @@ async def test_merge_publish_and_helpers_routes(app_client, db_session, monkeypa
         "\"longdescription\":\"Long desc\",\"embedded\":[{\"vendor\":\"v\",\"name\":\"e\",\"version\":\"1.0\",\"src\":\"macs/v_e_1.0.wgt\"}]}"
     )
     publish_ok = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/publish/",
+        "/api/workspace/507f1f77bcf86cd799439012/publish",
         files={
             "json": (None, json_payload),
             "image": ("img.png", b"img", "image/png"),
@@ -643,7 +642,7 @@ async def test_routes_remaining_branches(app_client, db_session, monkeypatch, au
 
     monkeypatch.setattr(routes, "create_workspace", _create_ok)
     mashup_create = await app_client.post(
-        "/api/workspaces/",
+        "/api/workspaces",
         json={"name": "new", "title": "", "workspace": "", "mashup": "acme/mashup/1.0.0", "preferences": {"x": {"value": "1", "inherit": False}}},
     )
     assert mashup_create.status_code == 201
@@ -653,14 +652,14 @@ async def test_routes_remaining_branches(app_client, db_session, monkeypatch, au
 
     monkeypatch.setattr(routes, "create_workspace", _create_none)
     conflict = await app_client.post(
-        "/api/workspaces/",
+        "/api/workspaces",
         json={"name": "new", "title": "", "workspace": "", "mashup": "acme/mashup/1.0.0", "preferences": {}},
     )
     assert conflict.status_code == 409
 
     monkeypatch.setattr(routes, "create_workspace", _create_ok)
     dry_run = await app_client.post(
-        "/api/workspaces/",
+        "/api/workspaces",
         json={"name": "new", "title": "", "workspace": "", "mashup": "acme/mashup/1.0.0", "preferences": {}, "dry_run": True},
     )
     assert dry_run.status_code == 204
@@ -670,7 +669,7 @@ async def test_routes_remaining_branches(app_client, db_session, monkeypatch, au
     monkeypatch.setattr(routes, "is_a_workspace_with_that_name", lambda *_args, **_kwargs: _none())
     monkeypatch.setattr(routes, "change_workspace", lambda *_args, **_kwargs: _none())
     renamed = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/",
+        "/api/workspace/507f1f77bcf86cd799439012",
         json={"name": "renamed", "title": "", "description": "", "longdescription": ""},
     )
     assert renamed.status_code == 204
@@ -679,7 +678,7 @@ async def test_routes_remaining_branches(app_client, db_session, monkeypatch, au
     monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _ws_val(ws))
     monkeypatch.setattr(routes, "change_tab", lambda *_args, **_kwargs: _none())
     tab_hide = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/",
+        "/api/workspace/507f1f77bcf86cd799439012/tab/tab-0",
         json={"name": "", "title": "", "visible": False},
     )
     assert tab_hide.status_code == 204
@@ -694,7 +693,7 @@ async def test_routes_remaining_branches(app_client, db_session, monkeypatch, au
 
     monkeypatch.setattr(routes, "get_workspace_by_id", _workspace_lookup)
     missing_from = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/merge/",
+        "/api/workspace/507f1f77bcf86cd799439012/merge",
         json={"workspace": "507f1f77bcf86cd799439099", "mashup": ""},
     )
     assert missing_from.status_code == 404
@@ -708,7 +707,7 @@ async def test_routes_remaining_branches(app_client, db_session, monkeypatch, au
 
     monkeypatch.setattr(routes, "get_workspace_by_id", _workspace_lookup_forbidden)
     forbidden_from = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/merge/",
+        "/api/workspace/507f1f77bcf86cd799439012/merge",
         json={"workspace": "507f1f77bcf86cd799439099", "mashup": ""},
     )
     assert forbidden_from.status_code == 403
@@ -730,7 +729,7 @@ async def test_routes_remaining_branches(app_client, db_session, monkeypatch, au
 
     monkeypatch.setattr(routes, "check_mashup_dependencies", _missing_deps)
     merge_missing_deps = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/merge/",
+        "/api/workspace/507f1f77bcf86cd799439012/merge",
         json={"workspace": "507f1f77bcf86cd799439099", "mashup": ""},
     )
     assert merge_missing_deps.status_code == 422
@@ -738,7 +737,7 @@ async def test_routes_remaining_branches(app_client, db_session, monkeypatch, au
     auth_state["perms"] = {"WORKSPACE.PUBLISH"}
     monkeypatch.setattr(routes, "check_json_fields", lambda *_args, **_kwargs: ["name"])
     malformed_json = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/publish/",
+        "/api/workspace/507f1f77bcf86cd799439012/publish",
         files={"json": (None, "{\"type\":\"mashup\",\"name\":\"x\",\"vendor\":\"v\",\"version\":\"1.0\"}")},
     )
     assert malformed_json.status_code == 400
@@ -761,7 +760,7 @@ async def test_routes_branch_only_paths(app_client, db_session, monkeypatch, aut
         return _CacheableResponse("{\"id\":\"ok\"}")
 
     title_given = await app_client.post(
-        "/api/workspaces/",
+        "/api/workspaces",
         json={"name": "new-workspace", "title": "Title", "workspace": "", "mashup": "", "preferences": {}},
     )
     assert title_given.status_code == 201
@@ -778,7 +777,7 @@ async def test_routes_branch_only_paths(app_client, db_session, monkeypatch, aut
     monkeypatch.setattr(routes, "get_workspace_by_id", _ws)
     monkeypatch.setattr(routes, "change_workspace", _change_workspace)
     no_change = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/",
+        "/api/workspace/507f1f77bcf86cd799439012",
         json={"name": "", "title": "", "description": "", "longdescription": ""},
     )
     assert no_change.status_code == 204
@@ -803,7 +802,7 @@ async def test_routes_branch_only_paths(app_client, db_session, monkeypatch, aut
         del_calls["n"] += 1
 
     monkeypatch.setattr(routes, "change_workspace", _change_ws_del)
-    deleted = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0/")
+    deleted = await app_client.delete("/api/workspace/507f1f77bcf86cd799439012/tab/tab-0")
     assert deleted.status_code == 204
     assert del_calls["n"] == 1
 
@@ -854,7 +853,51 @@ async def test_routes_branch_only_paths(app_client, db_session, monkeypatch, aut
     monkeypatch.setattr(routes, "get_local_catalogue", lambda: _LocalCatalogue())
 
     publish_no_optional = await app_client.post(
-        "/api/workspace/507f1f77bcf86cd799439012/publish/",
+        "/api/workspace/507f1f77bcf86cd799439012/publish",
         files={"json": (None, "{\"type\":\"mashup\",\"name\":\"x\",\"vendor\":\"v\",\"version\":\"1.0\",\"longdescription\":\"\"}")},
     )
     assert publish_no_optional.status_code == 201
+
+
+async def test_api_paths_with_a_trailing_slash_are_answered_directly(app_client, db_session, monkeypatch):
+    # Routes are declared without a trailing slash; the form with one, used by
+    # earlier versions, gets the same answer and no redirect.
+    async def _list(*_args, **_kwargs):
+        return []
+
+    monkeypatch.setattr(routes, "get_workspace_list", _list)
+    for path in ("/api/workspaces", "/api/workspaces/"):
+        response = await app_client.get(path)
+        assert response.status_code == 200, path
+        assert response.json() == []
+
+    payload = {"name": "", "title": "", "workspace": "", "mashup": "", "preferences": {}}
+    for path in ("/api/workspaces", "/api/workspaces/"):
+        response = await app_client.post(path, json=payload)
+        assert response.status_code not in (301, 302, 307, 308), path
+
+
+async def test_workspace_called_resources_is_found_by_owner_and_name(app_client, db_session, monkeypatch):
+    # /api/workspace/{workspace_id}/resources only matches a workspace id, so it
+    # does not hide /api/workspace/{owner}/{name} for a workspace named "resources".
+    ws = _workspace()
+    seen = []
+
+    async def _ws(_db, owner, name):
+        seen.append((owner, name))
+        return ws
+
+    async def _ok():
+        return routes.Response(status_code=200, content="{}", media_type="application/json")
+
+    monkeypatch.setattr(routes, "get_workspace_by_username_and_name", _ws)
+    monkeypatch.setattr(routes, "get_workspace_entry", lambda *_args, **_kwargs: _ok())
+    for path in ("/api/workspace/alice/resources", "/api/workspace/alice/resources/"):
+        response = await app_client.get(path)
+        assert response.status_code == 200, path
+    assert seen == [("alice", "resources"), ("alice", "resources")]
+
+
+def test_api_routes_are_declared_without_a_trailing_slash():
+    paths = [getattr(route, "path", "") for route in app.routes]
+    assert [path for path in paths if path.startswith("/api/") and path.endswith("/")] == []

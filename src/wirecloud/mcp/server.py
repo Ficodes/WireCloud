@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,7 +17,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional, Union
+from typing import Any
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
@@ -27,7 +26,7 @@ from pydantic import ValidationError
 
 from wirecloud.mcp import docs
 from wirecloud.mcp.handlers import make_handler, tool_error
-from wirecloud.mcp.tools import READ, TOOLS, TOOL_MAP
+from wirecloud.mcp.tools import READ, TOOL_MAP, TOOLS
 
 SERVER_INSTRUCTIONS = docs.server_instructions
 
@@ -64,8 +63,8 @@ class WireCloudMCPServer(MCPServer):
         ]
 
     async def call_tool(
-        self, name: str, arguments: dict[str, Any], context: Optional[Context[Any, Any]]
-    ) -> Union[CallToolResult, InputRequiredResult]:
+        self, name: str, arguments: dict[str, Any], context: Context[Any, Any] | None
+    ) -> CallToolResult | InputRequiredResult:
         spec = TOOL_MAP.get(name)
         if spec is not None:
             try:

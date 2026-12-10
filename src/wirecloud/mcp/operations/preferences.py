@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,7 +17,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Union
+from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException
 
@@ -42,7 +41,7 @@ WRITE_OPERATIONS = {
 }
 
 
-def target_arguments(args: schemas.Preferences) -> dict[str, Union[Id, str]]:
+def target_arguments(args: schemas.Preferences) -> dict[str, Id | str]:
     if (args.target != "platform" and not args.workspace_id) or (args.target == "tab" and not args.tab_id):
         raise HTTPException(422, "Workspace and tab IDs are required for this preference target")
 

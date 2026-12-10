@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,43 +15,64 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import zipfile
+import errno
 import logging
-from typing import Union, Optional
+import os
+import zipfile
 
 import orjson
-from fastapi import APIRouter, Request, Response, Query, UploadFile, Path
+from fastapi import APIRouter, Path, Query, Request, Response, UploadFile
 from fastapi.responses import StreamingResponse
+from starlette.convertors import Convertor, register_url_convertor
 
-import errno
-import os
-
+from wirecloud import docs as root_docs
 from wirecloud.catalogue import utils as catalogue_utils
+from wirecloud.catalogue.crud import (
+    delete_catalogue_resources,
+    delete_resource_if_not_used,
+    get_catalogue_resource,
+    get_catalogue_resource_by_id,
+    get_catalogue_resource_versions_for_user,
+    get_user_catalogue_resource,
+    get_user_catalogue_resources,
+    uninstall_resource_to_user,
+)
 from wirecloud.catalogue.schemas import CatalogueResourceDeleteResults, CatalogueResourceType
 from wirecloud.catalogue.search import add_resource_to_index, delete_resource_from_index
-from wirecloud.commons.auth.crud import get_user_by_username, get_group_by_name, \
-    get_top_group_organization
+from wirecloud.commons.auth.crud import (
+    get_group_by_name,
+    get_top_group_organization,
+    get_user_by_username,
+)
 from wirecloud.commons.auth.schemas import UserAll
+from wirecloud.commons.auth.utils import UserDep, UserDepNoCSRF
+from wirecloud.commons.utils.http import (
+    NotFound,
+    authentication_required,
+    build_downloadfile_response,
+    build_error_response,
+    consumes,
+    produces,
+)
 from wirecloud.commons.utils.template import TemplateParseException, UnsupportedFeature
-from wirecloud.commons.utils.template.schemas.macdschemas import MACD, Vendor, Name, Version
-from wirecloud.commons.auth.utils import UserDepNoCSRF, UserDep
-from wirecloud.commons.utils.http import produces, NotFound, build_error_response, authentication_required, \
-    consumes, build_downloadfile_response
-from wirecloud.catalogue.crud import get_catalogue_resource_versions_for_user, get_catalogue_resource_by_id, \
-    get_catalogue_resource, get_user_catalogue_resource, get_user_catalogue_resources, \
-    delete_catalogue_resources, uninstall_resource_to_user, delete_resource_if_not_used
-from wirecloud.commons.utils.wgt import WgtFile, InvalidContents
+from wirecloud.commons.utils.template.schemas.macdschemas import MACD, Name, Vendor, Version
+from wirecloud.commons.utils.wgt import InvalidContents, WgtFile
+from wirecloud.database import DBDep, DBSession, Id
 from wirecloud.platform.localcatalogue import docs
-from wirecloud.database import DBDep, Id, DBSession
-from wirecloud.platform.localcatalogue.schemas import MultipleResourcesInstalledResponse, ResourceCreateData, \
-    MassiveUpdateResponse
+from wirecloud.platform.localcatalogue.schemas import (
+    MassiveUpdateResponse,
+    MultipleResourcesInstalledResponse,
+    ResourceCreateData,
+)
 from wirecloud.platform.localcatalogue.utils import fix_dev_version, install_component
-from wirecloud.platform.workspace.crud import get_workspace_by_id, update_all_workspaces_with_resources
+from wirecloud.platform.workspace.crud import (
+    get_workspace_by_id,
+    update_all_workspaces_with_resources,
+)
 from wirecloud.platform.workspace.models import Workspace
-from wirecloud.proxy.routes import parse_context_from_referer, WIRECLOUD_PROXY
+from wirecloud.proxy.routes import WIRECLOUD_PROXY, parse_context_from_referer
 from wirecloud.proxy.schemas import ProxyRequestData
 from wirecloud.translation import gettext as _
-from wirecloud import docs as root_docs
 
 logger = logging.getLogger(__name__)
 
@@ -61,8 +81,24 @@ resources_router = APIRouter()
 workspace_router = APIRouter()
 
 
+class ObjectIdConvertor(Convertor):
+    regex = "[0-9a-fA-F]{24}"
+
+    def convert(self, value: str) -> str:
+        return value
+
+    def to_string(self, value: str) -> str:
+        return value
+
+
+# /api/workspace/{workspace_id}/resources has the same shape as
+# /api/workspace/{owner}/{name}: only match it with a workspace id, so a
+# workspace called "resources" can still be read by owner and name.
+register_url_convertor("objectid", ObjectIdConvertor())
+
+
 @resources_router.get(
-    "/",
+    "",
     response_model=dict[str, MACD],
     summary=docs.get_resource_collection_summary,
     description=docs.get_resource_collection_description,
@@ -88,8 +124,8 @@ async def get_resource_collection(db: DBDep, user: UserDepNoCSRF, request: Reque
     return resources
 
 @resources_router.post(
-    "/",
-    response_model=Union[MACD, MultipleResourcesInstalledResponse],
+    "",
+    response_model=MACD | MultipleResourcesInstalledResponse,
     summary=docs.create_resource_summary,
     description=docs.create_resource_description,
     responses={
@@ -139,8 +175,8 @@ async def get_resource_collection(db: DBDep, user: UserDepNoCSRF, request: Reque
 async def create_resource(db: DBDep, user: UserDep, request: Request,
                           force_create: bool = Query(False, description=docs.create_resource_force_create_parameter_description),
                           public: bool = Query(False, description=docs.create_resource_public_parameter_description),
-                          users: Union[list[str], None] = Query(None, description=docs.create_resource_users_parameter_description),
-                          groups: Union[list[str], None] = Query(None, description=docs.create_resource_groups_parameter_description),
+                          users: list[str] | None = Query(None, description=docs.create_resource_users_parameter_description),
+                          groups: list[str] | None = Query(None, description=docs.create_resource_groups_parameter_description),
                           install_embedded_resources: bool = Query(False, description=docs.create_resource_install_embedded_resources_parameter_description)):
     if not user.has_perm("COMPONENT.INSTALL") and not user.is_superuser:
         return build_error_response(request, 403, _('You do not have permission to install components'))
@@ -157,7 +193,7 @@ async def create_resource(db: DBDep, user: UserDep, request: Request,
         group_list = set(group.strip() for group in request.POST.get('groups', '').split(',') if group != "")
         install_embedded_resources = form_data.get("install_embedded_resources", "false").lower() == "true"
 
-        if not "file" in form_data or not isinstance(form_data["file"], UploadFile):
+        if "file" not in form_data or not isinstance(form_data["file"], UploadFile):
             return build_error_response(request, 400, _("Missing component file in the request"))
 
         downloaded_file = await form_data["file"].read()
@@ -240,7 +276,7 @@ async def create_resource(db: DBDep, user: UserDep, request: Request,
         elif not added:
             status_code = 200
     except zipfile.BadZipfile as e:
-        return build_error_response(request, 400, _('The uploaded file is not a valid zip file'), details="{}".format(e))
+        return build_error_response(request, 400, _('The uploaded file is not a valid zip file'), details=f"{e}")
     except OSError as e:
         if e.errno == errno.EACCES:
             return build_error_response(request, 500, _('Error writing the resource into the filesystem. Please, contact the server administrator.'))
@@ -318,7 +354,7 @@ async def get_resource_entry(db: DBDep, user: UserDepNoCSRF, request: Request,
     return response
 
 
-async def delete_resources(db: DBSession, user: UserAll, request: Request, vendor: str, name: str, version: Optional[str],
+async def delete_resources(db: DBSession, user: UserAll, request: Request, vendor: str, name: str, version: str | None,
                            allusers: bool, affected: bool) -> Response:
     if allusers and not user.is_superuser and not user.has_perm("COMPONENT.DELETE"):
         return build_error_response(request, 403, _('You are not allowed to delete resources'))
@@ -464,7 +500,7 @@ async def get_resource_description(db: DBDep, request: Request, user: UserDepNoC
 
 
 @workspace_router.get(
-    "/{workspace_id}/resources",
+    "/{workspace_id:objectid}/resources",
     summary=docs.get_workspace_resource_collection_summary,
     description=docs.get_workspace_resource_collection_description,
     response_description=docs.get_workspace_resource_collection_response_description,
@@ -492,7 +528,7 @@ async def get_workspace_resource_collection(db: DBDep, user: UserDepNoCSRF, requ
     result = {}
     for tab in workspace.tabs.values():
         for widget in tab.widgets.values():
-            if not widget.id in widgets:
+            if widget.id not in widgets:
                 resource = await get_catalogue_resource_by_id(db, widget.resource)
                 if resource:
                     options = resource.get_processed_info(request, process_urls=process_urls,

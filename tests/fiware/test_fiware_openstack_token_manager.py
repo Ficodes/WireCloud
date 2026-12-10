@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -68,7 +67,7 @@ def _sample_user(idm_data=None, username="user1"):
         is_superuser=False,
         is_staff=False,
         is_active=True,
-        date_joined=datetime.now(timezone.utc),
+        date_joined=datetime.now(UTC),
         last_login=None,
         idm_data=idm_data or {},
         groups=[],
@@ -156,7 +155,7 @@ async def test_manager_get_token_paths(monkeypatch):
 
     monkeypatch.setattr(settings, "OID_CONNECT_ENABLED", True)
     monkeypatch.setattr(settings, "OID_CONNECT_PLUGIN", "fiware")
-    monkeypatch.setattr(otm, "get_idm_get_token_functions", lambda: {})
+    monkeypatch.setattr(otm, "get_idm_get_token_functions", dict)
     with pytest.raises(Exception, match="OIDC provider is not configured correctly"):
         await manager.get_token(SimpleNamespace(), _sample_user({"fiware": {"idm_token": "r0"}}), "tenant-a")
 

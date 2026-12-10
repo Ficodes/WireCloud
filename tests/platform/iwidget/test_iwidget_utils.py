@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 
 from types import SimpleNamespace
 
@@ -15,7 +14,11 @@ from wirecloud.platform.iwidget.models import (
     WidgetPermissionsConfig,
     WidgetVariables,
 )
-from wirecloud.platform.iwidget.schemas import WidgetInstanceDataCreate, WidgetInstanceDataUpdate, WidgetLayoutUpdate
+from wirecloud.platform.iwidget.schemas import (
+    WidgetInstanceDataCreate,
+    WidgetInstanceDataUpdate,
+    WidgetLayoutUpdate,
+)
 
 
 @pytest.fixture(autouse=True)

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -18,27 +17,38 @@
 
 from typing import Any
 
-from fastapi import APIRouter, Request, Body, Path, Response
+from fastapi import APIRouter, Body, Path, Request, Response
 
+from wirecloud import docs as root_docs
 from wirecloud.catalogue.crud import get_catalogue_resource_by_id
 from wirecloud.commons.auth.utils import UserDep, UserDepNoCSRF
-from wirecloud.commons.utils.http import authentication_required, build_error_response, consumes, NotFound
+from wirecloud.commons.utils.http import (
+    NotFound,
+    authentication_required,
+    build_error_response,
+    consumes,
+)
 from wirecloud.database import DBDep, Id
-from wirecloud import docs as root_docs
 from wirecloud.platform.iwidget import docs
-from wirecloud.platform.iwidget.schemas import WidgetInstanceData, WidgetInstanceDataCreate, \
-    WidgetInstanceDataUpdate
+from wirecloud.platform.iwidget.schemas import (
+    WidgetInstanceData,
+    WidgetInstanceDataCreate,
+    WidgetInstanceDataUpdate,
+)
 from wirecloud.platform.iwidget.utils import save_widget_instance, update_widget_instance
-from wirecloud.platform.workspace.crud import get_workspace_by_id, change_workspace
-from wirecloud.platform.workspace.utils import VariableValueCacheManager, get_widget_instance_data, \
-    is_owner_or_has_permission
+from wirecloud.platform.workspace.crud import change_workspace, get_workspace_by_id
+from wirecloud.platform.workspace.utils import (
+    VariableValueCacheManager,
+    get_widget_instance_data,
+    is_owner_or_has_permission,
+)
 from wirecloud.translation import gettext as _
 
 iwidget_router = APIRouter()
 
 
 @iwidget_router.get(
-    "/{workspace_id}/tab/{tab_id}/widget_instances/",
+    "/{workspace_id}/tab/{tab_id}/widget_instances",
     summary=docs.get_widget_instance_collection_summary,
     description=docs.get_widget_instance_collection_description,
     response_model=list[WidgetInstanceData],
@@ -83,7 +93,7 @@ async def get_widget_instance_collection(db: DBDep, user: UserDepNoCSRF, request
 
 
 @iwidget_router.post(
-    "/{workspace_id}/tab/{tab_id}/widget_instances/",
+    "/{workspace_id}/tab/{tab_id}/widget_instances",
     summary=docs.create_widget_instance_collection_summary,
     description=docs.create_widget_instance_collection_description,
     status_code=201,
@@ -147,7 +157,7 @@ async def create_widget_instance_collection(db: DBDep, user: UserDep, request: R
 
 
 @iwidget_router.put(
-    "/{workspace_id}/tab/{tab_id}/widget_instances/",
+    "/{workspace_id}/tab/{tab_id}/widget_instances",
     summary=docs.update_widget_instance_collection_summary,
     description=docs.update_widget_instance_collection_description,
     status_code=204,
@@ -445,7 +455,7 @@ async def update_widget_instance_preferences(db: DBDep, user: UserDep, request: 
 
         if not can_update:
             return build_error_response(request, 403,
-                                        _(f"You have not enough permission for updating the preferences of the iwidget"))
+                                        _("You have not enough permission for updating the preferences of the iwidget"))
 
         await iwidget.set_variable_value(db, var_name, new_values[var_name], user)
 
@@ -578,7 +588,7 @@ async def update_widget_instance_properties(db: DBDep, user: UserDep, request: R
 
         if not can_update:
             return build_error_response(request, 403,
-                                        _(f"You have not enough permission for updating the persistent variables of this iwidget"))
+                                        _("You have not enough permission for updating the persistent variables of this iwidget"))
 
         await iwidget.set_variable_value(db, var_name, new_values[var_name], user)
 

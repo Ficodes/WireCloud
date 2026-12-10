@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
 from bson import ObjectId
-from Crypto.Cipher import AES
 from starlette.requests import Request
 
 from wirecloud.commons.utils.template.schemas.macdschemas import MACDPreference, MACDProperty
@@ -73,11 +71,25 @@ def test_cache_keys_and_encrypt_decrypt():
     assert isinstance(encrypted, str)
     assert utils.decrypt_value("invalid") == ""
 
-    key = utils.SECRET_KEY[:32].encode("utf-8")
-    payload = b'{"a":1}         '
-    cipher = AES.new(key, AES.MODE_ECB)
-    encrypted_valid = utils.base64.b64encode(cipher.encrypt(payload)).decode("utf-8")
-    assert utils.decrypt_value(encrypted_valid) == {"a": 1}
+    assert utils.decrypt_value(utils.base64.b64encode(b"short").decode("utf-8")) == ""
+
+
+@pytest.mark.parametrize("value", [{"user": "u", "password": "p"}, "secret", "", 0, ["ñ", 1.5], None])
+def test_decrypt_value_reads_what_encrypt_value_writes(value):
+    utils.SECRET_KEY = "x" * 40
+    encrypted = utils.encrypt_value(value)
+    assert encrypted != utils.encrypt_value(value)  # random IV
+    assert utils.decrypt_value(encrypted) == value
+
+
+def test_decrypt_value_rejects_corrupted_values():
+    utils.SECRET_KEY = "x" * 32
+    encrypted = utils.base64.b64decode(utils.encrypt_value({"k": "v"}))
+    tampered = utils.base64.b64encode(encrypted[:-1] + bytes([encrypted[-1] ^ 1])).decode("utf-8")
+    assert utils.decrypt_value(tampered) == ""
+    assert utils.decrypt_value("not base64!") == ""
+    utils.SECRET_KEY = "y" * 32
+    assert utils.decrypt_value(utils.base64.b64encode(encrypted).decode("utf-8")) == ""
 
 
 def test_process_forced_values_and_process_variable(monkeypatch):
@@ -192,7 +204,7 @@ async def test_variable_cache_manager_and_workspace_entry(monkeypatch, db_sessio
     populated = await manager2.get_variable_values(db_session, req)
     assert "iwidget" in populated
 
-    fake_workspace = SimpleNamespace(last_modified=datetime.now(timezone.utc))
+    fake_workspace = SimpleNamespace(last_modified=datetime.now(UTC))
 
     async def _not_accessible(_db, _user):
         return False

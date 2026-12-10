@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2026 Future Internet Consulting and Development Solutions S.L.
 
 # This file is part of Wirecloud.
@@ -16,7 +15,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Callable, Optional
+from collections.abc import Callable
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI
@@ -30,7 +29,7 @@ from wirecloud.platform.plugins import ImproperlyConfigured, WirecloudPlugin
 class WirecloudMCPPlugin(WirecloudPlugin):
     features = {"MCP": "1.0.0"}
 
-    def __init__(self, app: Optional[FastAPI]) -> None:
+    def __init__(self, app: FastAPI | None) -> None:
         super().__init__(app)
         self.server = None
         if app is None:
@@ -38,9 +37,9 @@ class WirecloudMCPPlugin(WirecloudPlugin):
 
         # Builds and ordinary installations must not import the optional SDK.
         try:
-            from wirecloud.mcp.server import create_server
-            from wirecloud.mcp.routes import create_router
             from wirecloud.mcp.middleware import MCPCORSMiddleware
+            from wirecloud.mcp.routes import create_router
+            from wirecloud.mcp.server import create_server
             from wirecloud.mcp.tools import SCOPES
         except ImportError as exc:
             raise ImproperlyConfigured("Install wirecloud[mcp] to enable the MCP plugin") from exc
