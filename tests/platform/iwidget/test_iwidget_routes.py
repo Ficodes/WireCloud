@@ -6,6 +6,10 @@ from bson import ObjectId
 
 from wirecloud import main as main_module
 from wirecloud.commons.auth.utils import get_user_csrf, get_user_no_csrf
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACDPreference,
+    MACDPreferenceListOption,
+)
 from wirecloud.main import app
 from wirecloud.platform.iwidget import routes
 from wirecloud.platform.iwidget.models import WidgetInstance, WidgetLayout, WidgetPermissions
@@ -498,9 +502,9 @@ async def test_widget_preferences_and_properties_routes(app_client, db_session, 
     pref_info = SimpleNamespace(
         variables=SimpleNamespace(
             preferences={
-                "p_ro": SimpleNamespace(readonly=True, multiuser=False),
-                "p_mu": SimpleNamespace(readonly=False, multiuser=True),
-                "p_single": SimpleNamespace(readonly=False, multiuser=False),
+                "p_ro": SimpleNamespace(name="p_ro", type="text", options=None, readonly=True, multiuser=False),
+                "p_mu": SimpleNamespace(name="p_mu", type="text", options=None, readonly=False, multiuser=True),
+                "p_single": SimpleNamespace(name="p_single", type="text", options=None, readonly=False, multiuser=False),
             },
             properties={
                 "prop_mu": SimpleNamespace(multiuser=True),
@@ -656,3 +660,54 @@ async def test_widget_preferences_and_properties_routes(app_client, db_session, 
     get_prop_ok = await app_client.get("/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/w1/properties")
     assert get_prop_ok.status_code == 200
     assert "prop_mu" in get_prop_ok.json()
+
+
+async def test_widget_preferences_accept_typed_values(app_client, db_session, monkeypatch):
+    # Issue #13: MashupPlatform.prefs.set sends numbers and booleans as such
+    iwidget = _iwidget(widget_id="w1")
+    ws = _workspace(widgets={"w1": iwidget})
+    preferences = {
+        "refresh": MACDPreference(name="refresh", type="number"),
+        "hide": MACDPreference(name="hide", type="boolean"),
+        "format": MACDPreference(name="format", type="list", options=[
+            MACDPreferenceListOption(value="compact", label="Compact"),
+            MACDPreferenceListOption(value="2", label="Two"),
+        ]),
+        "title": MACDPreference(name="title", type="text"),
+    }
+    info = SimpleNamespace(variables=SimpleNamespace(preferences=preferences, properties={}))
+    resource = SimpleNamespace(get_processed_info=lambda **_kwargs: info)
+    saved = []
+
+    async def _value(value):
+        return value
+
+    async def _change_workspace(*_args, **_kwargs):
+        saved.append(True)
+
+    monkeypatch.setattr(routes, "get_workspace_by_id", lambda *_args, **_kwargs: _value(ws))
+    monkeypatch.setattr(routes, "get_catalogue_resource_by_id", lambda *_args, **_kwargs: _value(resource))
+    monkeypatch.setattr(routes, "is_owner_or_has_permission", lambda *_args, **_kwargs: True)
+    monkeypatch.setattr(routes, "change_workspace", _change_workspace)
+    url = "/api/workspace/507f1f77bcf86cd799439011/tab/tab-0/widget_instances/w1/preferences"
+
+    response = await app_client.post(url, json={"refresh": 2, "hide": True, "format": 2, "title": 5})
+    assert response.status_code == 204
+    assert iwidget.calls["set"] == [("refresh", 2.0), ("hide", True), ("format", "2"), ("title", "5")]
+
+    iwidget.calls["set"].clear()
+    response = await app_client.post(url, json={"refresh": "2.5", "hide": "false", "format": "compact"})
+    assert response.status_code == 204
+    assert iwidget.calls["set"] == [("refresh", 2.5), ("hide", False), ("format", "compact")]
+
+    # A value that does not fit its type: 422 and nothing is saved
+    saved.clear()
+    for body in ({"title": "ok", "refresh": "abc"}, {"hide": "maybe"}, {"format": "missing"}, {"refresh": True}):
+        response = await app_client.post(url, json=body)
+        assert response.status_code == 422, body
+    assert saved == []
+
+    # Only scalar JSON values are accepted
+    for body in ({"title": ["a"]}, {"title": {"a": 1}}, {"title": None}):
+        response = await app_client.post(url, json=body)
+        assert response.status_code == 422, body

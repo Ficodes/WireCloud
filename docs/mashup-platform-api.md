@@ -313,7 +313,10 @@ MashupPlatform.prefs.registerCallback((changes) => {
 
 Values are converted according to the descriptor type: number preferences are
 numbers, boolean preferences are booleans, and text, password, and list
-preferences are strings. An unknown name raises
+preferences are strings. The values may be given with their type or as text
+(`50` or `"50"`, `false` or `"false"`); a list preference only takes the value of
+one of its options. If a value does not fit its preference, the server rejects
+the whole call and none of its values are stored. An unknown name raises
 `MashupPlatform.prefs.PreferenceDoesNotExistError`; a non-function callback or
 invalid bulk value raises `TypeError`.
 
