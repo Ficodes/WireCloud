@@ -16,6 +16,9 @@ const setup = (iframeUrl = 'https://sso.example.test/login-status') => {
 
     const wirecloudListeners = {};
     global.Wirecloud = {
+        constants: {
+            CURRENT_MODE: 'classic',
+        },
         URLs: {
             KEYCLOAK_LOGIN_STATUS_IFRAME: iframeUrl,
         },
@@ -27,7 +30,6 @@ const setup = (iframeUrl = 'https://sso.example.test/login-status') => {
                 const values = {
                     keycloak_client_id: 'client',
                     keycloak_session: 'session',
-                    mode: 'classic',
                 };
                 return values[key] || '';
             },
@@ -81,11 +83,11 @@ test('keycloak sso posts status checks and logs in on embedded changed session',
     global.clearInterval = (id) => {
         cleared = id;
     };
+    Wirecloud.constants.CURRENT_MODE = 'embedded';
     Wirecloud.contextManager.get = (key) => {
         const values = {
             keycloak_client_id: 'client',
             keycloak_session: '',
-            mode: 'embedded',
         };
         return values[key] || '';
     };

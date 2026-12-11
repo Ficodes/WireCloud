@@ -1215,7 +1215,8 @@ test('loadWorkspace creates poweredByWirecloudButton when not embedded', () => {
 });
 
 test('loadWorkspace creates seeOnWirecloudButton when embedded', () => {
-    Wirecloud.contextManager._data.mode = { value: 'embedded' };
+    Wirecloud.constants.CURRENT_MODE = 'embedded';
+    test.after(() => { delete Wirecloud.constants.CURRENT_MODE; });
     const view = new Wirecloud.ui.WorkspaceView(0, {});
     const model = createModelMock({ tabs: [{ id: 'tab-1', name: 'tab1', title: 'Tab', initial: true, widgets: [] }] });
     view.loadWorkspace(model, {});
@@ -1684,7 +1685,8 @@ test('fullscreen button: click exits fullscreen when already in fullscreen', () 
 // ===========================================================================
 
 test('seeOnWirecloudButton click opens workspace URL in new window', () => {
-    Wirecloud.contextManager._data.mode = { value: 'embedded' };
+    Wirecloud.constants.CURRENT_MODE = 'embedded';
+    test.after(() => { delete Wirecloud.constants.CURRENT_MODE; });
     let openUrl = null;
     let openTarget = null;
     global.window.open = (url, target) => { openUrl = url; openTarget = target; };

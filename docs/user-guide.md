@@ -118,6 +118,6 @@ The behaviour editor can group components and connections by purpose. A componen
 
 Use **Share** in the workspace menu to configure access for users and groups and to make a workspace public when appropriate. Anonymous visitors can open a public workspace only when the instance administrator also enables anonymous access.
 
-Use **Embed** to obtain markup for including a workspace in another page. The browser visiting the parent page must still satisfy the workspace's authentication and access rules. For cross-site embedding, the reverse proxy and parent site's security headers must also permit framing.
+Use **Embed** to obtain markup for including a workspace in another page. It points to the workspace URL with `?embedded=true`, which shows the workspace without the editing interface. The browser visiting the parent page must still satisfy the workspace's authentication and access rules. For cross-site embedding, the reverse proxy and parent site's security headers must also permit framing.
 
 Use **Upload to my resources** to turn the current workspace into a reusable mashup template. You can choose whether to include the widget and operator packages it uses.

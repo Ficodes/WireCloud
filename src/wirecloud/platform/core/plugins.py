@@ -62,7 +62,7 @@ from wirecloud.platform.plugins import (
 )
 from wirecloud.platform.preferences.routes import preferences_router
 from wirecloud.platform.preferences.schemas import PreferenceKey, SelectEntry, TabPreferenceKey
-from wirecloud.platform.routes import get_current_theme, get_current_view
+from wirecloud.platform.routes import get_current_theme
 from wirecloud.platform.routes import router as platform_router
 from wirecloud.platform.theme.routes import router as theme_router
 from wirecloud.platform.urls import patterns
@@ -238,17 +238,9 @@ class WirecloudCorePlugin(WirecloudPlugin):
                 label=_('Permissions'),
                 description=_('List of permissions the user has'),
             ),
-            'mode': BaseContextKey(
-                label=_('Mode'),
-                description=_('Rendering mode used by the platform (available modes: classic, smartphone and embedded)'),
-            ),
             'organizations': BaseContextKey(
                 label=_('User Organizations'),
                 description=_('List of the organizations the user belongs to.'),
-            ),
-            'orientation': BaseContextKey(
-                label=_('Orientation'),
-                description=_('Current screen orientation'),
             ),
             'realuser': BaseContextKey(
                 label=_('Real User Username'),
@@ -302,7 +294,6 @@ class WirecloudCorePlugin(WirecloudPlugin):
 
         return {
             'language': request.state.lang if request else None,
-            'orientation': 'landscape',
             'username': username,
             'fullname': fullname,
             'avatar': avatar,
@@ -312,7 +303,6 @@ class WirecloudCorePlugin(WirecloudPlugin):
             'groups': groups,
             'permissions': permissions,
             'organizations': organizations,
-            'mode': get_current_view(request) if request else None,
             'realuser': session.real_user if session else None,
             'theme': get_current_theme(request) if request else None,
             'version': platform.__version__,
@@ -324,6 +314,11 @@ class WirecloudCorePlugin(WirecloudPlugin):
             'description': WorkspaceContextKey(
                 label=_('Description'),
                 description=_('Short description of the workspace without formating'),
+            ),
+            'embedded': WorkspaceContextKey(
+                label=_('Embedded'),
+                description=_('Boolean. Designates whether the workspace is embedded in another page '
+                              '(opened with ?embedded=true).'),
             ),
             'editing': WorkspaceContextKey(
                 label=_('Editing mode'),
@@ -459,7 +454,7 @@ class WirecloudCorePlugin(WirecloudPlugin):
         }
 
     def get_templates(self, view: str) -> list[str]:
-        if view == 'classic' or view == 'smartphone':
+        if view == 'classic':
             return [
                 "wirecloud/component_sidebar",
                 "wirecloud/catalogue/main_resource_details",

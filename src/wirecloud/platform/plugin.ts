@@ -214,7 +214,7 @@ const get_scripts: (view: string) => string[] = (view: string): string[] => {
                      'js/wirecloud/wiring/KeywordSuggestion.js',
         ...WIRECLOUD_API_FILES];
 
-    if (view === "classic" || view === "embedded" || view === "smartphone") {
+    if (view === "classic" || view === "embedded") {
         const scripts = [
             ...common,
                 'js/wirecloud/ui/WorkspaceListItems.js',

@@ -42,7 +42,7 @@ class OAuth2ProviderPlugin(WirecloudPlugin):
         app.add_middleware(AuthorizationCORSMiddleware)
 
     def get_ajax_endpoints(self, view: str, request: Request) -> tuple[AjaxEndpoint, ...]:
-        if view not in ("classic", "smartphone"):
+        if view != "classic":
             return ()
 
         prefix = (request.scope.get("root_path") or "").rstrip("/")

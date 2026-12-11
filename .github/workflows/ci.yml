@@ -181,6 +181,19 @@ jobs:
         working-directory: /tmp/base-ref
         run: npm ci
 
+      - name: Install base Python dependencies
+        if: github.event_name == 'pull_request'
+        working-directory: /tmp/base-ref
+        # The base may need packages the PR removes (or other versions). Bases from
+        # before uv.lock still declare them in requirements files.
+        run: |
+          if [ -f uv.lock ]; then
+            uv export --locked --no-emit-project --extra test --extra mcp -o /tmp/requirements-base.txt
+            python -m pip install --require-hashes -r /tmp/requirements-base.txt
+          else
+            python -m pip install -c constraints-mcp.txt -r requirements.txt -r requirements-test.txt mcp
+          fi
+
       - name: Run base Python tests with coverage
         if: github.event_name == 'pull_request'
         working-directory: /tmp/base-ref
