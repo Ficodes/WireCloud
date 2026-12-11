@@ -435,3 +435,29 @@ async def test_convert_layouts_cmd_migrates_and_is_idempotent(monkeypatch, db_se
         # 'workspaces' collection; remove it so later tests iterating that collection don't choke
         # on it.
         await db_session.client.workspaces.delete_one({"_id": workspace_id})
+
+
+async def test_createsuperuser_cmd_creates_superuser(monkeypatch, db_session, capsys):
+    from wirecloud.commons.auth.crud import get_user_by_username
+    from wirecloud.commons.auth.utils import check_password
+
+    async def _get_session():
+        yield db_session
+
+    monkeypatch.setattr(commands, "get_session", _get_session)
+    args = SimpleNamespace(username="admin", email="admin@example.com", password="secret")
+
+    await commands.createsuperuser_cmd(args)
+
+    user = await get_user_by_username(db_session, "admin")
+    assert user is not None
+    assert user.is_superuser and user.is_staff and user.is_active
+    assert user.email == "admin@example.com"
+    stored = await db_session.client.users.find_one({"username": "admin"})
+    assert check_password("secret", stored["password"])
+    assert "Superuser 'admin' created successfully." in capsys.readouterr().out
+
+    # A second run with the same username does not create another user
+    await commands.createsuperuser_cmd(args)
+    assert "already exists" in capsys.readouterr().out
+    assert await db_session.client.users.count_documents({"username": "admin"}) == 1

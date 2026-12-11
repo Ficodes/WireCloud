@@ -116,7 +116,7 @@ async def createsuperuser_cmd(args: argparse.Namespace) -> None:
             break
 
     async for session in get_session():
-        from wirecloud.commons.auth.crud import create_user, get_user_by_username
+        from wirecloud.commons.auth.crud import create_user_db, get_user_by_username
         from wirecloud.commons.auth.schemas import UserCreate
 
         existing = await get_user_by_username(session, username)
@@ -136,7 +136,7 @@ async def createsuperuser_cmd(args: argparse.Namespace) -> None:
             password=_hash_password(password)
         )
 
-        await create_user(session, user_data)
+        await create_user_db(session, user_data)
         await commit(session)
         print(f"Superuser '{username}' created successfully.")
         break
