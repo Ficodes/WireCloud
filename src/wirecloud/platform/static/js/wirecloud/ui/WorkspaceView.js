@@ -648,7 +648,7 @@
                 });
             }
 
-            if (Wirecloud.contextManager.get('mode') === 'embedded') {
+            if (Wirecloud.constants.CURRENT_MODE === 'embedded') {
                 this.seeOnWirecloudButton = new StyledElements.Button({
                     'class': 'powered-by-wirecloud'
                 });

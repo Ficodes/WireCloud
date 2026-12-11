@@ -214,8 +214,8 @@ Context managers expose information at three levels:
 
 | Manager | Scope | Examples |
 | --- | --- | --- |
-| `MashupPlatform.context` | Platform and signed-in user | `username`, `language`, `groups`, `permissions`, `theme`, `mode` |
-| `MashupPlatform.mashup.context` | Current workspace | `owner`, `name`, `title`, `editing`, `params` |
+| `MashupPlatform.context` | Platform and signed-in user | `username`, `language`, `groups`, `permissions`, `theme` |
+| `MashupPlatform.mashup.context` | Current workspace | `owner`, `name`, `title`, `editing`, `embedded`, `params` |
 | `MashupPlatform.widget.context` | Current widget instance | `title`, `xPosition`, `yPosition`, `zPosition`, `width`, `height`, `widthInPixels`, `heightInPixels`, `visible`, `volatile` |
 
 The widget-level manager exists only in widgets. The current operator API does
@@ -250,8 +250,36 @@ if ("editing" in context.getAvailableContext()) {
 }
 ```
 
+`editing` is `true` while the workspace is in edit mode and changes live.
+`embedded` is `true` when the workspace is shown inside another page (opened
+with `?embedded=true`, as the **Embed** dialog does); it does not change while
+the workspace is open.
+
 Treat identity and permission context as display or adaptation information, not
 as a client-side authorization boundary. The server must still enforce access.
+
+### Adapting to the device
+
+The context does not describe the device. Components run in the browser and can
+check what they need directly, which also covers tablets, touch laptops and
+resized windows:
+
+- the space available to the component: CSS container queries or media queries
+  on the widget document (`@media (max-width: 600px)`);
+- the input: `@media (pointer: coarse)` for touch, `@media (hover: none)` when
+  hover is not available;
+- the orientation: `@media (orientation: portrait)`;
+- from JavaScript, the same queries with `window.matchMedia()`, which also
+  notifies changes.
+
+### Changes from WireCloud 1
+
+| WireCloud 1 | WireCloud 2 |
+| --- | --- |
+| `MashupPlatform.context.get('mode') === 'embedded'` | `MashupPlatform.mashup.context.get('embedded')` |
+| `mode` values `classic` and `smartphone` | Removed: the platform no longer has a separate mobile view. Adapt with CSS or `matchMedia()` (see above). |
+| `MashupPlatform.context.get('orientation')` | Removed (it was always `landscape`). Use `@media (orientation: …)` or `matchMedia('(orientation: portrait)')`. |
+| `?mode=embedded` in the workspace URL | `?embedded=true`. `?mode=embedded` is still accepted. |
 
 ## Preferences
 

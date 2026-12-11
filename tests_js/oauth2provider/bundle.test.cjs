@@ -22,7 +22,7 @@ const oauthPlugin = require('../../src/wirecloud/oauth2provider/plugin.ts').defa
 test.after(() => fs.rmSync(temporary, {recursive: true, force: true}));
 
 test('OAuth enhancer is contributed only to the dedicated OAuth view', () => {
-    for (const view of ['classic', 'smartphone', 'embedded', 'widget', 'operator', 'bootstrap']) {
+    for (const view of ['classic', 'embedded', 'widget', 'operator', 'bootstrap']) {
         assert.deepEqual(oauthPlugin.get_scripts(view), []);
     }
     const entries = getOrderedScriptsEntries();

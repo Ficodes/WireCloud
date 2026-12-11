@@ -262,8 +262,7 @@
             method: 'GET',
             parameters: {
                 lang: Wirecloud.constants.CURRENT_LANGUAGE,
-                theme: Wirecloud.constants.CURRENT_THEME,
-                mode: Wirecloud.constants.CURRENT_MODE
+                theme: Wirecloud.constants.CURRENT_THEME
             },
             requestHeaders: {'Accept': 'application/json'}
         }).then((response) => {
@@ -271,7 +270,6 @@
             Wirecloud.constants.WORKSPACE_CONTEXT = context_info.workspace;
             Object.freeze(Wirecloud.constants.WORKSPACE_CONTEXT);
             Wirecloud.contextManager = new Wirecloud.ContextManager(Wirecloud, context_info.platform);
-            Wirecloud.contextManager.modify({'mode': Wirecloud.constants.CURRENT_MODE});
 
             // Init moment locale
             moment.locale(Wirecloud.contextManager.get('language'));

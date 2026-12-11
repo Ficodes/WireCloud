@@ -109,7 +109,7 @@ const SHELL_SCRIPTS: string[] = [
 const get_css = (view: string): string[] => {
     const common = [...BASE_CSS, ...COMPONENTS_CSS];
 
-    if (view === "classic" || view === "smartphone") {
+    if (view === "classic") {
         return [
             ...common,
             ...SHELL_CSS,
@@ -141,7 +141,7 @@ const get_css = (view: string): string[] => {
 };
 
 const get_scripts = (view: string): string[] => {
-    if (view === "classic" || view === "smartphone" || view === "embedded") {
+    if (view === "classic" || view === "embedded") {
         return SHELL_SCRIPTS;
     }
     return [];

@@ -75,7 +75,7 @@
                     };
                 }
 
-                if (Wirecloud.contextManager.get("mode") !== "embedded") {
+                if (Wirecloud.constants.CURRENT_MODE !== "embedded") {
                     const dialog = new Wirecloud.ui.MessageWindowMenu(
                         utils.gettext("Browser will be reloaded to accomodate to the new session info"),
                         utils.gettext("User Session Updated")

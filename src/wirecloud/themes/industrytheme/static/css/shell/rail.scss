@@ -1,4 +1,4 @@
-// Navigation rail (left, 60px). The smartphone view uses it as a bottom bar.
+// Navigation rail (left, 60px). On narrow screens it becomes a bottom bar.
 @use "mixins" as *;
 
 .wc-rail {
@@ -130,8 +130,8 @@
     }
 }
 
-// Smartphone: bottom bar
-[data-wc-view="smartphone"] {
+// Narrow screens (phone widths of the default screen sizes): bottom bar
+@media (max-width: 767px) {
     .wc-shell {
         flex-direction: column-reverse;
     }

@@ -234,8 +234,10 @@ async def test_platform_context_definitions_and_values(monkeypatch, db_session):
     definitions = plugin.get_platform_context_definitions()
     assert "username" in definitions
     assert "version_hash" in definitions
+    # Removed in WireCloud 2: the device is not described by the context
+    assert "mode" not in definitions
+    assert "orientation" not in definitions
 
-    monkeypatch.setattr(core_plugins, "get_current_view", lambda _request: "classic")
     monkeypatch.setattr(core_plugins, "get_current_theme", lambda _request: "wirecloud.defaulttheme")
     monkeypatch.setattr(core_plugins, "get_version_hash", lambda: "hash")
     monkeypatch.setattr(core_plugins, "get_user_groups", lambda _db, _user_id: _groups())
@@ -258,7 +260,8 @@ async def test_platform_context_definitions_and_values(monkeypatch, db_session):
     assert values["groups"] == ("dev", "ops")
     assert values["organizations"] == ()
     assert values["realuser"] == "root"
-    assert values["mode"] == "classic"
+    assert "mode" not in values
+    assert "orientation" not in values
     assert values["theme"] == "wirecloud.defaulttheme"
     assert values["version_hash"] == "hash"
 
@@ -285,7 +288,6 @@ async def test_platform_context_definitions_and_values(monkeypatch, db_session):
     assert anon["isanonymous"] is True
     assert anon["groups"] == ()
     assert anon["organizations"] == ()
-    assert anon["mode"] is None
     assert anon["theme"] is None
 
 
@@ -294,6 +296,8 @@ def test_workspace_preferences_templates_extensions_and_openapi(monkeypatch):
     workspace_ctx = plugin.get_workspace_context_definitions()
     assert "title" in workspace_ctx
     assert "params" in workspace_ctx
+    assert "editing" in workspace_ctx
+    assert "embedded" in workspace_ctx
     platform_prefs = plugin.get_platform_preferences()
     assert [pref.name for pref in platform_prefs] == ["allow_external_token_use", "external_token_domain_whitelist", "color-scheme"]
     color_scheme = platform_prefs[2]
@@ -341,7 +345,6 @@ def test_workspace_preferences_templates_extensions_and_openapi(monkeypatch):
     assert tab_prefs_by_name["margin"].defaultValue == 5
 
     assert len(plugin.get_templates("classic")) > 0
-    assert len(plugin.get_templates("smartphone")) > 0
     assert plugin.get_templates("embedded") == []
 
     assert plugin.get_widget_api_extensions("classic", []) == ["js/WirecloudAPI/StyledElements.js"]

@@ -97,11 +97,11 @@ def test_user_menu_endpoint_respects_deployment_prefix_and_platform_views(prefix
     from wirecloud.oauth2provider.plugins import OAuth2ProviderPlugin
     plugin = OAuth2ProviderPlugin(None)
     request = Request({"type": "http", "root_path": prefix})
-    for view in ("classic", "smartphone"):
-        endpoints = plugin.get_ajax_endpoints(view, request)
-        assert len(endpoints) == 1
-        assert endpoints[0].id == "OAUTH2_CONNECTIONS"
-        assert endpoints[0].url == prefix.rstrip("/") + "/oauth2/connections"
+    endpoints = plugin.get_ajax_endpoints("classic", request)
+    assert len(endpoints) == 1
+    assert endpoints[0].id == "OAUTH2_CONNECTIONS"
+    assert endpoints[0].url == prefix.rstrip("/") + "/oauth2/connections"
+    assert plugin.get_ajax_endpoints("embedded", request) == ()
     assert plugin.get_ajax_endpoints("widget", request) == ()
 
 
@@ -165,7 +165,7 @@ async def test_connections_escape_client_content_and_preserve_prefixed_links(oau
 
     async with AsyncClient(transport=ASGITransport(app=oauth_app, root_path="/platform"),
             base_url="http://localhost", cookies=oauth_client.cookies) as client:
-        response = await client.get("/platform/oauth2/connections?view=smartphone")
+        response = await client.get("/platform/oauth2/connections?view=embedded")
 
     assert response.status_code == 200
     assert '&lt;img src=x onerror=' in response.text
