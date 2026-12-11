@@ -771,20 +771,54 @@ test('constructor registers live workspace listener when Wirecloud.live exists',
 
 // === isAllowed: restricted path ===
 
-test('isAllowed returns false when restricted (embedded mode)', () => {
-    Wirecloud.contextManager.get = (key) => key === 'mode' ? 'embedded' : 'hash';
-    Wirecloud.PolicyManager.evaluate = () => true;
-
-    const data = {
-        id: 'ws1', owner: 'u', name: 'd',
-        tabs: [], wiring: { connections: [], operators: {} },
-        empty_params: [], extra_prefs: {}, groups: []
+const recordContextChanges = () => {
+    const changes = {};
+    const Original = Wirecloud.ContextManager;
+    Wirecloud.ContextManager = class extends Original {
+        modify(values) { Object.assign(changes, values); }
     };
-    const ws = new Wirecloud.Workspace(data, {});
+    return { changes, restore: () => { Wirecloud.ContextManager = Original; } };
+};
 
-    assert.equal(ws.isAllowed('remove'), false);
-    assert.equal(ws.isAllowed('edit'), false);
-    assert.equal(ws.isAllowed('add_remove_iwidgets'), false);
+test('isAllowed returns false when restricted (embedded mode)', () => {
+    Wirecloud.PolicyManager.evaluate = () => true;
+    Wirecloud.constants.CURRENT_MODE = 'embedded';
+    const context = recordContextChanges();
+
+    try {
+        const data = {
+            id: 'ws1', owner: 'u', name: 'd', removable: true,
+            tabs: [], wiring: { connections: [], operators: {} },
+            empty_params: [], extra_prefs: {}, groups: []
+        };
+        const ws = new Wirecloud.Workspace(data, {});
+
+        assert.equal(ws.isAllowed('remove'), false);
+        assert.equal(ws.isAllowed('edit'), false);
+        assert.equal(ws.isAllowed('add_remove_iwidgets'), false);
+        assert.equal(context.changes.embedded, true);
+        assert.equal(context.changes.editing, false);
+    } finally {
+        delete Wirecloud.constants.CURRENT_MODE;
+        context.restore();
+    }
+});
+
+test('workspace context: embedded is false outside the embedded view', () => {
+    const context = recordContextChanges();
+    try {
+        const data = {
+            id: 'ws1', owner: 'u', name: 'd', removable: true,
+            tabs: [], wiring: { connections: [], operators: {} },
+            empty_params: [], extra_prefs: {}, groups: []
+        };
+        const ws = new Wirecloud.Workspace(data, {});
+
+        assert.equal(context.changes.embedded, false);
+        assert.equal(ws.isAllowed('remove'), true);
+    } finally {
+        context.restore();
+    }
 });
 
 test('isAllowed returns false when restricted (non-removable)', () => {

@@ -45,7 +45,7 @@ def test_industrytheme_provides_every_template():
     assert expected - provided == set()
 
 
-@pytest.mark.parametrize("view", ["classic", "smartphone", "embedded"])
+@pytest.mark.parametrize("view", ["classic", "embedded"])
 async def test_get_industrytheme_info(app_client, industry_available, view):
     response = await app_client.get(f"/api/theme/industrytheme?view={view}", headers={"accept": "application/json"})
 

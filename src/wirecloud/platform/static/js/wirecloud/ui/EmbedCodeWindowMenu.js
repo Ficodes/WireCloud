@@ -26,7 +26,7 @@
     const builder = new se.GUIBuilder();
 
     const build_embed_code = function build_embed_code() {
-        let workspace_url = this.workspace.model.url + '?mode=embedded';
+        let workspace_url = this.workspace.model.url + '?embedded=true';
         const lang = this.lang.getValue();
         if (lang !== "") {
             workspace_url += '&lang=' + encodeURIComponent(lang);

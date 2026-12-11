@@ -42,7 +42,7 @@ from wirecloud.commons.utils.theme import (
 from wirecloud.database import DBDep, DBSession
 from wirecloud.platform import docs
 from wirecloud.platform.plugins import get_template_context
-from wirecloud.platform.utils import get_current_theme, get_current_view
+from wirecloud.platform.utils import get_current_theme, get_current_view, is_embedded
 from wirecloud.platform.workspace.crud import get_workspace_by_username_and_name
 
 router = APIRouter()
@@ -68,13 +68,14 @@ async def render_workspace_view(db: DBSession, request: Request, user: UserAll |
     return render_wirecloud(request, title=workspace_db.title, description=workspace_db.description)
 
 
-async def auto_select_workspace(db: DBSession, request: Request, user: UserAll | None, mode: str | None = None) -> Response:
+async def auto_select_workspace(db: DBSession, request: Request, user: UserAll | None,
+                                embedded: bool = False) -> Response:
     if user is not None:
         url = get_absolute_reverse_url("wirecloud.workspace_view", request, owner="wirecloud", name="home")
 
         parameters = {}
-        if mode:
-            parameters['mode'] = mode
+        if embedded:
+            parameters['embedded'] = 'true'
 
         if 'themeactive' in request.query_params:
             parameters['themeactive'] = request.query_params['themeactive']
@@ -100,8 +101,7 @@ async def auto_select_workspace(db: DBSession, request: Request, user: UserAll |
     }
 )
 async def render_root_page(db: DBDep, request: Request, user: UserDepNoCSRF):
-    mode = request.query_params.get("mode", None)
-    return await auto_select_workspace(db, request, user, mode)
+    return await auto_select_workspace(db, request, user, is_embedded(request))
 
 
 @router.get(
@@ -204,7 +204,7 @@ def render_wirecloud(
         if page is not None:
             raise NotFound(f"Template {page} not found")
 
-        view = get_current_view(request, True)
+        view = "classic"
         context["VIEW_MODE"] = view
 
         return templates.TemplateResponse(

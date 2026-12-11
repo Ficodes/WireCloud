@@ -49,7 +49,7 @@ The module name, directory name, and configured theme name must match exactly. A
 const parent: string | null = "defaulttheme";
 
 const getCSS = (view: string): string[] => {
-    if (view === "classic" || view === "smartphone") {
+    if (view === "classic") {
         return ["css/acme.scss"];
     }
     return [];
@@ -66,7 +66,7 @@ export default {
 };
 ```
 
-The recognized bundle views include `classic`, `smartphone`, `embedded`, `widget`, `operator`, and `bootstrap`. CSS bundles are produced for platform views and widget rendering. Return files only for views that need them.
+The recognized bundle views include `classic`, `embedded`, `widget`, `operator`, and `bootstrap`. CSS bundles are produced for platform views and widget rendering. Return files only for views that need them.
 
 Paths are relative to the theme's `static` directory. A child can replace a parent asset by supplying the same relative path. For example, `static/images/logos/header.png` replaces the parent logo wherever that path is requested.
 
@@ -117,7 +117,7 @@ The root element exposes the platform state, so themes can style states with CSS
 | Attribute | Values |
 | --- | --- |
 | `data-wc-theme` | active theme name |
-| `data-wc-view` | `classic`, `smartphone` or `embedded` |
+| `data-wc-view` | `classic` or `embedded` |
 | `data-wc-mode` | `view`, `edit`, `wiring`, `catalogue` or `marketplace` |
 | `data-wc-color-scheme` | `light` or `dark` (also set on the widget documents) |
 | `data-wc-screen-size` | name of the active screen size of the visible tab |

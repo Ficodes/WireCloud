@@ -1,4 +1,4 @@
-
+import pytest
 from starlette.requests import Request
 
 from wirecloud.platform import utils
@@ -28,11 +28,23 @@ def test_get_current_theme_uses_query_when_available(monkeypatch):
     assert utils.get_current_theme(req2) == "wirecloud.defaulttheme"
 
 
-def test_get_current_view_prefers_mode_and_falls_back_to_user_agent(monkeypatch):
-    req = _request(query_string=b"mode=embedded", headers=[(b"user-agent", b"Desktop")])
-    assert utils.get_current_view(req) == "embedded"
-    assert utils.get_current_view(req, ignore_query=True) == "classic"
+@pytest.mark.parametrize(("query", "view"), [
+    (b"", "classic"),
+    (b"embedded=true", "embedded"),
+    (b"embedded=True", "embedded"),
+    (b"embedded=false", "classic"),
+    (b"mode=embedded", "embedded"),  # earlier form, still accepted
+    (b"mode=smartphone", "classic"),
+    (b"mode=classic", "classic"),
+])
+def test_get_current_view(query, view):
+    assert utils.get_current_view(_request(query_string=query)) == view
+    assert utils.is_embedded(_request(query_string=query)) is (view == "embedded")
 
-    monkeypatch.setattr(utils.user_agents, "parse", lambda _ua: type("UA", (), {"is_mobile": True})())
-    mobile = _request(headers=[(b"user-agent", b"Mobile")])
-    assert utils.get_current_view(mobile) == "smartphone"
+
+def test_get_current_view_does_not_depend_on_user_agent():
+    # Issue #8: it used to fail without a User-Agent header and to pick a
+    # "smartphone" view for mobile user agents
+    mobile = b"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148"
+    assert utils.get_current_view(_request(headers=[(b"user-agent", mobile)])) == "classic"
+    assert utils.get_current_view(_request()) == "classic"

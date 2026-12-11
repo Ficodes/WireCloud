@@ -47,8 +47,8 @@ class _FakeWorkspace:
 async def test_route_wrappers_use_app_client(app_client, monkeypatch):
     captured = {}
 
-    async def _auto_select_workspace(db, request, user, mode):
-        captured["root"] = (db, request.url.path, user, mode)
+    async def _auto_select_workspace(db, request, user, embedded):
+        captured["root"] = (db, request.url.path, user, embedded)
         return "root-ok"
 
     async def _render_workspace_view(db, request, user, owner, name):
@@ -58,14 +58,18 @@ async def test_route_wrappers_use_app_client(app_client, monkeypatch):
     monkeypatch.setattr(routes, "auto_select_workspace", _auto_select_workspace)
     monkeypatch.setattr(routes, "render_workspace_view", _render_workspace_view)
 
-    root = await app_client.get("/?mode=embedded")
+    root = await app_client.get("/?embedded=true")
     workspace = await app_client.get("/workspace/alice/main")
 
     assert root.status_code == 200
     assert root.text == "root-ok"
     assert workspace.status_code == 200
     assert workspace.text == "workspace-ok"
-    assert captured["root"][1:] == ("/", None, "embedded")
+    assert captured["root"][1:] == ("/", None, True)
+    await app_client.get("/?mode=embedded")  # earlier form, still accepted
+    assert captured["root"][1:] == ("/", None, True)
+    await app_client.get("/")
+    assert captured["root"][1:] == ("/", None, False)
     assert captured["workspace"][1:] == ("/workspace/alice/main", None, "alice", "main")
 
 
@@ -139,19 +143,19 @@ async def test_auto_select_workspace_paths(monkeypatch, db_session):
     request = _request(path="/", query="themeactive=wirecloud.defaulttheme")
     monkeypatch.setattr(routes, "get_absolute_reverse_url", lambda *_args, **_kwargs: "https://wc/workspace/wirecloud/home")
 
-    logged = await routes.auto_select_workspace(db_session, request, object(), mode="embedded")
+    logged = await routes.auto_select_workspace(db_session, request, object(), embedded=True)
     assert isinstance(logged, RedirectResponse)
-    assert "mode=embedded" in logged.headers["location"]
+    assert "embedded=true" in logged.headers["location"]
     assert "themeactive=wirecloud.defaulttheme" in logged.headers["location"]
 
-    logged_without_params = await routes.auto_select_workspace(db_session, _request(path="/"), object(), mode=None)
+    logged_without_params = await routes.auto_select_workspace(db_session, _request(path="/"), object())
     assert logged_without_params.headers["location"] == "https://wc/workspace/wirecloud/home"
 
     async def _render_workspace_view(_db, _request, _user, owner, workspace):
         return {"owner": owner, "workspace": workspace}
 
     monkeypatch.setattr(routes, "render_workspace_view", _render_workspace_view)
-    anon = await routes.auto_select_workspace(db_session, request, None, mode=None)
+    anon = await routes.auto_select_workspace(db_session, request, None)
     assert anon == {"owner": "wirecloud", "workspace": "landing"}
 
 
@@ -161,8 +165,8 @@ def test_serve_static_cache_and_default(monkeypatch):
     css = routes.serve_static("css/cache.css", themeactive="wirecloud.defaulttheme", view="classic", context="platform")
     assert "wirecloud.defaulttheme_classic_platform.css" in str(css.path)
 
-    js = routes.serve_static("js/cache.js", themeactive="wirecloud.defaulttheme", view="smartphone", context="platform")
-    assert "main-wirecloud.defaulttheme-smartphone.js" in str(js.path)
+    js = routes.serve_static("js/cache.js", themeactive="wirecloud.defaulttheme", view="embedded", context="platform")
+    assert "main-wirecloud.defaulttheme-embedded.js" in str(js.path)
 
     image = routes.serve_static("img/logo.png", themeactive="wirecloud.defaulttheme")
     assert str(image.path).endswith("/themes/wirecloud.defaulttheme/img/logo.png")
@@ -180,7 +184,7 @@ def test_serve_static_cache_and_default(monkeypatch):
 def test_render_wirecloud_context_and_fallback(monkeypatch):
     class _Templates:
         def TemplateResponse(self, request, name, context, headers=None):
-            if name == "wirecloud/views/classic.html":
+            if name == "wirecloud/views/embedded.html":
                 raise jinja2.exceptions.TemplateNotFound(name)
             return {"name": name, "context": context}
 
@@ -188,7 +192,8 @@ def test_render_wirecloud_context_and_fallback(monkeypatch):
 
     monkeypatch.setattr(routes, "get_jinja2_templates", lambda _theme: _Templates())
     monkeypatch.setattr(routes, "get_current_theme", lambda _request: "wirecloud.defaulttheme")
-    monkeypatch.setattr(routes, "get_current_view", lambda _request, ignore_query=False: "embedded" if ignore_query else "classic")
+    # A theme without the requested view falls back to the classic one
+    monkeypatch.setattr(routes, "get_current_view", lambda _request: "embedded")
     monkeypatch.setattr(routes, "get_template_context", lambda _request: {"base": "value"})
     monkeypatch.setattr(routes, "get_translation", lambda *_args, **_kwargs: "translated")
     monkeypatch.setattr(routes, "get_static_path", lambda *_args, **_kwargs: "/static/x")
@@ -198,7 +203,8 @@ def test_render_wirecloud_context_and_fallback(monkeypatch):
     monkeypatch.setattr("wirecloud.platform.core.plugins.get_version_hash", lambda: "vhash")
 
     rendered = routes.render_wirecloud(request, title="Title", description="Desc", extra_context={"extra": "x"})
-    assert rendered["name"] == "wirecloud/views/embedded.html"
+    assert rendered["name"] == "wirecloud/views/classic.html"
+    assert rendered["context"]["VIEW_MODE"] == "classic"
     assert rendered["context"]["title"] == "Title"
     assert rendered["context"]["description"] == "Desc"
     assert rendered["context"]["LANG"] == "en"
@@ -217,7 +223,7 @@ def test_render_wirecloud_page_not_found(monkeypatch):
     request = _request(path="/workspace/wirecloud/home", query="a=1")
     monkeypatch.setattr(routes, "get_jinja2_templates", lambda _theme: _Templates())
     monkeypatch.setattr(routes, "get_current_theme", lambda _request: "wirecloud.defaulttheme")
-    monkeypatch.setattr(routes, "get_current_view", lambda _request, ignore_query=False: "classic")
+    monkeypatch.setattr(routes, "get_current_view", lambda _request: "classic")
     monkeypatch.setattr(routes, "get_template_context", lambda _request: {})
     monkeypatch.setattr(routes, "get_translation", lambda *_args, **_kwargs: "translated")
     monkeypatch.setattr(routes, "get_static_path", lambda *_args, **_kwargs: "/static/x")
@@ -238,7 +244,7 @@ def test_render_wirecloud_with_explicit_view(monkeypatch):
     request = _request(path="/workspace/wirecloud/home", query="a=1")
     monkeypatch.setattr(routes, "get_jinja2_templates", lambda _theme: _Templates())
     monkeypatch.setattr(routes, "get_current_theme", lambda _request: "wirecloud.defaulttheme")
-    monkeypatch.setattr(routes, "get_current_view", lambda _request, ignore_query=False: "should-not-be-used")
+    monkeypatch.setattr(routes, "get_current_view", lambda _request: "should-not-be-used")
     monkeypatch.setattr(routes, "get_template_context", lambda _request: {})
     monkeypatch.setattr(routes, "get_translation", lambda *_args, **_kwargs: "translated")
     monkeypatch.setattr(routes, "get_static_path", lambda *_args, **_kwargs: "/static/x")
@@ -246,9 +252,9 @@ def test_render_wirecloud_with_explicit_view(monkeypatch):
     monkeypatch.setattr(routes, "get_wirecloud_bootstrap", lambda *_args, **_kwargs: "bootstrap")
     monkeypatch.setattr(routes, "get_available_themes", lambda _lang: ["wirecloud.defaulttheme"])
     monkeypatch.setattr("wirecloud.platform.core.plugins.get_version_hash", lambda: "vhash")
-    rendered = routes.render_wirecloud(request, view="smartphone")
-    assert rendered["name"] == "wirecloud/views/smartphone.html"
-    assert rendered["context"]["VIEW_MODE"] == "smartphone"
+    rendered = routes.render_wirecloud(request, view="embedded")
+    assert rendered["name"] == "wirecloud/views/embedded.html"
+    assert rendered["context"]["VIEW_MODE"] == "embedded"
 
 
 def test_render_wirecloud_escapes_per_response_and_preserves_context_processors(monkeypatch):

@@ -22,7 +22,6 @@ dependencies = [
     "orjson",
     "lxml",
     "markdown",
-    "user-agents",
     "PyJWT[crypto]",
     "aiohttp",
     "jinja2",

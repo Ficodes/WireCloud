@@ -110,7 +110,7 @@ const STYLED_ELEMENTS_CSS: string[] = [
 const get_platform_css = (view: string): string[] => {
     const common = [...BASE_CSS, ...STYLED_ELEMENTS_CSS];
 
-    if (view === "classic" || view === "smartphone") {
+    if (view === "classic") {
         return [
             ...common,
             ...PLATFORM_CORE_CSS,

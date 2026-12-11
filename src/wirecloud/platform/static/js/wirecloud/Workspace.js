@@ -381,16 +381,18 @@
                 }
             });
 
+            const embedded = Wirecloud.constants.CURRENT_MODE === 'embedded';
             this.contextManager.modify({
                 description: data.description,
                 editing: false,
+                embedded: embedded,
                 longdescription: data.longdescription,
                 name: data.name,
                 owner: data.owner,
                 title: data.title != null && data.title.trim() !== "" ? data.title : data.name
             });
 
-            this.restricted = !data.removable || Wirecloud.contextManager.get('mode') === 'embedded';
+            this.restricted = !data.removable || embedded;
             this.removable = !this.restricted;
 
             Object.defineProperties(this, {

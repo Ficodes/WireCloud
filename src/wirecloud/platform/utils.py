@@ -15,7 +15,6 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import user_agents
 from fastapi import Request
 
 from wirecloud import settings
@@ -28,9 +27,16 @@ def get_current_theme(request: Request) -> str:
     return settings.THEME_ACTIVE
 
 
-def get_current_view(request: Request, ignore_query: bool = False) -> str:
-    if "mode" in request.query_params and not ignore_query:
-        return request.query_params["mode"]
+def is_embedded(request: Request) -> bool:
+    """Whether the page was requested to be embedded in another page.
 
-    user_agent = user_agents.parse(request.headers["User-Agent"])
-    return "smartphone" if user_agent.is_mobile else "classic"
+    The documented form is ``?embedded=true``; ``?mode=embedded`` is still
+    accepted for compatibility with links created by earlier versions.
+    """
+    params = request.query_params
+    return params.get("embedded", "").lower() == "true" or params.get("mode") == "embedded"
+
+
+def get_current_view(request: Request) -> str:
+    """Name of the platform view (template and bundles) to render."""
+    return "embedded" if is_embedded(request) else "classic"

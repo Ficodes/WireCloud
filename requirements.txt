@@ -11,7 +11,6 @@ elasticsearch
 orjson
 lxml
 markdown
-user_agents
 PyJWT[crypto]
 aiohttp
 jinja2

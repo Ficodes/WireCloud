@@ -180,6 +180,12 @@ jobs:
         working-directory: /tmp/base-ref
         run: npm ci
 
+      - name: Install base Python dependencies
+        if: github.event_name == 'pull_request'
+        working-directory: /tmp/base-ref
+        # The base may need packages the PR removes (or other versions).
+        run: python -m pip install -c constraints-mcp.txt -r requirements.txt -r requirements-test.txt mcp
+
       - name: Run base Python tests with coverage
         if: github.event_name == 'pull_request'
         working-directory: /tmp/base-ref

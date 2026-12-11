@@ -30,7 +30,7 @@ const get_scripts: (view: string) => string[] = (view: string): string[] => {
             'js/wirecloud/FiWare.js',
             'js/wirecloud/FiWare/BusinessAPIEcosystemView.js'
         ]
-    } else if (view === 'smartphone' || view === 'embedded') {
+    } else if (view === 'embedded') {
         return common;
     } else {
         return [];

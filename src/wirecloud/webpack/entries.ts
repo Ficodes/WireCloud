@@ -40,13 +40,12 @@ if (fs.existsSync(settingsPath)) {
 
 const VIEWS: { [key: string]: string } = {
     'classic': 'platform',
-    'smartphone': 'platform',
     'embedded': 'platform',
     'widget': 'widget',
     'index': 'platform'
 };
 
-const JS_VIEWS: string[] = ['classic', 'smartphone', 'embedded', 'widget', 'operator', 'bootstrap', 'oauth2'];
+const JS_VIEWS: string[] = ['classic', 'embedded', 'widget', 'operator', 'bootstrap', 'oauth2'];
 
 interface Theme {
     parent: string | null;
