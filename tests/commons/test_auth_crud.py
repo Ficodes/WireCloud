@@ -50,6 +50,16 @@ async def _seed_user(db_session, username="alice"):
     return await crud.get_user_by_username(db_session, username)
 
 
+async def test_create_user_db_adds_user_to_search_index(db_session, mock_es_client):
+    user = await _seed_user(db_session, "indexed")
+
+    mock_es_client.index.assert_awaited_once()
+    kwargs = mock_es_client.index.await_args.kwargs
+    assert kwargs["id"] == str(user.id)
+    assert kwargs["document"]["username"] == "indexed"
+    assert kwargs["document"]["fullname"] == "Alice Example"
+
+
 async def test_token_crud_expiration_and_bulk_invalidation(db_session):
     user_id = Id(str(ObjectId()))
 

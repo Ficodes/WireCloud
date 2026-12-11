@@ -543,15 +543,15 @@ async def test_admin_user_group_organization_crud_endpoints_http(app_http_client
 
     monkeypatch.setattr(routes, "hash_password", lambda _password: "hashed-password")
 
-    user_indexed = _CallRecorder()
-    monkeypatch.setattr(routes, "add_user_to_index", user_indexed)
-
     created_user = _user_with_password("new-user")
 
     async def _none_user_by_username(_db, _username):
         return None
 
-    async def _create_user_db(_db, _user_data):
+    created_calls = []
+
+    async def _create_user_db(_db, user_data):
+        created_calls.append(user_data)
         return created_user
 
     monkeypatch.setattr(routes, "get_user_by_username", _none_user_by_username)
@@ -569,7 +569,7 @@ async def test_admin_user_group_organization_crud_endpoints_http(app_http_client
         "idm_data": {}
     })
     assert response.status_code == 201
-    assert len(user_indexed.calls) == 1
+    assert [data.username for data in created_calls] == ["new-user"]
 
     existing_user = _user_all("existing-user", perms=[Permission(codename="USER.VIEW")])
 
@@ -845,17 +845,17 @@ async def test_admin_user_endpoints_all_if_branches_http(app_http_client, monkey
     assert response.status_code == 409
 
     # create_user: success
-    index_calls = _CallRecorder()
+    created_calls = []
 
     async def _none_user(_db, _username, **_kwargs):
         return None
 
-    async def _create_user_db(_db, _user_data):
+    async def _create_user_db(_db, user_data):
+        created_calls.append(user_data)
         return _user_with_password("created")
 
     monkeypatch.setattr(routes, "get_user_by_username", _none_user)
     monkeypatch.setattr(routes, "create_user_db", _create_user_db)
-    monkeypatch.setattr(routes, "add_user_to_index", index_calls)
 
     response = await app_http_client.post("/api/admin/users", json={
         "username": "created",
@@ -869,7 +869,7 @@ async def test_admin_user_endpoints_all_if_branches_http(app_http_client, monkey
         "idm_data": {}
     })
     assert response.status_code == 201
-    assert len(index_calls.calls) == 1
+    assert [data.username for data in created_calls] == ["created"]
 
     # get_user_entry: permission denied
     _set_auth_user(_user_all("op", perms=[]))

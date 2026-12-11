@@ -91,7 +91,7 @@ from wirecloud.commons.auth.utils import (
     hash_password,
     validate_login_return_to,
 )
-from wirecloud.commons.search import add_group_to_index, add_user_to_index
+from wirecloud.commons.search import add_group_to_index
 from wirecloud.commons.utils.http import (
     authentication_required,
     build_error_response,
@@ -844,8 +844,7 @@ async def create_user(db: DBDep, request: Request, user: UserDep,
         return build_error_response(request, 409, _("A user with that username already exists"))
 
     user_data.password = hash_password(user_data.password)
-    user = await create_user_db(db, user_data)
-    await add_user_to_index(User(**user.model_dump(by_alias=False)))
+    await create_user_db(db, user_data)
 
     return Response(status_code=201)
 
