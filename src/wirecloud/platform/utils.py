@@ -32,5 +32,5 @@ def get_current_view(request: Request, ignore_query: bool = False) -> str:
     if "mode" in request.query_params and not ignore_query:
         return request.query_params["mode"]
 
-    user_agent = user_agents.parse(request.headers["User-Agent"])
+    user_agent = user_agents.parse(request.headers.get("User-Agent", ""))
     return "smartphone" if user_agent.is_mobile else "classic"

@@ -1,6 +1,7 @@
 
 from starlette.requests import Request
 
+from wirecloud import main as main_module
 from wirecloud.platform import utils
 
 
@@ -36,3 +37,20 @@ def test_get_current_view_prefers_mode_and_falls_back_to_user_agent(monkeypatch)
     monkeypatch.setattr(utils.user_agents, "parse", lambda _ua: type("UA", (), {"is_mobile": True})())
     mobile = _request(headers=[(b"user-agent", b"Mobile")])
     assert utils.get_current_view(mobile) == "smartphone"
+
+
+def test_get_current_view_without_user_agent():
+    # Issue #8: User-Agent is optional (RFC 9110)
+    assert utils.get_current_view(_request()) == "classic"
+
+
+async def test_pages_answer_requests_without_user_agent(monkeypatch, app_client):
+    async def _noop_close():
+        return None
+
+    # The app lifespan closes the database client on exit; the test one is a mock
+    monkeypatch.setattr(main_module, "close", _noop_close)
+    app_client.headers.pop("User-Agent")
+    response = await app_client.get("/login")
+    assert response.request.headers.get("User-Agent") is None
+    assert response.status_code == 200
