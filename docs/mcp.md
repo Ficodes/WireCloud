@@ -8,24 +8,21 @@ and current permissions as other WireCloud operations.
 ## Enable the plugin
 
 MCP installations require Python 3.11 or newer. Install the optional dependencies
-in the environment running WireCloud. For a published GitHub release, select its
-standalone MCP wheel; it includes the application and declares the tested MCP
-dependencies as mandatory:
+in the environment running WireCloud through the `mcp` extra. For a published
+GitHub release wheel:
 
 ```bash
-python -m pip install './wirecloud-2.0.0+mcp-py3-none-any.whl'
+python -m pip install './wirecloud-2.0.0-py3-none-any.whl[mcp]'
 ```
 
-See [release wheels](installation.md#install-from-a-release-wheel) for both
-variants. When installing from source instead, use the MCP extra and constraints:
+When installing from source:
 
 ```bash
-python -m pip install -c constraints-mcp.txt '.[mcp]'
+python -m pip install '.[mcp]'
 ```
 
-The constraints file records the tested SDK, FastAPI, Starlette, and SSE dependency
-versions. Install the plugin before building a deployment image. Installations
-without MCP keep WireCloud's existing Python requirement and need no MCP SDK.
+See [release wheels](installation.md#install-from-a-release-wheel). Installations
+without MCP need no MCP SDK.
 
 Enable and configure the [OAuth module](oauth2.md#enable-the-module), then append
 `wirecloud.mcp` to `INSTALLED_APPS`, retaining the core applications and
@@ -77,7 +74,7 @@ docker compose -f docker/docker-compose.yml build --build-arg WIRECLOUD_INSTALL_
 docker compose -f docker/docker-compose.yml up -d
 ```
 
-The build argument installs the SDK with the tested constraints. Configure:
+The build argument installs the `mcp` extra with the locked dependency versions. Configure:
 
 ```text
 WIRECLOUD_INSTALLED_APPS=wirecloud.commons,wirecloud.platform,wirecloud.catalogue,wirecloud.proxy,wirecloud.fiware,wirecloud.keycloak,wirecloud.oauth2provider,wirecloud.mcp

@@ -1,9 +1,0 @@
-pytest
-pytest-asyncio
-pytest-mock
-pytest-cov
-mongomock-motor
-httpx
-asgi-lifespan
-setuptools>=69
-ruff==0.17.7

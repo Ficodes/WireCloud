@@ -38,28 +38,25 @@ jobs:
         run: npm ci
 
       - name: Install package builder
-        run: python -m pip install --upgrade build packaging
+        run: python -m pip install --upgrade build uv==0.13.13
 
       - name: Build wheel
         run: python -m build --wheel
 
-      - name: Build MCP wheel
-        run: python scripts/build-mcp-wheel.py dist/*.whl
-
-      - name: Verify both wheel installations
+      - name: Verify the wheel with and without MCP
         run: |
-          for wheel in dist/*.whl; do
+          wheel=$(ls dist/*.whl)
+          uv export --locked --no-emit-project --no-hashes --extra mcp -o /tmp/constraints.txt
+          for target in "$wheel" "$wheel[mcp]"; do
             check_dir=$(mktemp -d)
             python -m venv "$check_dir"
-            "$check_dir/bin/python" -m pip install "$wheel"
+            "$check_dir/bin/python" -m pip install -c /tmp/constraints.txt "$target"
             "$check_dir/bin/python" -m pip check
             "$check_dir/bin/python" -c "import wirecloud"
-            case "$wheel" in
-              *+mcp-*) "$check_dir/bin/python" -c "from mcp.server import MCPServer; import wirecloud.mcp" ;;
-            esac
           done
+          "$check_dir/bin/python" -c "from mcp.server import MCPServer; import wirecloud.mcp"
 
-      - name: Store both wheels
+      - name: Store wheel
         uses: actions/upload-artifact@v7
         with:
           name: wirecloud-wheels
@@ -67,7 +64,7 @@ jobs:
           if-no-files-found: error
 
   attach_to_release:
-    name: Attach regular and MCP wheels to release
+    name: Attach wheel to release
     if: github.event_name == 'release'
     needs: build_wheel
     runs-on: ubuntu-latest
@@ -81,7 +78,7 @@ jobs:
           name: wirecloud-wheels
           path: dist
 
-      - name: Upload both wheels to GitHub release
+      - name: Upload wheel to GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}

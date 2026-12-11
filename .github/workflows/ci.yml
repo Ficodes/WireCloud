@@ -20,12 +20,14 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            requirements-test.txt
+          cache-dependency-path: uv.lock
 
       - name: Install core dependencies
-        run: python -m pip install -r requirements.txt -r requirements-test.txt
+        # Locked versions from uv.lock, without the optional MCP SDK.
+        run: |
+          python -m pip install uv==0.13.13
+          uv export --locked --no-emit-project --extra test -o /tmp/requirements.txt
+          python -m pip install --require-hashes -r /tmp/requirements.txt
 
       - name: Lint
         run: ruff check --output-format=github .
@@ -51,13 +53,13 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            requirements-test.txt
-            constraints-mcp.txt
+          cache-dependency-path: uv.lock
 
       - name: Install tested OAuth and MCP dependencies
-        run: python -m pip install -c constraints-mcp.txt -r requirements.txt -r requirements-test.txt mcp
+        run: |
+          python -m pip install uv==0.13.13
+          uv export --locked --no-emit-project --extra test --extra mcp -o /tmp/requirements.txt
+          python -m pip install --require-hashes -r /tmp/requirements.txt
 
       - name: Require the MCP SDK
         # Missing optional dependencies must fail this job instead of skipping MCP tests.
@@ -111,10 +113,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: "pip"
-          cache-dependency-path: |
-            requirements.txt
-            requirements-test.txt
-            constraints-mcp.txt
+          cache-dependency-path: uv.lock
 
       - name: Set up Node.js
         uses: actions/setup-node@v6
@@ -125,7 +124,9 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -c constraints-mcp.txt -r requirements.txt -r requirements-test.txt mcp
+          python -m pip install uv==0.13.13
+          uv export --locked --no-emit-project --extra test --extra mcp -o /tmp/requirements.txt
+          python -m pip install --require-hashes -r /tmp/requirements.txt
 
       - name: Require the MCP SDK for complete coverage
         run: python -c "from mcp.server import MCPServer"
@@ -183,8 +184,15 @@ jobs:
       - name: Install base Python dependencies
         if: github.event_name == 'pull_request'
         working-directory: /tmp/base-ref
-        # The base may need packages the PR removes (or other versions).
-        run: python -m pip install -c constraints-mcp.txt -r requirements.txt -r requirements-test.txt mcp
+        # The base may need packages the PR removes (or other versions). Bases from
+        # before uv.lock still declare them in requirements files.
+        run: |
+          if [ -f uv.lock ]; then
+            uv export --locked --no-emit-project --extra test --extra mcp -o /tmp/requirements-base.txt
+            python -m pip install --require-hashes -r /tmp/requirements-base.txt
+          else
+            python -m pip install -c constraints-mcp.txt -r requirements.txt -r requirements-test.txt mcp
+          fi
 
       - name: Run base Python tests with coverage
         if: github.event_name == 'pull_request'
