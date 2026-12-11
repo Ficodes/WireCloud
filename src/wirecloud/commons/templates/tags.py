@@ -16,12 +16,12 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import gettext as gt
+import json
 import os
 from gettext import GNUTranslations
 from importlib import import_module
 from urllib.parse import parse_qs, urlparse
 
-import orjson
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
@@ -69,7 +69,7 @@ def get_wirecloud_bootstrap(context: dict, available_themes: list[dict[str, str]
         constants.append({'key': 'CURRENT_LANGUAGE', 'value': '"' + str(context["request"].state.lang) + '"'})
         constants.append({'key': 'CURRENT_MODE', 'value': '"' + view + '"'})
         constants.append({'key': 'CURRENT_THEME', 'value': '"' + context["THEME"] + '"'})
-        constants.append({'key': 'AVAILABLE_THEMES', 'value': orjson.dumps(available_themes).decode('utf-8')})
+        constants.append({'key': 'AVAILABLE_THEMES', 'value': json.dumps(available_themes, ensure_ascii=False, separators=(",", ":"))})
 
         return constants
 
@@ -164,7 +164,7 @@ def get_javascript_catalogue(lang: str, theme: str) -> str:
                     translations_dict[key[0]][key[1]] = translation._catalog[key]
 
     if len(translations_dict) > 0:
-        template_context['js_catalogue'] = f"catalog = {orjson.dumps(translations_dict).decode('utf-8')};"
+        template_context['js_catalogue'] = f"catalog = {json.dumps(translations_dict, ensure_ascii=False, separators=(',', ':'))};"
 
     # Render directly to avoid Starlette TemplateResponse signature differences across versions
     return templates.get_template('js_catalogue.js').render(template_context)

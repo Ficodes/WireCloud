@@ -15,7 +15,8 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import orjson as json
+import json
+
 from pydantic import ValidationError
 
 from wirecloud.commons.utils.template.base import TemplateParseException
@@ -34,13 +35,21 @@ from wirecloud.commons.utils.translation import get_trans_index
 from wirecloud.translation import gettext as _
 
 
+def _reject_constant(name: str) -> None:
+    # NaN and Infinity are not valid JSON
+    raise ValueError(_('Invalid JSON value: %s') % name)
+
+
 class JSONTemplateParser:
     _info: MACD
 
     def __init__(self, template: str | bytes | dict):
         info: dict
         if isinstance(template, str) or isinstance(template, bytes):
-            info = json.loads(template)
+            try:
+                info = json.loads(template, parse_constant=_reject_constant)
+            except RecursionError:
+                raise ValueError(_('Invalid JSON: too deeply nested')) from None
         elif isinstance(template, dict):
             info = template
         else:

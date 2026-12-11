@@ -20,7 +20,6 @@ import logging
 import os
 import zipfile
 
-import orjson
 from fastapi import APIRouter, Path, Query, Request, Response, UploadFile
 from fastapi.responses import StreamingResponse
 from starlette.convertors import Convertor, register_url_convertor
@@ -309,9 +308,9 @@ async def create_resource(db: DBDep, user: UserDep, request: Request,
                 if extra_resource_added:
                     info.extra_resources.append(extra_resource.get_processed_info(request, url_pattern_name="wirecloud.showcase_media"))
 
-        response = Response(orjson.dumps(info.model_dump()), media_type="application/json; charset=UTF-8", status_code=status_code)
+        response = Response(info.model_dump_json(), media_type="application/json; charset=UTF-8", status_code=status_code)
     else:
-        response = Response(orjson.dumps(resource.get_processed_info(request, url_pattern_name="wirecloud.showcase_media").model_dump()),
+        response = Response(resource.get_processed_info(request, url_pattern_name="wirecloud.showcase_media").model_dump_json(),
                             media_type="application/json; charset=UTF-8", status_code=status_code)
 
     await add_resource_to_index(db, resource)
@@ -392,7 +391,7 @@ async def delete_resources(db: DBSession, user: UserAll, request: Request, vendo
             await add_resource_to_index(db, remaining)
 
     if affected:
-        return Response(orjson.dumps(result.model_dump()), media_type="application/json; charset=UTF-8", status_code=200)
+        return Response(result.model_dump_json(), media_type="application/json; charset=UTF-8", status_code=200)
     else:
         return Response(status_code=204)
 

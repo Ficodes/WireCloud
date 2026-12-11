@@ -15,7 +15,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import orjson as json
+import json
 
 from wirecloud.commons.utils.http import HTTPError, get_json_error_response, get_xml_error_response
 

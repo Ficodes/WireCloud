@@ -1,7 +1,6 @@
-
+import json
 from types import SimpleNamespace
 
-import orjson
 import pytest
 from pydantic import ValidationError
 
@@ -223,7 +222,7 @@ def test_json_template_parser_errors_and_getters():
     with pytest.raises(template_base.TemplateParseException):
         json_parser.JSONTemplateParser({"type": "widget"})
 
-    parser_from_bytes = json_parser.JSONTemplateParser(orjson.dumps(_widget_info_dict()))
+    parser_from_bytes = json_parser.JSONTemplateParser(json.dumps(_widget_info_dict()).encode("utf-8"))
     assert parser_from_bytes.get_resource_type() == MACType.widget
 
     operator_payload = {
@@ -564,3 +563,19 @@ def test_macdschemas_validators_and_layouts():
     assert multi_layout_resource.layouts["0"].x == 1
     assert multi_layout_resource.layouts["2"].visible is False
     assert multi_layout_resource.layouts["2"].x is None
+
+
+@pytest.mark.parametrize("constant", ["NaN", "Infinity", "-Infinity"])
+def test_json_template_parser_rejects_non_standard_constants(constant):
+    template = json.dumps(_widget_info_dict())[:-1] + f', "extra": {constant}}}'
+
+    with pytest.raises(ValueError, match=constant):
+        json_parser.JSONTemplateParser(template)
+
+
+def test_json_template_parser_rejects_too_deeply_nested_documents():
+    depth = 100000
+    template = '{"type": "widget", "extra": ' + "[" * depth + "]" * depth + "}"
+
+    with pytest.raises(ValueError, match="too deeply nested"):
+        json_parser.JSONTemplateParser(template)

@@ -19,7 +19,6 @@ dependencies = [
     "aiofiles",
     "httpx",
     "elasticsearch",
-    "orjson",
     "lxml",
     "markdown",
     "PyJWT[crypto]>=2.10.0",
