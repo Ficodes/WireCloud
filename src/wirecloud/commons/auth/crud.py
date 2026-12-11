@@ -112,6 +112,8 @@ async def get_token_idm_session(db: DBSession, token_id: ObjectId) -> str | None
 
 
 async def create_user_db(db: DBSession, user_info: UserCreate) -> UserModel:
+    from wirecloud.commons.search import add_user_to_index
+
     default_permissions = ["WORKSPACE.CREATE", "COMPONENT.INSTALL", "COMPONENT.UNINSTALL", "MARKETPLACE.CREATE"]
     user_created = UserModel(
         _id=ObjectId(),
@@ -130,6 +132,7 @@ async def create_user_db(db: DBSession, user_info: UserCreate) -> UserModel:
     )
 
     await db.client.users.insert_one(user_created.model_dump(by_alias=True))
+    await add_user_to_index(User(**user_created.model_dump(by_alias=False)))
     return user_created
 
 

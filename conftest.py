@@ -111,6 +111,18 @@ class _FakeClientSession:
 # 4. Fixtures
 # ---------------------------------------------------------------------------
 
+@pytest.fixture(autouse=True)
+def mock_es_client(monkeypatch):
+    """Tests never talk to a real Elasticsearch: index calls go to a mock."""
+    from unittest.mock import AsyncMock
+
+    from wirecloud.commons import search
+
+    es = AsyncMock()
+    monkeypatch.setattr(search, "es_client", es)
+    return es
+
+
 @pytest.fixture(scope="session")
 def mock_mongo_client():
     return _mock_mongo_client_instance
