@@ -159,7 +159,7 @@ async def test_create_resource_octet_and_json_branches(app_client, monkeypatch, 
                 id="r1",
                 template_uri="main.wgt",
                 get_template_url=lambda: "/api/resource/acme/widget/1.0.0",
-                get_processed_info=lambda *args, **kwargs: SimpleNamespace(model_dump=lambda: {"type": "mashup", "embedded": [SimpleNamespace(src="embedded.wgt")]} if kwargs.get("process_urls", True) is False else {"type": "mashup"}),
+                get_processed_info=lambda *args, **kwargs: SimpleNamespace(model_dump=lambda: {"type": "mashup", "embedded": [SimpleNamespace(src="embedded.wgt")]} if kwargs.get("process_urls", True) is False else {"type": "mashup"}, model_dump_json=lambda: '{"type":"mashup"}'),
                 resource_type=lambda: "mashup",
             )
             return True, resource
@@ -264,7 +264,7 @@ async def test_create_resource_restrictions_and_errors(app_client, monkeypatch, 
         resource = SimpleNamespace(
             id="r1",
             get_template_url=lambda: "/api/resource/acme/widget/1.0.0",
-            get_processed_info=lambda *args, **kwargs: SimpleNamespace(model_dump=lambda: {"type": "widget"}),
+            get_processed_info=lambda *args, **kwargs: SimpleNamespace(model_dump=lambda: {"type": "widget"}, model_dump_json=lambda: '{"type":"widget"}'),
             resource_type=lambda: "widget",
         )
         return False, resource
@@ -594,7 +594,7 @@ async def test_create_resource_direct_branches(monkeypatch):
     async def _install_ok(*_args, **_kwargs):
         resource = SimpleNamespace(
             get_template_url=lambda: "/api/resource/acme/widget/1.0.0",
-            get_processed_info=lambda *args, **kwargs: SimpleNamespace(model_dump=lambda: {"type": "widget"}),
+            get_processed_info=lambda *args, **kwargs: SimpleNamespace(model_dump=lambda: {"type": "widget"}, model_dump_json=lambda: '{"type":"widget"}'),
             resource_type=lambda: "widget",
         )
         return True, resource

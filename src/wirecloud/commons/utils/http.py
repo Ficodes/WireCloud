@@ -16,6 +16,7 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import inspect
+import json
 import mimetypes
 import os
 import posixpath
@@ -30,7 +31,6 @@ from inspect import Signature
 from typing import Any
 from urllib.parse import quote, unquote, urljoin, urlparse
 
-import orjson as json
 from fastapi import Request, Response
 from fastapi.responses import FileResponse
 from lxml import etree
@@ -114,7 +114,7 @@ def get_json_error_response(request: Request | None, mimetype: str, status_code:
     if context.get('details') is not None:
         body['details'] = context['details']
 
-    return json.dumps(body).decode("utf-8")
+    return json.dumps(body, ensure_ascii=False, separators=(",", ":"))
 
 
 def get_plain_text_error_response(request: Request | None, mimetype: str, status_code: int, context: dict) -> str:

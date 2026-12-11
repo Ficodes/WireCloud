@@ -15,6 +15,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
+import json
 import logging
 import os
 from argparse import _SubParsersAction
@@ -23,7 +24,6 @@ from hashlib import md5, sha1
 from typing import Any
 from urllib.parse import quote_plus
 
-import orjson as json
 from bson.errors import InvalidId
 from fastapi import FastAPI, Request
 
@@ -84,7 +84,8 @@ logger = logging.getLogger(__name__)
 
 
 def get_version_hash():
-    return sha1(json.dumps(get_active_features_info())).hexdigest()
+    features = json.dumps(get_active_features_info(), ensure_ascii=False, separators=(",", ":"))
+    return sha1(features.encode("utf-8")).hexdigest()
 
 
 # Default responsive breakpoints for the 'screenSizes' workspace/tab preference. Kept as a
