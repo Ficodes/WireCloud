@@ -35,7 +35,12 @@ from wirecloud.platform.iwidget.schemas import (
     WidgetInstanceDataCreate,
     WidgetInstanceDataUpdate,
 )
-from wirecloud.platform.iwidget.utils import save_widget_instance, update_widget_instance
+from wirecloud.platform.iwidget.utils import (
+    PreferenceValue,
+    normalize_preference_value,
+    save_widget_instance,
+    update_widget_instance,
+)
 from wirecloud.platform.workspace.crud import change_workspace, get_workspace_by_id
 from wirecloud.platform.workspace.utils import (
     VariableValueCacheManager,
@@ -414,7 +419,7 @@ async def delete_widget_instance_entry(db: DBDep, user: UserDep, request: Reques
 async def update_widget_instance_preferences(db: DBDep, user: UserDep, request: Request, workspace_id: Id = Path(
     description=docs.update_widget_instance_preferences_workspace_id_description), tab_id: str = Path(
     description=docs.update_widget_instance_preferences_tab_id_description), iwidget_id: str = Path(
-    description=docs.update_widget_instance_preferences_widget_instance_id_description), new_values: dict[str, str] = Body(
+    description=docs.update_widget_instance_preferences_widget_instance_id_description), new_values: dict[str, PreferenceValue] = Body(
     description=docs.update_widget_instance_preferences_new_values_description,
     examples=docs.update_widget_instance_preferences_new_values_example)):
     workspace = await get_workspace_by_id(db, workspace_id)
@@ -457,7 +462,12 @@ async def update_widget_instance_preferences(db: DBDep, user: UserDep, request: 
             return build_error_response(request, 403,
                                         _("You have not enough permission for updating the preferences of the iwidget"))
 
-        await iwidget.set_variable_value(db, var_name, new_values[var_name], user)
+        try:
+            value = normalize_preference_value(vardef, new_values[var_name])
+        except ValueError as e:
+            return build_error_response(request, 422, str(e))
+
+        await iwidget.set_variable_value(db, var_name, value, user)
 
     workspace.tabs[tab_id].widgets[iwidget_id] = iwidget
     await change_workspace(db, workspace, user)

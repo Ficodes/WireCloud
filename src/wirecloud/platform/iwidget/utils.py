@@ -15,6 +15,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
+import math
 from typing import Any
 
 from fastapi import Request, Response
@@ -42,6 +43,38 @@ from wirecloud.platform.iwidget.schemas import (
 )
 from wirecloud.platform.workspace.models import Tab, Workspace
 from wirecloud.translation import gettext as _
+
+PreferenceValue = str | int | float | bool
+
+
+def normalize_preference_value(vardef: MACDPreference, value: PreferenceValue) -> PreferenceValue:
+    """Convert a value sent for a preference to the type declared for it.
+
+    Widgets can send typed JSON values (MashupPlatform.prefs.set) or text (the
+    settings dialog). Raises ValueError when the value does not fit the type.
+    """
+    if vardef.type == "boolean":
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str) and value.strip().lower() in ("true", "false"):
+            return value.strip().lower() == "true"
+        raise ValueError(_("%(name)s must be true or false") % {"name": vardef.name})
+
+    if vardef.type == "number":
+        try:
+            if isinstance(value, bool):
+                raise ValueError
+            number = float(value)
+        except ValueError:
+            number = math.nan
+        if not math.isfinite(number):
+            raise ValueError(_("%(name)s must be a number") % {"name": vardef.name})
+        return number
+
+    text = ("true" if value else "false") if isinstance(value, bool) else str(value)
+    if vardef.type == "list" and text not in [option.value for option in vardef.options or []]:
+        raise ValueError(_("%(name)s must be one of its options") % {"name": vardef.name})
+    return text
 
 
 def parse_value_from_text(info: dict, value) -> Any:
