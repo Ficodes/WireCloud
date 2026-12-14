@@ -149,8 +149,8 @@ def get_theme_config(theme: str) -> dict:
     chain = []
     try:
         theme_module = import_module(f"wirecloud.themes.{theme}")
-    except ModuleNotFoundError:
-        raise NotFound(f"Theme not found: {theme}")
+    except ModuleNotFoundError as e:
+        raise NotFound(f"Theme not found: {theme}") from e
 
     while theme_module is not None:
         chain.append(theme_module)
@@ -199,8 +199,8 @@ def get_theme_static_path(theme: str, path: str) -> str:
 
     try:
         theme_module = import_module(f"wirecloud.themes.{theme}")
-    except ModuleNotFoundError:
-        raise NotFound(f"Theme not found: {theme}")
+    except ModuleNotFoundError as e:
+        raise NotFound(f"Theme not found: {theme}") from e
     if not hasattr(theme_module, "parent"):
         raise ValueError(f"Invalid theme: {theme}: parent not found. If you didn't intend to use a parent theme, set parent to None")
 

@@ -110,33 +110,42 @@ class RDFTemplateParser:
     def __init__(self, template: bytes | str | rdflib.Graph):
         if isinstance(template, rdflib.Graph):
             self._graph = template
+            return
+
+        graph = rdflib.Graph()
+        try:
+            graph.parse(data=template, format='n3')
+        except Exception:
+            # Not N3: fall back to RDF/XML outside this handler, so XML
+            # errors are not reported as caused by the N3 parse failure
+            graph = None
+        self._graph = graph if graph is not None else self._parse_rdf_xml(template)
+
+    @staticmethod
+    def _parse_rdf_xml(template: bytes | str) -> rdflib.Graph:
+        if isinstance(template, bytes):
+            doc = etree.fromstring(template)
+        elif isinstance(template, str):
+            # Work around: ValueError: Unicode strings with encoding
+            # declaration are not supported.
+            doc = etree.fromstring(template.encode('utf-8'))
         else:
-            try:
-                self._graph = rdflib.Graph()
-                self._graph.parse(data=template, format='n3')
-            except Exception:
-                if isinstance(template, bytes):
-                    doc = etree.fromstring(template)
-                elif isinstance(template, str):
-                    # Work around: ValueError: Unicode strings with encoding
-                    # declaration are not supported.
-                    doc = etree.fromstring(template.encode('utf-8'))
-                else:
-                    raise ValueError(_("Invalid template type"))
+            raise ValueError(_("Invalid template type"))
 
-                root_element_qname = etree.QName(doc)
+        root_element_qname = etree.QName(doc)
 
-                if root_element_qname.namespace is None:
-                    raise ValueError(_("XML document does not contain a valid rdf namespace"))
+        if root_element_qname.namespace is None:
+            raise ValueError(_("XML document does not contain a valid rdf namespace"))
 
-                if root_element_qname.namespace != RDF_NS:
-                    raise ValueError(_("Invalid namespace: ") + root_element_qname.namespace)
+        if root_element_qname.namespace != RDF_NS:
+            raise ValueError(_("Invalid namespace: ") + root_element_qname.namespace)
 
-                if root_element_qname.localname != 'RDF':
-                    raise ValueError(_("Invalid root element: ") + root_element_qname.localname)
+        if root_element_qname.localname != 'RDF':
+            raise ValueError(_("Invalid root element: ") + root_element_qname.localname)
 
-                self._graph = rdflib.Graph()
-                self._graph.parse(data=template, format='xml')
+        graph = rdflib.Graph()
+        graph.parse(data=template, format='xml')
+        return graph
 
     def _init(self) -> None:
         # check if is a mashup, a widget or an operator
@@ -258,7 +267,7 @@ class RDFTemplateParser:
         try:
             macversion = int(macversion)
         except ValueError:
-            raise TemplateParseException(_('The format of the macversion is invalid. It must be an integer.'))
+            raise TemplateParseException(_('The format of the macversion is invalid. It must be an integer.')) from None
         if macversion != 1 and macversion != 2:
             raise TemplateParseException(_('The macversion is invalid. Currently only macversion 1 or 2 are supported.'))
 
@@ -588,7 +597,7 @@ class RDFTemplateParser:
                     try:
                         contenttype, parameters = parse_mime_type(contents_format)
                     except InvalidMimeType:
-                        raise TemplateParseException(_('Invalid code content type: %s') % contents_format)
+                        raise TemplateParseException(_('Invalid code content type: %s') % contents_format) from None
 
                     contents_info.contenttype = contenttype
                     if 'charset' in parameters:
@@ -807,6 +816,6 @@ class RDFTemplateParser:
             try:
                 self._parse_extra_info()
             except ValidationError as e:
-                raise TemplateParseException(_("Invalid template: %s") % e)
+                raise TemplateParseException(_("Invalid template: %s") % e) from e
 
         return self._info

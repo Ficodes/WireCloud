@@ -218,13 +218,13 @@ def get_plugins(app: FastAPI | None = None) -> tuple[WirecloudPlugin, ...]:
                 try:
                     mod = import_module(module)
                 except ImportError as e:
-                    raise ImproperlyConfigured(f'Error importing wirecloud plugin module {module}: "{e}"')
+                    raise ImproperlyConfigured(f'Error importing wirecloud plugin module {module}: "{e}"') from e
 
                 try:
                     plugin = getattr(mod, attr)(app)
                 except AttributeError:
                     raise ImproperlyConfigured(
-                        f'Module "{module}" does not define a "{attr}" instanciable Wirecloud plugin')
+                        f'Module "{module}" does not define a "{attr}" instanciable Wirecloud plugin') from None
             elif inspect.isclass(entry):
                 plugin = entry(app)
             else:
@@ -419,13 +419,13 @@ def get_proxy_processors() -> tuple[Any, ...]:
             try:
                 mod = import_module(module)
             except ImportError as e:
-                raise ImproperlyConfigured(f'Error importing proxy processor module {module}: "{e}"')
+                raise ImproperlyConfigured(f'Error importing proxy processor module {module}: "{e}"') from e
 
             try:
                 processor = getattr(mod, attr)()
             except AttributeError:
                 raise ImproperlyConfigured(
-                    f'Module "{module}" does not define a "{attr}" instanciable processor processor')
+                    f'Module "{module}" does not define a "{attr}" instanciable processor processor') from None
 
             processors.append(processor)
 

@@ -148,7 +148,6 @@ ignore = [
     # manual changes. Remove entries as they are fixed; new code is checked
     # against every other rule.
     "E501",
-    "B904",
     "S101", "S102", "S105", "S106", "S110", "S314", "S324", "S603", "S608", "S701",
     "RUF100",  # noqa comments for pending rules look unused until those are enabled
     "ASYNC109", "ASYNC230", "ASYNC240", "ASYNC250",
