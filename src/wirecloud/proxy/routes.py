@@ -296,7 +296,7 @@ class Proxy:
             if not request_data.is_ws:
                 return build_error_response(request, 422, str(e))
             else:
-                raise WebSocketException(code=status.WS_1008_POLICY_VIOLATION, reason=str(e))
+                raise WebSocketException(code=status.WS_1008_POLICY_VIOLATION, reason=str(e)) from e
 
         # Cookies
         cookie_header_content = ', '.join([request_data.cookies[key].OutputString() for key in request_data.cookies])
@@ -323,19 +323,19 @@ class Proxy:
             if not request_data.is_ws:
                 return build_error_response(request, 504, _('Gateway Timeout'), details=str(e))
             else:
-                raise WebSocketException(code=status.WS_1014_BAD_GATEWAY, reason=_('Gateway Timeout'))
+                raise WebSocketException(code=status.WS_1014_BAD_GATEWAY, reason=_('Gateway Timeout')) from e
         except aiohttp.ClientSSLError as e:
             await session.close()
             if not request_data.is_ws:
                 return build_error_response(request, 502, _('SSL error'), details=str(e))
             else:
-                raise WebSocketException(code=status.WS_1014_BAD_GATEWAY, reason=_('SSL error'))
+                raise WebSocketException(code=status.WS_1014_BAD_GATEWAY, reason=_('SSL error')) from e
         except aiohttp.ClientError as e:
             await session.close()
             if not request_data.is_ws:
                 return build_error_response(request, 502, _('Connection Error'), details=str(e))
             else:
-                raise WebSocketException(code=status.WS_1014_BAD_GATEWAY, reason=_('Connection Error'))
+                raise WebSocketException(code=status.WS_1014_BAD_GATEWAY, reason=_('Connection Error')) from e
 
         except BaseException:
             if session is not None:
@@ -473,8 +473,8 @@ async def proxy_ws_request(ws: WebSocket,
     # Browsers do not allow custom headers in websocket requests, so we have to accept the connection
     try:
         context = await parse_context_from_query(db, user, ws, request_method)
-    except Exception:
-        raise WebSocketException(code=status.WS_1008_POLICY_VIOLATION, reason=_("Invalid request"))
+    except Exception as e:
+        raise WebSocketException(code=status.WS_1008_POLICY_VIOLATION, reason=_("Invalid request")) from e
 
     url = protocol + '://' + domain + "/" + (path[1:] if path.startswith('/') else path)
     internal = {'__wirecloud_workspace_id', '__wirecloud_workspace_owner', '__wirecloud_workspace_name',
@@ -488,7 +488,7 @@ async def proxy_ws_request(ws: WebSocket,
         if port is not None and not 0 < port < 65536:
             raise ValueError()
     except ValueError:
-        raise WebSocketException(code=1008, reason='Invalid upstream port')
+        raise WebSocketException(code=1008, reason='Invalid upstream port') from None
 
     try:
         # Extract headers from META
@@ -496,10 +496,10 @@ async def proxy_ws_request(ws: WebSocket,
 
         await WIRECLOUD_PROXY.do_request(ws, url, request_method, context, db, user)
     except ValueError as e:
-        raise WebSocketException(code=status.WS_1008_POLICY_VIOLATION, reason=str(e))
+        raise WebSocketException(code=status.WS_1008_POLICY_VIOLATION, reason=str(e)) from e
     except Exception as e:
         msg = _("Error processing proxy request: %s") % e
-        raise WebSocketException(code=status.WS_1011_INTERNAL_ERROR, reason=msg)
+        raise WebSocketException(code=status.WS_1011_INTERNAL_ERROR, reason=msg) from e
 
 
 for method in ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD']:

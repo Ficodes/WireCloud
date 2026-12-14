@@ -111,19 +111,19 @@ def extract_resource_media_from_package(template: TemplateParser, package: WgtFi
 def check_invalid_doc_entry(wgt_file: WgtFile, doc_path: str) -> None:
     try:
         doc_code = wgt_file.read(doc_path)
-    except Exception:
-        raise InvalidContents(_('missing file: %s') % doc_path)
+    except Exception as e:
+        raise InvalidContents(_('missing file: %s') % doc_path) from e
 
     try:
         doc_code = doc_code.decode('utf-8')
-    except Exception:
-        raise InvalidContents(_('file is not encoded using UTF-8: %s') % doc_path)
+    except Exception as e:
+        raise InvalidContents(_('file is not encoded using UTF-8: %s') % doc_path) from e
 
     try:
         markdown.markdown(doc_code, output_format='xhtml', extensions=['markdown.extensions.codehilite',
                                                                        'markdown.extensions.fenced_code'])
-    except Exception:
-        raise InvalidContents(_("file cannot be parsed as markdown: %s") % doc_path)
+    except Exception as e:
+        raise InvalidContents(_("file cannot be parsed as markdown: %s") % doc_path) from e
 
 
 def check_invalid_doc_content(wgt_file: WgtFile, resource_info: MACD, key: str) -> None:
@@ -150,7 +150,7 @@ def check_invalid_image(wgt_file: WgtFile, resource_info: MACD, key: str) -> Non
         try:
             wgt_file.read(image_path)
         except KeyError:
-            raise InvalidContents(_('missing image file: %s') % image_path)
+            raise InvalidContents(_('missing image file: %s') % image_path) from None
 
 
 def check_invalid_embedded_resources(wgt_file: WgtFile, resource_info: MACD) -> None:
@@ -166,7 +166,7 @@ def check_invalid_embedded_resources(wgt_file: WgtFile, resource_info: MACD) -> 
             embedded_wgt = WgtFile(BytesIO(wgt_file.read(embedded_resource.src)))
             check_packaged_resource(embedded_wgt)
         except Exception as e:
-            raise InvalidContents(_('Invalid embedded file: %s') % embedded_resource.src, details=e)
+            raise InvalidContents(_('Invalid embedded file: %s') % embedded_resource.src, details=e) from e
 
 
 def check_packaged_resource(wgt_file: WgtFile, resource_info: MACD | None = None):
@@ -177,12 +177,12 @@ def check_packaged_resource(wgt_file: WgtFile, resource_info: MACD | None = None
             resource_info = template.get_resource_info()
         except ObsoleteFormatError as e:
             msg = _('Unable to process component description file: %s')
-            raise InvalidContents(msg % e)
-        except TemplateFormatError:
-            raise InvalidContents(_('Unable to process component description file'))
+            raise InvalidContents(msg % e) from e
+        except TemplateFormatError as e:
+            raise InvalidContents(_('Unable to process component description file')) from e
         except TemplateParseException as e:
             msg = _('Unable to process component description file: %s')
-            raise InvalidContents(msg % e)
+            raise InvalidContents(msg % e) from e
 
     if resource_info.type == MACType.widget:
         code_url = resource_info.contents.src
@@ -191,13 +191,13 @@ def check_packaged_resource(wgt_file: WgtFile, resource_info: MACD | None = None
                 code = wgt_file.read(code_url)
             except KeyError:
                 msg = 'Missing contents file: %(file_name)s.'
-                raise InvalidContents(msg % {'file_name': code_url})
+                raise InvalidContents(msg % {'file_name': code_url}) from None
 
             try:
                 code.decode(resource_info.contents.charset)
-            except UnicodeDecodeError:
+            except UnicodeDecodeError as e:
                 msg = _('%(file_name)s was not encoded using the specified charset (%(charset)s according to the widget descriptor file).')
-                raise InvalidContents(msg % {'file_name': code_url, 'charset': resource_info.contents.charset})
+                raise InvalidContents(msg % {'file_name': code_url, 'charset': resource_info.contents.charset}) from e
 
     check_invalid_image(wgt_file, resource_info, 'image')
     check_invalid_image(wgt_file, resource_info, 'smartphoneimage')

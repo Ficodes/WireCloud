@@ -56,6 +56,6 @@ class WirecloudCataloguePlugin(WirecloudPlugin):
                     os.makedirs(settings.CATALOGUE_MEDIA_ROOT, exist_ok=True)
                     logger.info(f"Created CATALOGUE_MEDIA_ROOT directory: {settings.CATALOGUE_MEDIA_ROOT}")
                 except Exception as e:
-                    raise ValueError(f"Failed to create CATALOGUE_MEDIA_ROOT directory: {e}")
+                    raise ValueError(f"Failed to create CATALOGUE_MEDIA_ROOT directory: {e}") from e
 
         return (validate_catalogue_settings,)

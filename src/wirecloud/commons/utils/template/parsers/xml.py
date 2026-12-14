@@ -183,7 +183,7 @@ class ApplicationMashupTemplateParser:
         try:
             XMLSCHEMA.assertValid(self._doc)
         except Exception as e:
-            raise TemplateParseException(str(e))
+            raise TemplateParseException(str(e)) from e
 
         self._component_description = self._xpath(RESOURCE_DESCRIPTION_XPATH, self._doc)[0]
         self._parse_basic_info()
@@ -718,6 +718,6 @@ class ApplicationMashupTemplateParser:
             try:
                 self._parse_extra_info()
             except ValidationError as e:
-                raise TemplateParseException(_("Invalid template: %s") % e)
+                raise TemplateParseException(_("Invalid template: %s") % e) from e
 
         return self._info

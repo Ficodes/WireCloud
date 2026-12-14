@@ -140,7 +140,7 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                     token_data = await make_oidc_provider_request(settings.OID_CONNECT_DATA["token_endpoint"],
                                                                   token_data_to_send)
                 except Exception as e:
-                    raise ValueError(f"Exception while requesting OIDC access token: {e!s}")
+                    raise ValueError(f"Exception while requesting OIDC access token: {e!s}") from e
 
                 # Check that the given scope is valid
                 given_scopes = token_data["scope"].split(" ")
@@ -184,7 +184,7 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                     token_data = await make_oidc_provider_request(settings.OID_CONNECT_DATA["token_endpoint"],
                                                                   token_data_to_send)
                 except Exception as e:
-                    raise ValueError(f"Exception while requesting OIDC access token: {e!s}")
+                    raise ValueError(f"Exception while requesting OIDC access token: {e!s}") from e
 
                 if "access_token" not in token_data or "refresh_token" not in token_data:
                     raise ValueError(_("OIDC provider has not returned a valid response: missing access_token or refresh_token"))
@@ -204,7 +204,7 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                                                              data=None,
                                                              auth=token_data['access_token'])
             except Exception as e:
-                raise ValueError(f"Exception while requesting OIDC access token: {e!s}")
+                raise ValueError(f"Exception while requesting OIDC access token: {e!s}") from e
 
             if "preferred_username" not in user_data:
                 raise ValueError(_("OIDC provider has not returned a valid response: missing preferred_username"))
@@ -262,9 +262,9 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                             allow_redirects=True,
                             ssl=getattr(settings, "WIRECLOUD_HTTPS_VERIFY", True),
                         )
-                    except Exception:
+                    except Exception as e:
                         await session.close()
-                        raise ValueError("OID_CONNECT_DISCOVERY_URL is not valid or reachable")
+                        raise ValueError("OID_CONNECT_DISCOVERY_URL is not valid or reachable") from e
 
                     if res.status != 200:
                         await session.close()
@@ -272,9 +272,9 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
 
                     try:
                         data = await res.json()
-                    except Exception:
+                    except Exception as e:
                         await session.close()
-                        raise ValueError("OID_CONNECT_DISCOVERY_URL is not valid or reachable")
+                        raise ValueError("OID_CONNECT_DISCOVERY_URL is not valid or reachable") from e
 
                     await session.close()
 
@@ -336,7 +336,7 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                         try:
                             keys_data = await make_oidc_provider_request(data["jwks_uri"])
                         except Exception as e:
-                            raise ValueError(f"Exception while requesting OIDC jwks_uri: {e!s}")
+                            raise ValueError(f"Exception while requesting OIDC jwks_uri: {e!s}") from e
 
                         if "keys" not in keys_data or not isinstance(keys_data["keys"], list):
                             raise ValueError("OIDC provider jwks_uri does not contain keys")

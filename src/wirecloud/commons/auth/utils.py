@@ -254,9 +254,9 @@ async def make_oidc_provider_request(endpoint: str, data: dict | None = None, au
             params=query,
             ssl=getattr(settings, "WIRECLOUD_HTTPS_VERIFY", True),
         )
-    except Exception:
+    except Exception as e:
         await session.close()
-        raise Exception(_("OIDC provider is not reachable"))
+        raise Exception(_("OIDC provider is not reachable")) from e
 
     if res.status != 200 and res.status != 204:
         await session.close()
@@ -267,9 +267,9 @@ async def make_oidc_provider_request(endpoint: str, data: dict | None = None, au
     if res.status != 204:  # 204 No Content
         try:
             response_data = await res.json()
-        except Exception:
+        except Exception as e:
             await session.close()
-            raise Exception(_("OIDC provider has not returned a valid response"))
+            raise Exception(_("OIDC provider has not returned a valid response")) from e
 
     await session.close()
     return response_data

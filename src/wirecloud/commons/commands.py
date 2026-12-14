@@ -590,7 +590,7 @@ async def _login_old_wirecloud(session: aiohttp.ClientSession, url: str, usernam
                 raise Exception(f"Authentication failed with status: {resp.status}")
 
     except Exception as e:
-        raise Exception(f"Could not authenticate with old Wirecloud instance: {e}")
+        raise Exception(f"Could not authenticate with old Wirecloud instance: {e}") from e
 
 
 async def _migrate_constants(db_connection, new_db_session, db_type: str) -> int:

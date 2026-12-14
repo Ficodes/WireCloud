@@ -145,7 +145,7 @@ class OpenStackTokenManager:
             else:
                 token_data = token_data_get_func(refresh_token=user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"], code=None, redirect_uri=None)
         except ValueError as e:
-            raise Exception(f"Error retrieving token from IDM: {e!s}")
+            raise Exception(f"Error retrieving token from IDM: {e!s}") from e
 
         os_token = await self.get_openstack_token(user.username, token_data["access_token"], tenant_id)
 

@@ -73,7 +73,7 @@ def parse_mime_type(mime_type: str, split_type: bool = False) -> tuple[str, str,
     try:
         (type, subtype) = full_type.split('/')
     except ValueError:
-        raise InvalidMimeType(full_type)
+        raise InvalidMimeType(full_type) from None
 
     if split_type:
         return type.strip(), subtype.strip(), params

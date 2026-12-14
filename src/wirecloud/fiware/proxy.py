@@ -171,8 +171,8 @@ class IDMTokenProcessor:
                 token_data = token_data_get_func(
                     refresh_token=user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"], code=None,
                     redirect_uri=None)
-        except ValueError:
-            raise Exception(_("Failed to get token from IdM"))
+        except ValueError as e:
+            raise Exception(_("Failed to get token from IdM")) from e
 
         user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"] = token_data["refresh_token"]
 

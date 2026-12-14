@@ -69,7 +69,7 @@ class JSONTemplateParser:
             elif info['type'] == 'mashup':
                 self._info = MACDMashup.model_validate(info)
         except ValidationError as e:
-            raise TemplateParseException(str(e))
+            raise TemplateParseException(str(e)) from e
 
     def _add_translation_index(self, value: str, **kwargs) -> None:
         index = get_trans_index(str(value))

@@ -65,7 +65,7 @@ class WgtFile:
         try:
             return self.read(self._template_filename)
         except KeyError:
-            raise InvalidContents('Missing config.xml at the root of the zipfile (wgt)')
+            raise InvalidContents('Missing config.xml at the root of the zipfile (wgt)') from None
 
     def extract_file(self, file_name: str, output_path: str) -> None:
         contents = self.read(file_name)

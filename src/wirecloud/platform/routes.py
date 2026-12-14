@@ -140,12 +140,12 @@ def serve_static(path: str, themeactive: str = settings.THEME_ACTIVE, view: str 
         try:
             return FileResponse(get_theme_static_path(themeactive, f"css/{themeactive}_{view}_{context}.css"))
         except NotFound:
-            raise NotFound("File not found. If you're an admin, compile CSS by running npm run build:css.")
+            raise NotFound("File not found. If you're an admin, compile CSS by running npm run build:css.") from None
     elif path == "js/cache.js":
         try:
             return FileResponse(get_theme_static_path(themeactive, f"js/main-{themeactive}-{view}.js"))
         except NotFound:
-            raise NotFound("File not found. If you're an admin, compile JS by running npm run build:js.")
+            raise NotFound("File not found. If you're an admin, compile JS by running npm run build:js.") from None
 
     return FileResponse(get_theme_static_path(themeactive, path))
 
@@ -202,7 +202,7 @@ def render_wirecloud(
         )
     except jinja2.exceptions.TemplateNotFound:
         if page is not None:
-            raise NotFound(f"Template {page} not found")
+            raise NotFound(f"Template {page} not found") from None
 
         view = "classic"
         context["VIEW_MODE"] = view

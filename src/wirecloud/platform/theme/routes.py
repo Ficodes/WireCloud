@@ -102,6 +102,6 @@ def get_theme_info(request: Request, response: Response,
                 request=request, name=template_file, context=context
             ).body.decode('utf-8')
         except jinja2.exceptions.TemplateNotFound:
-            raise NotFound(f"Template {template_id} expected but not found. Check the theme's templates.")
+            raise NotFound(f"Template {template_id} expected but not found. Check the theme's templates.") from None
 
     return info

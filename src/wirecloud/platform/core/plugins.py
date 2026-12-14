@@ -164,7 +164,7 @@ class WirecloudCorePlugin(WirecloudPlugin):
                     os.makedirs(settings.WIDGET_DEPLOYMENT_DIR, exist_ok=True)
                     logger.info(f"Created WIDGET_DEPLOYMENT_DIR directory: {settings.WIDGET_DEPLOYMENT_DIR}")
                 except Exception as e:
-                    raise ValueError(f"Failed to create WIDGET_DEPLOYMENT_DIR directory: {e}")
+                    raise ValueError(f"Failed to create WIDGET_DEPLOYMENT_DIR directory: {e}") from e
 
             # CACHE_DIR validation
             if hasattr(settings, 'CACHE_DIR'):
@@ -177,7 +177,7 @@ class WirecloudCorePlugin(WirecloudPlugin):
                         os.makedirs(settings.CACHE_DIR, exist_ok=True)
                         logger.info(f"Created CACHE_DIR directory: {settings.CACHE_DIR}")
                     except Exception as e:
-                        raise ValueError(f"Failed to create CACHE_DIR directory: {e}")
+                        raise ValueError(f"Failed to create CACHE_DIR directory: {e}") from e
 
             # AVAILABLE_THEMES (default: ['defaulttheme'])
             if not hasattr(settings, 'AVAILABLE_THEMES'):
