@@ -144,7 +144,10 @@ async def test_get_widget_file_branches(app_client, monkeypatch):
 
 async def test_get_missing_widget_html(app_client, monkeypatch):
     class _Templates:
-        def TemplateResponse(self, name, context):
+        # Same signature as Starlette's Jinja2Templates.TemplateResponse
+        def TemplateResponse(self, request, name, context=None, status_code=200, headers=None,
+                             media_type=None, background=None):
+            assert request is context["request"]
             return Response(status_code=200, content=f"{name}|{context['THEME']}".encode())
 
     monkeypatch.setattr(routes, "get_current_theme", lambda _request: "wirecloud.defaulttheme")

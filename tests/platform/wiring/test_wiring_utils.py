@@ -131,14 +131,13 @@ async def test_operator_api_files_and_generate_xhtml(monkeypatch):
     async def _api():
         return ["http://static/main.js"]
 
-    class _TemplateResponse:
-        def __init__(self, _name, context):
-            self.body = (";".join(context["js_files"])).encode("utf-8")
-
-    monkeypatch.setattr("wirecloud.commons.templates.tags.templates.TemplateResponse", _TemplateResponse)
+    # Render the real template: a fake TemplateResponse hid a call using the
+    # signature removed in Starlette 1.0
     xhtml = await utils.generate_xhtml_operator_code(["http://custom/op.js"], "http://base", request, ["req"], "classic")
-    assert "http://static/main.js" in xhtml
-    assert "http://custom/op.js" in xhtml
+    assert '<base href="http://base"/>' in xhtml
+    assert '<script type="text/javascript" src="http://static/main.js"></script>' in xhtml
+    assert '<script type="text/javascript" src="http://static/static/js/ext.js"></script>' in xhtml
+    assert '<script type="text/javascript" src="http://custom/op.js"></script>' in xhtml
 
 
 def test_handle_multiuser(monkeypatch):

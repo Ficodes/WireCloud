@@ -177,4 +177,4 @@ async def get_missing_widget_html(request: Request, theme: str | None = Query(de
         'style': style,
     }
 
-    return templates.TemplateResponse(name="wirecloud/workspace/missing_widget.html", context=context)
+    return templates.TemplateResponse(request=request, name="wirecloud/workspace/missing_widget.html", context=context)

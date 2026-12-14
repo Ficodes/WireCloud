@@ -146,7 +146,7 @@ async def generate_xhtml_operator_code(js_files: list[str], base_url: str, reque
     context = {'request': request, 'base_url': base_url, 'js_files': api_js + js_files}
 
     from wirecloud.commons.templates.tags import templates
-    return templates.TemplateResponse('operator_xhtml.html', context).body.decode('utf-8')
+    return templates.TemplateResponse(request=request, name='operator_xhtml.html', context=context).body.decode('utf-8')
 
 
 def handle_multiuser(user: User, secure: bool, new_variable: WiringOperatorPreference,
