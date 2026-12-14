@@ -1113,3 +1113,60 @@ def test_objectid_convertor():
     convertor = routes.ObjectIdConvertor()
     assert convertor.convert("507f1f77bcf86cd799439011") == "507f1f77bcf86cd799439011"
     assert convertor.to_string("507f1f77bcf86cd799439011") == "507f1f77bcf86cd799439011"
+
+
+async def test_create_resource_indexes_embedded_resources(app_client, monkeypatch, auth_state):
+    from wirecloud.commons.utils.template.schemas.macdschemas import (
+        MACDMashup,
+        MACDMashupEmbedded,
+        MACDWidget,
+        MACDWidgetContents,
+    )
+
+    auth_state["user"] = SimpleNamespace(
+        id="507f1f77bcf86cd799439011",
+        username="alice",
+        is_superuser=False,
+        has_perm=lambda perm: perm == "COMPONENT.INSTALL",
+    )
+    mashup_info = MACDMashup(type="mashup", vendor="acme", name="mashup", version="1.0.0", embedded=[
+        MACDMashupEmbedded(vendor="acme", name="widget", version="1.0.0", src="macs/widget.wgt"),
+    ])
+    widget_info = MACDWidget(type="widget", vendor="acme", name="widget", version="1.0.0",
+                             contents=MACDWidgetContents(src="index.html"), widget_width="1", widget_height="1")
+    mashup = SimpleNamespace(
+        id="mashup-id",
+        get_template_url=lambda: "/api/resource/acme/mashup/1.0.0",
+        get_processed_info=lambda *_args, **_kwargs: mashup_info,
+        resource_type=lambda: "mashup",
+    )
+    widget = SimpleNamespace(id="widget-id", get_processed_info=lambda *_args, **_kwargs: widget_info)
+
+    monkeypatch.setattr(routes, "WgtFile", lambda *_args, **_kwargs: SimpleNamespace(read=lambda _path: b"embedded"))
+    monkeypatch.setattr(routes, "fix_dev_version", lambda *_args, **_kwargs: None)
+
+    installs = []
+
+    async def _install_component(_db, contents, **_kwargs):
+        installs.append(contents)
+        # The mashup is new; its embedded widget already existed and is reused
+        return (True, mashup) if len(installs) == 1 else (False, widget)
+
+    indexed = []
+
+    async def _index(_db, resource):
+        indexed.append(resource.id)
+
+    monkeypatch.setattr(routes, "install_component", _install_component)
+    monkeypatch.setattr(routes, "add_resource_to_index", _index)
+
+    created = await app_client.post(
+        "/api/resources?install_embedded_resources=true",
+        content=b"wgt",
+        headers={"content-type": "application/octet-stream", "accept": "application/json"},
+    )
+    assert created.status_code == 201
+    assert len(installs) == 2
+    assert created.json()["extra_resources"] == []
+    # The embedded widget is reindexed too: the user may have just gained access to it
+    assert sorted(indexed) == ["mashup-id", "widget-id"]

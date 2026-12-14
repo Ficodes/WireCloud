@@ -454,6 +454,11 @@ async def populate_cmd(_args: argparse.Namespace) -> None:
 
             print("Created 'wirecloud' user.")
 
+        # populate may run before the server has ever started: index into properly
+        # mapped indexes, not into ones Elasticsearch would create on the fly
+        from wirecloud.commons.search import ensure_search_indexes
+        await ensure_search_indexes(session)
+
         plugins = get_plugins()
         for plugin in plugins:
             if hasattr(plugin, "populate"):

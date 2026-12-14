@@ -1,7 +1,17 @@
 
 from types import SimpleNamespace
 
+import pytest
+from elastic_transport import ApiResponseMeta, HttpHeaders, NodeConfig
+from elasticsearch import BadRequestError, NotFoundError
+
 from wirecloud.commons import search
+
+
+def _api_error(cls, status, error_type):
+    meta = ApiResponseMeta(status=status, http_version="1.1", headers=HttpHeaders(), duration=0.0,
+                           node=NodeConfig("http", "localhost", 9200))
+    return cls(message=error_type, meta=meta, body={"error": {"type": error_type}, "status": status})
 
 
 class _FakeIndices:
@@ -258,11 +268,11 @@ async def test_add_and_rebuild_indexes(monkeypatch):
 async def test_rebuild_all_indexes(monkeypatch):
     calls = []
 
-    async def _user(_db):
-        calls.append("user")
+    async def _user(_db, recreate):
+        calls.append(("user", recreate))
 
-    async def _group(_db):
-        calls.append("group")
+    async def _group(_db, recreate):
+        calls.append(("group", recreate))
 
     monkeypatch.setattr(search, "rebuild_user_index", _user)
     monkeypatch.setattr(search, "rebuild_group_index", _group)
@@ -270,14 +280,100 @@ async def test_rebuild_all_indexes(monkeypatch):
     import wirecloud.catalogue.search as catalogue_search
     import wirecloud.platform.search as platform_search
 
-    async def _workspace(_db):
-        calls.append("workspace")
+    async def _workspace(_db, recreate):
+        calls.append(("workspace", recreate))
 
-    async def _resource(_db):
-        calls.append("resource")
+    async def _resource(_db, recreate):
+        calls.append(("resource", recreate))
 
     monkeypatch.setattr(platform_search, "rebuild_workspace_index", _workspace)
     monkeypatch.setattr(catalogue_search, "rebuild_resource_index", _resource)
 
     await search.rebuild_all_indexes(SimpleNamespace())
-    assert calls == ["user", "group", "workspace", "resource"]
+    assert calls == [("user", True), ("group", True), ("workspace", True), ("resource", True)]
+
+    # Startup and populate only create the missing indexes: existing ones are kept
+    calls.clear()
+    await search.ensure_search_indexes(SimpleNamespace())
+    assert calls == [("user", False), ("group", False), ("workspace", False), ("resource", False)]
+
+
+async def test_prepare_index_creates_a_missing_index_with_its_mappings(monkeypatch):
+    es = _FakeES(exists_value=False)
+    monkeypatch.setattr(search, "es_client", es)
+
+    for recreate in (True, False):
+        es.indices.created.clear()
+        assert await search.prepare_index("users", search.USER_MAPPINGS, recreate) is True
+        (index, body), = es.indices.created
+        assert index == "users"
+        assert body["mappings"] == search.USER_MAPPINGS["mappings"]
+        assert body["settings"]["analysis"] == search.USER_MAPPINGS["settings"]["analysis"]
+    assert es.indices.deleted == []
+
+
+async def test_prepare_index_keeps_or_recreates_an_existing_index(monkeypatch):
+    es = _FakeES(exists_value=True)
+    monkeypatch.setattr(search, "es_client", es)
+
+    assert await search.prepare_index("users", search.USER_MAPPINGS, recreate=False) is False
+    assert es.indices.deleted == []
+    assert es.indices.created == []
+
+    assert await search.prepare_index("users", search.USER_MAPPINGS, recreate=True) is True
+    assert es.indices.deleted == ["users"]
+    assert [index for index, _body in es.indices.created] == ["users"]
+
+
+async def test_prepare_index_when_another_process_creates_it_first(monkeypatch):
+    es = _FakeES(exists_value=False)
+
+    async def create(index, body):
+        raise _api_error(BadRequestError, 400, "resource_already_exists_exception")
+
+    es.indices.create = create
+    monkeypatch.setattr(search, "es_client", es)
+
+    # Several workers start at once: only one of them fills the index
+    assert await search.prepare_index("users", search.USER_MAPPINGS, recreate=False) is False
+
+    with pytest.raises(BadRequestError):
+        await search.prepare_index("users", search.USER_MAPPINGS, recreate=True)
+
+    async def create_invalid(index, body):
+        raise _api_error(BadRequestError, 400, "illegal_argument_exception")
+
+    es.indices.create = create_invalid
+    with pytest.raises(BadRequestError):
+        await search.prepare_index("users", search.USER_MAPPINGS, recreate=False)
+
+
+async def test_rebuild_without_recreate_keeps_existing_index_data(monkeypatch):
+    es = _FakeES(exists_value=True)
+    monkeypatch.setattr(search, "es_client", es)
+
+    async def _no_users(_db):
+        raise AssertionError("an existing index must not be refilled")
+
+    monkeypatch.setattr(search, "get_all_users", _no_users)
+    monkeypatch.setattr(search, "get_all_groups", _no_users)
+    await search.rebuild_user_index(SimpleNamespace(), recreate=False)
+    await search.rebuild_group_index(SimpleNamespace(), recreate=False)
+    assert es.indices.created == []
+
+
+@pytest.mark.parametrize("failing_call", ["count", "search"])
+async def test_build_search_response_with_a_missing_index_is_empty(monkeypatch, failing_call):
+    es = _FakeES(count_value=3)
+
+    async def missing(*_args, **_kwargs):
+        raise _api_error(NotFoundError, 404, "index_not_found_exception")
+
+    setattr(es, failing_call, missing)
+    monkeypatch.setattr(search, "es_client", es)
+
+    response = await search.build_search_response(index="workspaces", body={}, pagenum=2, max_results=10,
+                                                  clean=lambda hit: hit)
+    assert response.model_dump() == {
+        "offset": 0, "pagecount": 0, "pagelen": 0, "pagenum": 1, "results": [], "total": 0,
+    }

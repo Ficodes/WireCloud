@@ -305,6 +305,8 @@ async def create_resource(db: DBDep, user: UserDep, request: Request,
                 extra_resource_added, extra_resource = await install_component(db, extra_resource_contents,
                                                                          executor_user=user, public=public,
                                                                          users=user_objs, groups=group_objs)
+                # Reindex it even if it already existed: its users or groups may have changed
+                await add_resource_to_index(db, extra_resource)
                 if extra_resource_added:
                     info.extra_resources.append(extra_resource.get_processed_info(request, url_pattern_name="wirecloud.showcase_media"))
 

@@ -30,6 +30,7 @@ from fastapi import FastAPI, Request
 import wirecloud.platform as platform
 from wirecloud import settings
 from wirecloud.catalogue.crud import get_catalogue_resource
+from wirecloud.catalogue.search import add_resource_to_index
 from wirecloud.commons.auth.crud import get_all_user_permissions, get_group_by_id, get_user_groups
 from wirecloud.commons.auth.routes import admin_router
 from wirecloud.commons.auth.schemas import Session, UserAll
@@ -106,7 +107,9 @@ async def populate_component(db: DBSession, wirecloud_user: UserAll, vendor: Ven
         return False
 
     print(f"Installing the {name} widget...", end=' ')
-    await install_component(db, WgtFile(wgt_path), executor_user=wirecloud_user, users=[wirecloud_user])
+    _added, resource = await install_component(db, WgtFile(wgt_path), executor_user=wirecloud_user,
+                                               users=[wirecloud_user])
+    await add_resource_to_index(db, resource)
     print("DONE")
     return True
 

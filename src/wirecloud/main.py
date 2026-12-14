@@ -32,15 +32,22 @@ from fastapi.openapi.utils import get_openapi
 
 from wirecloud import docs
 from wirecloud.commons.middleware import install_all_middlewares
-from wirecloud.database import close
+from wirecloud.commons.search import ensure_search_indexes
+from wirecloud.database import close, get_session
 from wirecloud.platform.plugins import get_extra_openapi_schemas, get_plugins
 from wirecloud.settings_validator import validate_settings
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(application: FastAPI):
     await validate_settings()
     try:
+        # A fresh installation (or one upgraded without rebuilding them) has no search
+        # indexes: create them with their mappings before serving any request
+        session_factory = application.dependency_overrides.get(get_session, get_session)
+        async for db in session_factory():  # pragma: no branch
+            await ensure_search_indexes(db)
+
         yield
     finally:
         await close()
