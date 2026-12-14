@@ -181,15 +181,11 @@ def prepare_workspace_for_indexing(workspace: Workspace, owner_username: str) ->
     )
 
 
-async def rebuild_workspace_index(db: DBSession):
-    from wirecloud.commons.search import es_client
+async def rebuild_workspace_index(db: DBSession, recreate: bool = True) -> None:
+    from wirecloud.commons.search import es_client, prepare_index
 
-    if await es_client.indices.exists(index=WORKSPACES_INDEX):
-        await es_client.indices.delete(index=WORKSPACES_INDEX)
-
-    await es_client.indices.create(index=WORKSPACES_INDEX, body={
-        "settings": {"index": {"max_ngram_diff": 18}, "analysis": WORKSPACE_MAPPINGS["settings"]["analysis"]},
-        "mappings": WORKSPACE_MAPPINGS["mappings"]})
+    if not await prepare_index(WORKSPACES_INDEX, WORKSPACE_MAPPINGS, recreate):
+        return
 
     from wirecloud.platform.workspace.crud import get_all_workspaces
     data = await get_all_workspaces(db)

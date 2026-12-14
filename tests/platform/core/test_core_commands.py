@@ -243,14 +243,21 @@ async def test_rebuildsearchindexes_and_populate(monkeypatch):
     async def _get_session():
         yield session
 
-    called = {"rebuild": 0, "populate": 0, "create_user_db": 0, "commit": 0}
+    called = {"rebuild": 0, "ensure": 0, "populate": 0, "create_user_db": 0, "commit": 0}
 
     async def _rebuild_all_indexes(db):
         called["rebuild"] += 1
         assert db is session
 
+    async def _ensure_search_indexes(db):
+        # populate indexes what it installs: the indexes must exist before any plugin runs
+        assert called["populate"] == called["ensure"]
+        called["ensure"] += 1
+        assert db is session
+
     monkeypatch.setattr("wirecloud.database.get_session", _get_session)
-    monkeypatch.setitem(sys.modules, "wirecloud.commons.search", SimpleNamespace(rebuild_all_indexes=_rebuild_all_indexes))
+    monkeypatch.setitem(sys.modules, "wirecloud.commons.search", SimpleNamespace(
+        rebuild_all_indexes=_rebuild_all_indexes, ensure_search_indexes=_ensure_search_indexes))
     await commands.rebuildsearchindexes_cmd(SimpleNamespace())
     assert called["rebuild"] == 1
 
@@ -285,6 +292,7 @@ async def test_rebuildsearchindexes_and_populate(monkeypatch):
 
     await commands.populate_cmd(SimpleNamespace())
     assert called["populate"] == 2
+    assert called["ensure"] == 2
 
 
 async def test_rebuild_and_populate_no_sessions_and_plugin_without_populate(monkeypatch):
@@ -296,7 +304,11 @@ async def test_rebuild_and_populate_no_sessions_and_plugin_without_populate(monk
             raise StopAsyncIteration
 
     monkeypatch.setattr("wirecloud.database.get_session", lambda: _EmptySessionIter())
-    monkeypatch.setitem(sys.modules, "wirecloud.commons.search", SimpleNamespace(rebuild_all_indexes=lambda _s: None))
+    async def _ensure_search_indexes(_db):
+        pass
+
+    monkeypatch.setitem(sys.modules, "wirecloud.commons.search", SimpleNamespace(
+        rebuild_all_indexes=lambda _s: None, ensure_search_indexes=_ensure_search_indexes))
     await commands.rebuildsearchindexes_cmd(SimpleNamespace())
 
     await commands.populate_cmd(SimpleNamespace())

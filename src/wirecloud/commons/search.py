@@ -17,7 +17,7 @@
 
 from collections.abc import Callable
 
-from elasticsearch import AsyncElasticsearch
+from elasticsearch import AsyncElasticsearch, BadRequestError, NotFoundError
 from elasticsearch.helpers import async_bulk
 from fastapi import Request
 from pydantic import BaseModel
@@ -213,9 +213,13 @@ async def build_search_response(index: str | list[str], body: dict, pagenum: int
                                 max_results: int,
                                 clean: Callable[[dict], SearchUserOutput | SearchGroupOutput | SearchWorkspaceOutputResponse | ResourceOutResponse] | Callable[[dict, Request], SearchUserOutput | SearchGroupOutput | SearchWorkspaceOutputResponse | ResourceOutResponse],
                                 request: Request | None = None) -> SearchResponse:
-    offset, pagecount, pagenum, total = await calculate_pagination(index=index, body=body, pagenum=pagenum, max_results=max_results)
+    try:
+        offset, pagecount, pagenum, total = await calculate_pagination(index=index, body=body, pagenum=pagenum, max_results=max_results)
+        resp = await es_client.search(index=index, body=body, from_=offset, size=max_results)
+    except NotFoundError:
+        # The index does not exist yet (nothing indexed and no rebuild): nothing to find
+        return SearchResponse(offset=0, pagecount=0, pagelen=0, pagenum=1, results=[], total=0)
 
-    resp = await es_client.search(index=index, body=body, from_=offset, size=max_results)
     hits = resp.get("hits", {}).get("hits", [])
     if index == RESOURCES_INDEX:
         results = [clean(hit, request) for hit in hits]
@@ -343,13 +347,33 @@ async def search_user_groups(querytext: str, pagenum: int, max_results: int, ord
                                        clean=lambda hit: clean_group_out(hit) if hit["_index"] == GROUPS_INDEX else clean_user_out(hit))
 
 
-async def rebuild_user_index(db: DBSession) -> None:
-    if await es_client.indices.exists(index=USERS_INDEX):
-        await es_client.indices.delete(index=USERS_INDEX)
+async def prepare_index(index: str, mappings: dict, recreate: bool = True) -> bool:
+    """Create `index` with its settings and mappings, and return whether it has to be filled.
 
-    await es_client.indices.create(index=USERS_INDEX, body={
-        "settings": {"index": {"max_ngram_diff": 18}, "analysis": USER_MAPPINGS["settings"]["analysis"]},
-        "mappings": USER_MAPPINGS["mappings"]})
+    With `recreate`, an existing index is deleted first. Without it, an existing index is
+    left untouched and False is returned, also when another process creates it first.
+    """
+    if await es_client.indices.exists(index=index):
+        if not recreate:
+            return False
+        await es_client.indices.delete(index=index)
+
+    try:
+        await es_client.indices.create(index=index, body={
+            "settings": {"index": {"max_ngram_diff": 18}, "analysis": mappings["settings"]["analysis"]},
+            "mappings": mappings["mappings"]})
+    except BadRequestError as e:
+        if not recreate and e.error == "resource_already_exists_exception":
+            return False
+        raise
+
+    return True
+
+
+async def rebuild_user_index(db: DBSession, recreate: bool = True) -> None:
+    if not await prepare_index(USERS_INDEX, USER_MAPPINGS, recreate):
+        return
+
     data = await get_all_users(db)
     actions = [{'_index': USERS_INDEX, '_id': str(user.id), '_source': SearchUserOutput(
         fullname=f"{user.first_name} {user.last_name}".strip(),
@@ -359,13 +383,10 @@ async def rebuild_user_index(db: DBSession) -> None:
     await async_bulk(es_client, actions)
 
 
-async def rebuild_group_index(db: DBSession):
-    if await es_client.indices.exists(index=GROUPS_INDEX):
-        await es_client.indices.delete(index=GROUPS_INDEX)
+async def rebuild_group_index(db: DBSession, recreate: bool = True) -> None:
+    if not await prepare_index(GROUPS_INDEX, GROUP_MAPPINGS, recreate):
+        return
 
-    await es_client.indices.create(index=GROUPS_INDEX, body={
-        "settings": {"index": {"max_ngram_diff": 18}, "analysis": GROUP_MAPPINGS["settings"]["analysis"]},
-        "mappings": GROUP_MAPPINGS["mappings"]})
     data = await get_all_groups(db)
     actions = [{'_index': GROUPS_INDEX, '_id': str(group.id), '_source': SearchGroupOutput(
         name=group.name,
@@ -376,11 +397,20 @@ async def rebuild_group_index(db: DBSession):
     await async_bulk(es_client, actions)
 
 
-async def rebuild_all_indexes(db: DBSession):
+async def rebuild_all_indexes(db: DBSession, recreate: bool = True) -> None:
     from wirecloud.catalogue.search import rebuild_resource_index
     from wirecloud.platform.search import rebuild_workspace_index
 
-    await rebuild_user_index(db)
-    await rebuild_group_index(db)
-    await rebuild_workspace_index(db)
-    await rebuild_resource_index(db)
+    await rebuild_user_index(db, recreate)
+    await rebuild_group_index(db, recreate)
+    await rebuild_workspace_index(db, recreate)
+    await rebuild_resource_index(db, recreate)
+
+
+async def ensure_search_indexes(db: DBSession) -> None:
+    """Create and fill the search indexes that do not exist yet; existing ones are kept.
+
+    Indexing into a missing index makes Elasticsearch create it with dynamic mappings,
+    which break the searches (for instance, collapsing on a `text` field).
+    """
+    await rebuild_all_indexes(db, recreate=False)

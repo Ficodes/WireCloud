@@ -7,6 +7,21 @@ from fastapi import APIRouter, FastAPI
 from wirecloud import main
 
 
+def _patch_search_indexes(monkeypatch, events):
+    """Replace the database session and the index creation run at startup."""
+    session = object()
+
+    async def get_session():
+        yield session
+
+    async def ensure_search_indexes(db):
+        assert db is session
+        events.append("ensure-search-indexes")
+
+    monkeypatch.setattr(main, "get_session", get_session)
+    monkeypatch.setattr(main, "ensure_search_indexes", ensure_search_indexes)
+
+
 async def test_wirecloud_main_lifespan_calls_validate_and_close(monkeypatch):
     calls = {"validate": 0, "close": 0}
 
@@ -19,6 +34,8 @@ async def test_wirecloud_main_lifespan_calls_validate_and_close(monkeypatch):
     monkeypatch.setattr(main, "validate_settings", _validate)
     monkeypatch.setattr(main, "close", _close)
     events = []
+    _patch_search_indexes(monkeypatch, events)
+
     @asynccontextmanager
     async def plugin_lifespan(app):
         events.append("start")
@@ -32,10 +49,10 @@ async def test_wirecloud_main_lifespan_calls_validate_and_close(monkeypatch):
     async with application.router.lifespan_context(application):
         assert calls["validate"] == 1
         assert calls["close"] == 0
-        assert events == ["start"]
+        assert events == ["ensure-search-indexes", "start"]
 
     assert calls["close"] == 1
-    assert events == ["start", "stop"]
+    assert events == ["ensure-search-indexes", "start", "stop"]
 
 
 @pytest.mark.parametrize("failure", [None, "startup", "shutdown"])
@@ -70,6 +87,7 @@ async def test_native_router_lifespans_unwind_before_database_close(monkeypatch,
 
     monkeypatch.setattr(main, "validate_settings", validate)
     monkeypatch.setattr(main, "close", close)
+    _patch_search_indexes(monkeypatch, events)
     application = FastAPI(lifespan=main.lifespan)
     application.include_router(APIRouter(lifespan=first_router))
     application.include_router(APIRouter(lifespan=second_router))
@@ -84,7 +102,7 @@ async def test_native_router_lifespans_unwind_before_database_close(monkeypatch,
     else:
         await serve()
 
-    expected = ["validate", "first-start", "second-start"]
+    expected = ["validate", "ensure-search-indexes", "first-start", "second-start"]
     if failure != "startup":
         expected.extend(["serve", "second-stop"])
     expected.extend(["first-stop", "database-close"])

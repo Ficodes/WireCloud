@@ -69,19 +69,28 @@ async def test_populate_component_paths(monkeypatch, db_session):
     async def _missing(*_args, **_kwargs):
         return None
 
+    resource = object()
+
     async def _install(db, wgt, executor_user, users):
         called["db"] = db
         called["wgt"] = wgt
         called["executor_user"] = executor_user
         called["users"] = users
+        return True, resource
+
+    async def _index(db, indexed):
+        called["indexed"] = (db, indexed)
 
     monkeypatch.setattr(core_plugins, "get_catalogue_resource", _missing)
     monkeypatch.setattr(core_plugins, "WgtFile", lambda path: f"WGT:{path}")
     monkeypatch.setattr(core_plugins, "install_component", _install)
+    monkeypatch.setattr(core_plugins, "add_resource_to_index", _index)
     ok = await core_plugins.populate_component(db_session, "wirecloud-user", "v", "n", "1.0", "/tmp/new.wgt")
     assert ok is True
     assert called["wgt"] == "WGT:/tmp/new.wgt"
     assert called["users"] == ["wirecloud-user"]
+    # Installed components are searchable without rebuilding the indexes
+    assert called["indexed"] == (db_session, resource)
 
 
 def test_core_plugin_init_and_market_constants(registered_route_paths):
