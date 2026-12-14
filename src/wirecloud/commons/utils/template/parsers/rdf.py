@@ -23,6 +23,8 @@ from pydantic import ValidationError
 
 from wirecloud.commons.utils.mimeparser import InvalidMimeType, parse_mime_type
 from wirecloud.commons.utils.template.base import (
+    Contact,
+    TemplateParseException,
     convert_legacy_layout,
     default_desktop_screen_size_id,
     is_valid_name,
@@ -30,8 +32,48 @@ from wirecloud.commons.utils.template.base import (
     is_valid_version,
     resolve_legacy_screen_sizes,
 )
-from wirecloud.commons.utils.template.schemas.macdschemas import *
-from wirecloud.platform.wiring.schemas import *
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACD,
+    MACDMashup,
+    MACDMashupEmbedded,
+    MACDMashupPreference,
+    MACDMashupResource,
+    MACDMashupResourceLayout,
+    MACDMashupResourcePreference,
+    MACDMashupResourceProperty,
+    MACDMashupWiring,
+    MACDOperator,
+    MACDPreference,
+    MACDPreferenceListOption,
+    MACDProperty,
+    MACDRequirement,
+    MACDTab,
+    MACDTranslationIndexUsage,
+    MACDWidget,
+    MACDWidgetContents,
+    MACDWidgetContentsAlternative,
+    MACType,
+    MACVersion,
+    Name,
+    Vendor,
+    Version,
+)
+from wirecloud.platform.wiring.schemas import (
+    WiringBehaviour,
+    WiringComponent,
+    WiringComponentEndpoints,
+    WiringComponents,
+    WiringConnection,
+    WiringConnectionEndpoint,
+    WiringConnectionHandlePositionType,
+    WiringInput,
+    WiringOperator,
+    WiringOperatorPreference,
+    WiringOutput,
+    WiringPosition,
+    WiringVisualDescription,
+    WiringVisualDescriptionConnection,
+)
 from wirecloud.platform.wiring.utils import get_wiring_skeleton
 from wirecloud.translation import gettext as _
 

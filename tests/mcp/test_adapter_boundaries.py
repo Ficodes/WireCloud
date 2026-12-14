@@ -17,12 +17,10 @@ from starlette.background import BackgroundTask
 from starlette.responses import Response, StreamingResponse
 from test_mcp import (
     adapter,
-    mcp_setup,  # noqa: F401  (pytest fixtures)
     package,
     token_for_client,
 )
 
-from oauth2provider.test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 from wirecloud.catalogue.crud import get_catalogue_resource
 from wirecloud.database import DBSession, Id
 from wirecloud.mcp import packages

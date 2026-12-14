@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from fastapi import Request
 
-from oauth2provider.test_oauth import AUDIENCE, login_user, oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
+from oauth2provider.test_oauth import AUDIENCE, login_user
 from wirecloud import settings
 from wirecloud.database import DBDep
 from wirecloud.oauth2provider import OAuthResource, register_resource, require_access, service

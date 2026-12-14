@@ -13,13 +13,10 @@ from babel.messages.pofile import read_po
 from jinja2 import Environment, nodes
 from lxml import html
 
-from commons.test_http_exception_pages import error_client  # noqa: F401  (pytest fixtures)
-from oauth2provider.test_oauth import (  # noqa: F401  (pytest fixtures)
+from oauth2provider.test_oauth import (
     AUDIENCE,
     authorize_client,
     login_user,
-    oauth_app,
-    oauth_client,
 )
 from wirecloud import settings
 from wirecloud.commons.utils import theme as theme_utils

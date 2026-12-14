@@ -58,6 +58,9 @@ wc_db._transactions_supported = False
 
 import pytest
 
+# Fixtures used by tests in several directories
+pytest_plugins = ["shared_fixtures.oauth", "shared_fixtures.error_pages"]
+
 
 @pytest.fixture
 def registered_route_paths():

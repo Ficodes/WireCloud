@@ -10,7 +10,6 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 import httpx
 import pytest
-from test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 
 from oauth2provider.test_oauth import (
     AUDIENCE,

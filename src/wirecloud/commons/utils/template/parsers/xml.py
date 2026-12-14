@@ -22,13 +22,53 @@ from pydantic import ValidationError
 
 from wirecloud.commons.utils.template.base import (
     ObsoleteFormatError,
+    TemplateParseException,
     convert_legacy_layout,
     default_desktop_screen_size_id,
+    parse_contacts_info,
     resolve_legacy_screen_sizes,
 )
-from wirecloud.commons.utils.template.schemas.macdschemas import *
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACD,
+    MACDMashup,
+    MACDMashupEmbedded,
+    MACDMashupPreference,
+    MACDMashupResource,
+    MACDMashupResourceLayout,
+    MACDMashupResourcePreference,
+    MACDMashupResourceProperty,
+    MACDMashupWiring,
+    MACDOperator,
+    MACDPreference,
+    MACDPreferenceListOption,
+    MACDProperty,
+    MACDRequirement,
+    MACDTab,
+    MACDTranslationIndexUsage,
+    MACDWidget,
+    MACDWidgetContents,
+    MACDWidgetContentsAlternative,
+    MACType,
+    MACVersion,
+    Name,
+    Vendor,
+    Version,
+)
 from wirecloud.commons.utils.translation import get_trans_index
-from wirecloud.platform.wiring.schemas import *
+from wirecloud.platform.wiring.schemas import (
+    WiringBehaviour,
+    WiringComponent,
+    WiringComponentEndpoints,
+    WiringConnection,
+    WiringConnectionEndpoint,
+    WiringInput,
+    WiringOperator,
+    WiringOperatorPreference,
+    WiringOutput,
+    WiringPosition,
+    WiringVisualDescription,
+    WiringVisualDescriptionConnection,
+)
 from wirecloud.platform.wiring.utils import get_behaviour_skeleton, get_wiring_skeleton
 from wirecloud.translation import gettext as _
 

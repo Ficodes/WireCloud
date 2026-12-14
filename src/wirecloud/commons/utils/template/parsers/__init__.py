@@ -22,6 +22,9 @@ from urllib.parse import urljoin
 
 import rdflib
 from lxml import etree
+from pydantic import (
+    BaseModel,
+)
 
 from wirecloud.commons.utils.template.base import (
     ObsoleteFormatError,
@@ -31,7 +34,15 @@ from wirecloud.commons.utils.template.base import (
 from wirecloud.commons.utils.template.parsers.json import JSONTemplateParser
 from wirecloud.commons.utils.template.parsers.rdf import RDFTemplateParser
 from wirecloud.commons.utils.template.parsers.xml import ApplicationMashupTemplateParser
-from wirecloud.commons.utils.template.schemas.macdschemas import *
+from wirecloud.commons.utils.template.schemas.macdschemas import (
+    MACD,
+    MACDPreference,
+    MACDProperty,
+    MACType,
+    Name,
+    Vendor,
+    Version,
+)
 from wirecloud.platform.wiring.schemas import WiringInput, WiringOutput
 from wirecloud.translation import find_request_language
 
