@@ -760,7 +760,7 @@ async def publish_workspace(db: DBDep, user: UserDep, request: Request,
         return build_error_response(request, 404, _("Workspace not found"))
 
     can_publish = await workspace.is_editable_by(db, user) and user.has_perm("WORKSPACE.PUBLISH.OTHER")
-    if not workspace.creator == user.id and not can_publish:
+    if workspace.creator != user.id and not can_publish:
         return build_error_response(request, 403, _("You are not allowed to publish this workspace"))
 
     if image is not None:

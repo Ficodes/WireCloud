@@ -31,12 +31,12 @@ class Version:
         match = self.version_re.match(vstring)
 
         if not match:
-            raise ValueError("invalid version number '%s'" % vstring)
+            raise ValueError(f"invalid version number '{vstring}'")
 
         (major, patch, prerelease, prerelease_num, dev) = match.group(1, 2, 3, 4, 5)
 
         if patch:
-            self.version = tuple(map(int, [major] + patch[1:].split('.')))
+            self.version = tuple(map(int, [major, *patch[1:].split('.')]))
         else:
             self.version = (int(major),)
 
@@ -45,7 +45,7 @@ class Version:
         else:
             self.prerelease = None
 
-        self.dev = True if dev else False
+        self.dev = bool(dev)
 
         self.reverse = reverse
 
@@ -55,7 +55,7 @@ class Version:
             other = Version(other)
 
         if not isinstance(other, Version):
-            raise ValueError("invalid version number '%s'" % other)
+            raise ValueError(f"invalid version number '{other}'")
 
         maxlen = max(len(self.version), len(other.version))
         compare = cmp(self.version + (0,) * (maxlen - len(self.version)), other.version + (0,) * (maxlen - len(other.version)))

@@ -2,15 +2,12 @@
 import base64
 import io
 import json
-import sys
 import zipfile
 from unittest.mock import AsyncMock
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-if sys.version_info < (3, 11):
-    pytest.skip("MCP requires Python 3.11+", allow_module_level=True)
 pytest.importorskip("mcp.server")
 
 from fastapi import FastAPI, HTTPException
@@ -83,7 +80,7 @@ async def mcp_setup(oauth_app, monkeypatch, db_session, tmp_path):
 
 
 async def token_for_client(client, db, scopes=None):
-    user, session_id = await login_user(db, client)
+    _user, session_id = await login_user(db, client)
     client_id, verifier, callback, _ = await authorize_client(client, scope=" ".join(scopes or SCOPES))
     response = await exchange(client, client_id, verifier, callback["code"])
     assert response.status_code == 200, response.text
@@ -101,7 +98,7 @@ def adapter(db, principal, app):
 
 
 async def test_transport_authentication_and_real_sdk_client(mcp_setup, oauth_client, db_session):
-    app, plugin = mcp_setup
+    app, _plugin = mcp_setup
     unauthorized = await oauth_client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
     assert unauthorized.status_code == 401
     assert "resource_metadata=" in unauthorized.headers["www-authenticate"]
@@ -110,15 +107,17 @@ async def test_transport_authentication_and_real_sdk_client(mcp_setup, oauth_cli
     from mcp.client.streamable_http import streamable_http_client
 
     from mcp import Client
-    async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), headers={"Authorization": "Bearer " + token}) as http:
-        async with Client(streamable_http_client(AUDIENCE, http_client=http)) as client:
-            tools = await client.list_tools()
-            names = {tool.name for tool in tools.tools}
-            assert "create_workspace" in names and "install_resource" in names and "layout_wiring" in names
-            assert not any("admin" in name or "publish" in name or "share" in name for name in names)
-            result = await client.call_tool("get_session_info", {})
-            assert not result.is_error, result
-            assert result.structured_content["user"]["id"] == str(principal.user.id)
+    async with (
+        httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), headers={"Authorization": "Bearer " + token}) as http,
+        Client(streamable_http_client(AUDIENCE, http_client=http)) as client,
+    ):
+        tools = await client.list_tools()
+        names = {tool.name for tool in tools.tools}
+        assert "create_workspace" in names and "install_resource" in names and "layout_wiring" in names
+        assert not any("admin" in name or "publish" in name or "share" in name for name in names)
+        result = await client.call_tool("get_session_info", {})
+        assert not result.is_error, result
+        assert result.structured_content["user"]["id"] == str(principal.user.id)
     await invalidate_token(db_session, Id(session_id))
     assert (await oauth_client.post("/mcp", headers={"Authorization": "Bearer " + token}, json={})).status_code == 401
 
@@ -347,7 +346,7 @@ async def test_immutable_resource_reuse_and_conflict(mcp_setup, oauth_client, db
 
 
 async def test_another_worker_can_validate_existing_tokens(mcp_setup, oauth_client, db_session):
-    app, _ = mcp_setup
+    _app, _ = mcp_setup
     _, token, _ = await token_for_client(oauth_client, db_session)
     from fastapi import FastAPI
 
@@ -356,14 +355,16 @@ async def test_another_worker_can_validate_existing_tokens(mcp_setup, oauth_clie
     async def session():
         yield db_session
     second.dependency_overrides[get_session] = session
-    plugin = WirecloudMCPPlugin(second)
-    async with second.router.lifespan_context(second):
-        async with AsyncClient(transport=ASGITransport(app=second), base_url="http://localhost") as client:
-            response = await client.post("/mcp", headers={"Authorization": "Bearer " + token,
-                "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2026-07-28", "MCP-Method": "tools/list"},
-                json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {"_meta": {
-                    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-                    "io.modelcontextprotocol/clientCapabilities": {}}}})
+    WirecloudMCPPlugin(second)
+    async with (
+        second.router.lifespan_context(second),
+        AsyncClient(transport=ASGITransport(app=second), base_url="http://localhost") as client,
+    ):
+        response = await client.post("/mcp", headers={"Authorization": "Bearer " + token,
+            "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2026-07-28", "MCP-Method": "tools/list"},
+            json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {"_meta": {
+                "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                "io.modelcontextprotocol/clientCapabilities": {}}}})
     assert response.status_code == 200, response.text
     assert any(tool["name"] == "create_workspace" for tool in response.json()["result"]["tools"])
 
@@ -418,11 +419,13 @@ async def test_connection_permissions_can_change_without_replacing_the_client_to
         if scopes == "wirecloud:read":
             assert (await oauth_client.post("/mcp", headers=headers, json=payload)).status_code == 403
         else:
-            async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), headers=headers) as http:
-                async with Client(streamable_http_client(AUDIENCE, http_client=http)) as client:
-                    created = await client.call_tool("create_workspace", {"title": "Updated connection permissions"})
-                    assert not created.is_error, created
-                    assert created.structured_content["id"]
+            async with (
+                httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), headers=headers) as http,
+                Client(streamable_http_client(AUDIENCE, http_client=http)) as client,
+            ):
+                created = await client.call_tool("create_workspace", {"title": "Updated connection permissions"})
+                assert not created.is_error, created
+                assert created.structured_content["id"]
 
 
 async def test_all_authoring_tools_through_the_official_sdk(mcp_setup, oauth_client, db_session):
@@ -436,92 +439,94 @@ async def test_all_authoring_tools_through_the_official_sdk(mcp_setup, oauth_cli
     app, _ = mcp_setup
     _, token, _ = await token_for_client(oauth_client, db_session)
     called = set()
-    async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), headers={"Authorization": "Bearer " + token}) as http:
-        async with Client(streamable_http_client(AUDIENCE, http_client=http)) as client:
-            advertised = (await client.list_tools()).tools
-            assert all(tool.input_schema.get("additionalProperties") is False for tool in advertised)
-            async def call(tool_name, **arguments):
-                result = await client.call_tool(tool_name, arguments)
-                assert not result.is_error, (tool_name, result)
-                called.add(tool_name)
-                return result.structured_content
+    async with (
+        httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), headers={"Authorization": "Bearer " + token}) as http,
+        Client(streamable_http_client(AUDIENCE, http_client=http)) as client,
+    ):
+        advertised = (await client.list_tools()).tools
+        assert all(tool.input_schema.get("additionalProperties") is False for tool in advertised)
+        async def call(tool_name, **arguments):
+            result = await client.call_tool(tool_name, arguments)
+            assert not result.is_error, (tool_name, result)
+            called.add(tool_name)
+            return result.structured_content
 
-            assert (await call("get_session_info"))["user"]["id"]
-            widget_bytes = package()
-            encoded = base64.b64encode(widget_bytes).decode()
-            assert (await call("validate_resource_package", package_base64=encoded))["valid"]
-            widget_resource = (await call("install_resource", package_base64=encoded))["resource"]
-            operator_resource = (await call("install_resource", package_base64=base64.b64encode(package("operator")).decode()))["resource"]
-            assert (await call("list_resources", query="mcp-widget"))["total"] >= 1
-            assert (await call("get_resource", resource=widget_resource))["title"] == "Test component"
-            assert (await call("get_resource_documentation", resource=widget_resource))["title"] == "Test component"
+        assert (await call("get_session_info"))["user"]["id"]
+        widget_bytes = package()
+        encoded = base64.b64encode(widget_bytes).decode()
+        assert (await call("validate_resource_package", package_base64=encoded))["valid"]
+        widget_resource = (await call("install_resource", package_base64=encoded))["resource"]
+        operator_resource = (await call("install_resource", package_base64=base64.b64encode(package("operator")).decode()))["resource"]
+        assert (await call("list_resources", query="mcp-widget"))["total"] >= 1
+        assert (await call("get_resource", resource=widget_resource))["title"] == "Test component"
+        assert (await call("get_resource_documentation", resource=widget_resource))["title"] == "Test component"
 
-            workspace_id = (await call("create_workspace", title="SDK dashboard", allow_renaming=True))["id"]
-            inspected = await call("get_workspace", workspace_id=workspace_id)
-            original_tab = inspected["workspace"]["tabs"][0]["id"]
-            assert (await call("list_workspaces", query="SDK dashboard"))["total"] >= 1
-            await call("update_workspace", workspace_id=workspace_id, title="SDK dashboard updated", description="Retain description")
-            await call("update_workspace", workspace_id=workspace_id, title="SDK dashboard final")
-            assert (await call("get_workspace", workspace_id=workspace_id))["workspace"]["description"] == "Retain description"
-            second_tab = (await call("create_tab", workspace_id=workspace_id, title="Data", name="sdk-data"))["result"]["id"]
-            await call("update_tab", workspace_id=workspace_id, tab_id=second_tab, title="Updated data", name="sdk-data-updated", visible=True)
-            await call("reorder_tabs", workspace_id=workspace_id, tab_ids=[second_tab, original_tab])
-            assert (await call("get_workspace", workspace_id=workspace_id))["workspace"]["tabs"][0]["id"] == second_tab
+        workspace_id = (await call("create_workspace", title="SDK dashboard", allow_renaming=True))["id"]
+        inspected = await call("get_workspace", workspace_id=workspace_id)
+        original_tab = inspected["workspace"]["tabs"][0]["id"]
+        assert (await call("list_workspaces", query="SDK dashboard"))["total"] >= 1
+        await call("update_workspace", workspace_id=workspace_id, title="SDK dashboard updated", description="Retain description")
+        await call("update_workspace", workspace_id=workspace_id, title="SDK dashboard final")
+        assert (await call("get_workspace", workspace_id=workspace_id))["workspace"]["description"] == "Retain description"
+        second_tab = (await call("create_tab", workspace_id=workspace_id, title="Data", name="sdk-data"))["result"]["id"]
+        await call("update_tab", workspace_id=workspace_id, tab_id=second_tab, title="Updated data", name="sdk-data-updated", visible=True)
+        await call("reorder_tabs", workspace_id=workspace_id, tab_ids=[second_tab, original_tab])
+        assert (await call("get_workspace", workspace_id=workspace_id))["workspace"]["tabs"][0]["id"] == second_tab
 
-            for target, ids in [("platform", {}), ("workspace", {"workspace_id": workspace_id}),
-                    ("tab", {"workspace_id": workspace_id, "tab_id": second_tab})]:
-                await call("update_preferences", target=target, values={"sdkPreference": "value"}, **ids)
-                values = await call("get_preferences", target=target, **ids)
-                assert values["sdkPreference"]["value"] == "value"
+        for target, ids in [("platform", {}), ("workspace", {"workspace_id": workspace_id}),
+                ("tab", {"workspace_id": workspace_id, "tab_id": second_tab})]:
+            await call("update_preferences", target=target, values={"sdkPreference": "value"}, **ids)
+            values = await call("get_preferences", target=target, **ids)
+            assert values["sdkPreference"]["value"] == "value"
 
-            added = await call("add_widget", workspace_id=workspace_id, tab_id=original_tab,
-                resource=widget_resource, title="SDK widget", layouts={"0": {"x": 0, "y": 0, "w": 4, "h": 3}})
-            widget_id = added["result"]["id"]
-            await call("update_widget", workspace_id=workspace_id, tab_id=original_tab, widget_id=widget_id,
-                title="Moved widget", destination_tab_id=second_tab, layouts={"0": {"x": 1, "y": 2}})
-            moved = await call("get_workspace", workspace_id=workspace_id)
-            moved_tab = next(tab for tab in moved["workspace"]["tabs"] if tab["id"] == second_tab)
-            widget_id = moved_tab["widgets"][0]["id"]
-            assert moved_tab["widgets"][0]["title"] == "Moved widget"
-            await call("set_widget_variables", workspace_id=workspace_id, tab_id=second_tab, widget_id=widget_id,
-                values={"message": "SDK input", "api_key": "sdk-widget-secret"})
-            added = await call("add_operator", workspace_id=workspace_id, resource=operator_resource,
-                preferences={"message": "SDK operator", "api_key": "sdk-operator-secret"})
-            operator_id = added["result"]["operator_id"]
-            await call("update_operator", workspace_id=workspace_id, operator_id=operator_id, preferences={"message": "Updated operator"})
-            await call("connect_components", workspace_id=workspace_id,
-                source={"type": "widget", "id": widget_id, "endpoint": "output"},
-                target={"type": "operator", "id": operator_id, "endpoint": "input"})
-            await call("layout_wiring", workspace_id=workspace_id, preserve_existing=False)
-            inspected = await call("get_wiring", workspace_id=workspace_id)
-            assert len(inspected["wiring"]["connections"]) == 1
-            assert "sdk-widget-secret" not in json.dumps(inspected)
-            assert "sdk-operator-secret" not in json.dumps(inspected)
+        added = await call("add_widget", workspace_id=workspace_id, tab_id=original_tab,
+            resource=widget_resource, title="SDK widget", layouts={"0": {"x": 0, "y": 0, "w": 4, "h": 3}})
+        widget_id = added["result"]["id"]
+        await call("update_widget", workspace_id=workspace_id, tab_id=original_tab, widget_id=widget_id,
+            title="Moved widget", destination_tab_id=second_tab, layouts={"0": {"x": 1, "y": 2}})
+        moved = await call("get_workspace", workspace_id=workspace_id)
+        moved_tab = next(tab for tab in moved["workspace"]["tabs"] if tab["id"] == second_tab)
+        widget_id = moved_tab["widgets"][0]["id"]
+        assert moved_tab["widgets"][0]["title"] == "Moved widget"
+        await call("set_widget_variables", workspace_id=workspace_id, tab_id=second_tab, widget_id=widget_id,
+            values={"message": "SDK input", "api_key": "sdk-widget-secret"})
+        added = await call("add_operator", workspace_id=workspace_id, resource=operator_resource,
+            preferences={"message": "SDK operator", "api_key": "sdk-operator-secret"})
+        operator_id = added["result"]["operator_id"]
+        await call("update_operator", workspace_id=workspace_id, operator_id=operator_id, preferences={"message": "Updated operator"})
+        await call("connect_components", workspace_id=workspace_id,
+            source={"type": "widget", "id": widget_id, "endpoint": "output"},
+            target={"type": "operator", "id": operator_id, "endpoint": "input"})
+        await call("layout_wiring", workspace_id=workspace_id, preserve_existing=False)
+        inspected = await call("get_wiring", workspace_id=workspace_id)
+        assert len(inspected["wiring"]["connections"]) == 1
+        assert "sdk-widget-secret" not in json.dumps(inspected)
+        assert "sdk-operator-secret" not in json.dumps(inspected)
 
-            exported = await call("export_workspace", workspace_id=workspace_id, vendor="test", name="sdk-mashup")
-            assert "sdk-widget-secret" not in json.dumps(exported)
-            assert "sdk-operator-secret" not in json.dumps(exported)
-            output = io.BytesIO()
-            with zipfile.ZipFile(output, "w") as archive:
-                archive.writestr("config.xml", json.dumps(exported["descriptor"]))
-            mashup = (await call("install_resource", package_base64=base64.b64encode(output.getvalue()).decode()))["resource"]
-            imported = (await call("import_mashup", mashup=mashup, title="Imported SDK dashboard", allow_renaming=True))["id"]
-            imported_data = await call("get_workspace", workspace_id=imported)
-            assert "sdk-widget-secret" not in json.dumps(imported_data)
-            assert "sdk-operator-secret" not in json.dumps(imported_data)
-            cloned = (await call("clone_workspace", source_workspace_id=workspace_id, title="Cloned SDK dashboard", allow_renaming=True))["id"]
-            await call("merge_mashup", workspace_id=cloned, mashup=mashup)
-            assert len((await get_workspace_by_id(db_session, Id(cloned))).tabs) > 2
+        exported = await call("export_workspace", workspace_id=workspace_id, vendor="test", name="sdk-mashup")
+        assert "sdk-widget-secret" not in json.dumps(exported)
+        assert "sdk-operator-secret" not in json.dumps(exported)
+        output = io.BytesIO()
+        with zipfile.ZipFile(output, "w") as archive:
+            archive.writestr("config.xml", json.dumps(exported["descriptor"]))
+        mashup = (await call("install_resource", package_base64=base64.b64encode(output.getvalue()).decode()))["resource"]
+        imported = (await call("import_mashup", mashup=mashup, title="Imported SDK dashboard", allow_renaming=True))["id"]
+        imported_data = await call("get_workspace", workspace_id=imported)
+        assert "sdk-widget-secret" not in json.dumps(imported_data)
+        assert "sdk-operator-secret" not in json.dumps(imported_data)
+        cloned = (await call("clone_workspace", source_workspace_id=workspace_id, title="Cloned SDK dashboard", allow_renaming=True))["id"]
+        await call("merge_mashup", workspace_id=cloned, mashup=mashup)
+        assert len((await get_workspace_by_id(db_session, Id(cloned))).tabs) > 2
 
-            await call("disconnect_components", workspace_id=workspace_id, connection_index=0)
-            await call("remove_operator", workspace_id=workspace_id, operator_id=operator_id)
-            await call("remove_widget", workspace_id=workspace_id, tab_id=second_tab, widget_id=widget_id)
-            await call("delete_tab", workspace_id=workspace_id, tab_id=second_tab)
-            for identifier in (workspace_id, imported, cloned):
-                await call("delete_workspace", workspace_id=identifier)
-                assert await get_workspace_by_id(db_session, Id(identifier)) is None
-            for resource in (mashup, widget_resource, operator_resource):
-                await call("uninstall_resource", resource=resource)
+        await call("disconnect_components", workspace_id=workspace_id, connection_index=0)
+        await call("remove_operator", workspace_id=workspace_id, operator_id=operator_id)
+        await call("remove_widget", workspace_id=workspace_id, tab_id=second_tab, widget_id=widget_id)
+        await call("delete_tab", workspace_id=workspace_id, tab_id=second_tab)
+        for identifier in (workspace_id, imported, cloned):
+            await call("delete_workspace", workspace_id=identifier)
+            assert await get_workspace_by_id(db_session, Id(identifier)) is None
+        for resource in (mashup, widget_resource, operator_resource):
+            await call("uninstall_resource", resource=resource)
     assert called == set(TOOL_MAP), "Every advertised tool must be exercised over the transport"
 
 
@@ -535,21 +540,25 @@ async def test_live_permissions_private_workspaces_and_closed_inputs_over_sdk(mc
     owner, owner_token, _ = await token_for_client(oauth_client, db_session)
     workspace = await adapter(db_session, owner, app).execute("create_workspace", {"title": "Private workspace", "allow_renaming": True})
     _, other_token, _ = await token_for_client(oauth_client, db_session)
-    async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), headers={"Authorization": "Bearer " + other_token}) as http:
-        async with Client(streamable_http_client(AUDIENCE, http_client=http)) as client:
-            for tool, args in [("get_workspace", {"workspace_id": workspace["id"]}),
-                    ("update_workspace", {"workspace_id": workspace["id"], "title": "Not allowed"}),
-                    ("delete_workspace", {"workspace_id": workspace["id"]}),
-                    ("clone_workspace", {"source_workspace_id": workspace["id"], "title": "Not allowed"})]:
-                result = await client.call_tool(tool, args)
-                assert result.is_error, (tool, result)
-            result = await client.call_tool("create_workspace", {"title": "Injected owner", "owner": str(owner.user.id)})
-            assert result.is_error
+    async with (
+        httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), headers={"Authorization": "Bearer " + other_token}) as http,
+        Client(streamable_http_client(AUDIENCE, http_client=http)) as client,
+    ):
+        for tool, args in [("get_workspace", {"workspace_id": workspace["id"]}),
+                ("update_workspace", {"workspace_id": workspace["id"], "title": "Not allowed"}),
+                ("delete_workspace", {"workspace_id": workspace["id"]}),
+                ("clone_workspace", {"source_workspace_id": workspace["id"], "title": "Not allowed"})]:
+            result = await client.call_tool(tool, args)
+            assert result.is_error, (tool, result)
+        result = await client.call_tool("create_workspace", {"title": "Injected owner", "owner": str(owner.user.id)})
+        assert result.is_error
     await db_session.client.users.update_one({"_id": owner.user.id}, {"$set": {"user_permissions": []}})
-    async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), headers={"Authorization": "Bearer " + owner_token}) as http:
-        async with Client(streamable_http_client(AUDIENCE, http_client=http)) as client:
-            result = await client.call_tool("create_workspace", {"title": "Permission revoked"})
-            assert result.is_error and "403" in str(result)
+    async with (
+        httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), headers={"Authorization": "Bearer " + owner_token}) as http,
+        Client(streamable_http_client(AUDIENCE, http_client=http)) as client,
+    ):
+        result = await client.call_tool("create_workspace", {"title": "Permission revoked"})
+        assert result.is_error and "403" in str(result)
 
 
 @pytest.mark.parametrize("prefix", ["", "/platform"])
@@ -658,7 +667,7 @@ async def test_oauth_discovery_and_sdk_over_tcp_with_a_deployment_prefix(oauth_a
         yield db_session
 
     app.dependency_overrides[get_session] = session
-    plugin = WirecloudMCPPlugin(app)
+    WirecloudMCPPlugin(app)
     server = uvicorn.Server(uvicorn.Config(app, lifespan="off", log_level="error", access_log=False))
     async with app.router.lifespan_context(app):
         task = asyncio.create_task(server.serve(sockets=[sock]))
@@ -703,11 +712,13 @@ async def test_oauth_discovery_and_sdk_over_tcp_with_a_deployment_prefix(oauth_a
                     "resource": audience, "redirect_uri": "http://127.0.0.1:9000/callback"})
                 assert response.status_code == 200, response.text
                 tokens = response.json()
-                async with httpx2.AsyncClient(headers={"Authorization": "Bearer " + tokens["access_token"]}) as http:
-                    async with Client(streamable_http_client(audience, http_client=http)) as client:
-                        result = await client.call_tool("get_session_info", {})
-                        assert not result.is_error and result.structured_content["user"]["id"] == str(user.id)
-                        assert result.structured_content["connections_url"] == base + "/oauth2/connections"
+                async with (
+                    httpx2.AsyncClient(headers={"Authorization": "Bearer " + tokens["access_token"]}) as http,
+                    Client(streamable_http_client(audience, http_client=http)) as client,
+                ):
+                    result = await client.call_tool("get_session_info", {})
+                    assert not result.is_error and result.structured_content["user"]["id"] == str(user.id)
+                    assert result.structured_content["connections_url"] == base + "/oauth2/connections"
                 revoked = await browser.post(issuer["revocation_endpoint"], data={"client_id": registered["client_id"],
                     "token": tokens["refresh_token"]})
                 assert revoked.status_code == 200

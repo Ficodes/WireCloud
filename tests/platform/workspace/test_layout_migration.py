@@ -34,7 +34,7 @@ def test_invalid_legacy_layout_mode_does_not_enable_docking():
     assert "dock" not in result
 
 
-@pytest.mark.parametrize("tab, workspace, expected_tab, expected_workspace, legacy", [
+@pytest.mark.parametrize(("tab", "workspace", "expected_tab", "expected_workspace", "legacy"), [
     ({"screenSizes": "invalid"}, {"screenSizes": "keep"}, {}, {"screenSizes": "keep"}, True),
     ({"screenSizes": [{"moreOrEqual": 100}]}, {}, {"screenSizes": [{"moreOrEqual": 100}]}, {}, False),
     ({}, {"screenSizes": [{"moreOrEqual": 0, "lessOrEqual": -1}]}, {}, {}, True),

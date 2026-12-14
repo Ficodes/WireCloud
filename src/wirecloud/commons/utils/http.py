@@ -118,7 +118,7 @@ def get_json_error_response(request: Request | None, mimetype: str, status_code:
 
 
 def get_plain_text_error_response(request: Request | None, mimetype: str, status_code: int, context: dict) -> str:
-    return "%s" % context['error_msg']
+    return str(context['error_msg'])
 
 
 ERROR_FORMATTERS = {
@@ -132,7 +132,7 @@ ERROR_FORMATTERS = {
 
 
 def build_response(request: Request, status_code: int, context: dict[str, Any], formatters: dict[str, Callable],
-                   headers: dict[str, str] = None) -> Response:
+                   headers: dict[str, str] | None = None) -> Response:
     if request.headers.get('X-Requested-With', '') == 'XMLHttpRequest':
         content_type = 'application/json; charset=utf-8'
     else:
@@ -156,9 +156,9 @@ def build_response(request: Request, status_code: int, context: dict[str, Any], 
     return response
 
 
-def build_error_response(request: Request, status_code: int, error_msg: str, extra_formats: dict = None,
-                         headers: dict[str, str] = None, details: str | dict[str, Any] = None,
-                         context: dict = None) -> Response:
+def build_error_response(request: Request, status_code: int, error_msg: str, extra_formats: dict | None = None,
+                         headers: dict[str, str] | None = None, details: str | dict[str, Any] | None = None,
+                         context: dict | None = None) -> Response:
     if extra_formats is not None:
         formatters = extra_formats.copy()
         formatters.update(ERROR_FORMATTERS)
@@ -243,7 +243,7 @@ def generate_new_param_signature(sig: Signature, new_param_name: str, new_param_
         new_sig = sig.replace(parameters=params)
     else:
         # Find the parameter with the new_param_type
-        new_param_name = [param.name for param in params if param.annotation == new_param_type][0]
+        new_param_name = next(param.name for param in params if param.annotation == new_param_type)
 
     return new_sig, new_param_name, new_param_exists
 
@@ -383,7 +383,7 @@ def get_current_domain(request: Request | None = None) -> str:
             port = 80 if scheme == 'http' else 443
 
     if port is not None and ((scheme == 'http' and port != 80) or (scheme == 'https' and port != 443)):
-        return servername + (':%s' % port)
+        return f"{servername}:{port}"
     else:
         return servername
 
@@ -399,7 +399,7 @@ def get_relative_reverse_url(viewname: str, request: Request | None = None, **kw
 
     patterns = get_plugin_urls()
     if viewname not in patterns:
-        raise ValueError('No URL pattern found for view "%s"' % viewname)
+        raise ValueError(f'No URL pattern found for view "{viewname}"')
 
     url = patterns[viewname].urlpattern
     for key in kwargs:
@@ -429,7 +429,7 @@ def resolve_url_name(path: str) -> tuple[str, dict[str, str]] | None:
         match = re.match(pattern, path)
         if match:
             param_values = match.groups()
-            params = dict(zip(param_names, param_values))
+            params = dict(zip(param_names, param_values, strict=False))
             return name, params
 
     return None
@@ -442,15 +442,15 @@ def iri_to_uri(iri: str) -> str:
 def validate_url_param(name: str, value: str, force_absolute: bool = True, required: bool = False):
     # FIXME Figure out if we can translate this, as it's not used in the same way the original code does
     if required and value.strip() == '':
-        msg = 'Missing required parameter: %(parameter)s' % {"parameter": name}
+        msg = f'Missing required parameter: {name}'
         raise ValueError(msg)
 
     parsed_url = urlparse(value)
     if force_absolute and not bool(parsed_url.netloc and parsed_url.scheme):
-        msg = "%(parameter)s must be an absolute URL" % {"parameter": name}
+        msg = f"{name} must be an absolute URL"
         raise ValueError(msg)
     elif parsed_url.scheme not in ('', 'http', 'https', 'ftp'):
-        msg = "Invalid schema: %(schema)s" % {"schema": parsed_url.scheme}
+        msg = f"Invalid schema: {parsed_url.scheme}"
         raise ValueError(msg)
 
 
@@ -461,8 +461,8 @@ def build_downloadfile_response(request: Request, file_path: str, base_dir: str)
     path = path.lstrip('/')
     newpath = ''
     for part in path.split('/'):
-        drive, part = os.path.splitdrive(part)
-        head, part = os.path.split(part)
+        _drive, part = os.path.splitdrive(part)
+        _head, part = os.path.split(part)
         if part in (os.curdir, os.pardir):
             # Strip '.' and '..' in path.
             continue

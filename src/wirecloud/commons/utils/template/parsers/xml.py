@@ -15,7 +15,6 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import codecs
 import os
 
 from lxml import etree
@@ -33,9 +32,8 @@ from wirecloud.platform.wiring.schemas import *
 from wirecloud.platform.wiring.utils import get_behaviour_skeleton, get_wiring_skeleton
 from wirecloud.translation import gettext as _
 
-XMLSCHEMA_FILE = codecs.open(os.path.join(os.path.dirname(__file__), '../schemas/xml_schema.xsd'), 'rb')
-XMLSCHEMA_DOC = etree.parse(XMLSCHEMA_FILE)
-XMLSCHEMA_FILE.close()
+with open(os.path.join(os.path.dirname(__file__), '../schemas/xml_schema.xsd'), 'rb') as xmlschema_file:
+    XMLSCHEMA_DOC = etree.parse(xmlschema_file)
 XMLSCHEMA = etree.XMLSchema(XMLSCHEMA_DOC)
 
 WIRECLOUD_TEMPLATE_NS = 'http://wirecloud.conwet.fi.upm.es/ns/macdescription/1'
@@ -112,7 +110,6 @@ class ApplicationMashupTemplateParser:
     _component_description: etree.Element | None = None
     _parsed: bool = False
 
-    _info: MACD
     _translation_indexes: dict[str, list[MACDTranslationIndexUsage]] = {}
 
     _type: MACType
@@ -146,7 +143,7 @@ class ApplicationMashupTemplateParser:
         try:
             XMLSCHEMA.assertValid(self._doc)
         except Exception as e:
-            raise TemplateParseException('%s' % e)
+            raise TemplateParseException(str(e))
 
         self._component_description = self._xpath(RESOURCE_DESCRIPTION_XPATH, self._doc)[0]
         self._parse_basic_info()

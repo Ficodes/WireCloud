@@ -62,7 +62,7 @@ async def test_proxy_plugin_validator_happy_path_and_warnings(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "settings_obj,error",
+    ("settings_obj", "error"),
     [
         (SimpleNamespace(PROXY_WS_MAX_MSG_SIZE="bad"), "PROXY_WS_MAX_MSG_SIZE must be an integer"),
         (SimpleNamespace(PROXY_WS_MAX_MSG_SIZE=0), "PROXY_WS_MAX_MSG_SIZE must be a positive integer"),

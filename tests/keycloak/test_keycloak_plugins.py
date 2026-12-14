@@ -400,7 +400,7 @@ async def test_config_validator_discovery_transport_errors(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "missing_key,error",
+    ("missing_key", "error"),
     [
         ("issuer", "OID_CONNECT_DISCOVERY_URL does not contain issuer"),
         ("authorization_endpoint", "OID_CONNECT_DISCOVERY_URL does not contain authorization_endpoint"),
@@ -443,7 +443,7 @@ async def test_config_validator_discovery_required_keys(monkeypatch, missing_key
 
 
 @pytest.mark.parametrize(
-    "field,value,error",
+    ("field", "value", "error"),
     [
         ("scopes_supported", "no-list", "OID_CONNECT_DISCOVERY_URL scopes_supported is not a list"),
         ("response_types_supported", "no-list", "OID_CONNECT_DISCOVERY_URL response_types_supported is not a list"),
@@ -481,7 +481,7 @@ async def test_config_validator_discovery_type_checks(monkeypatch, field, value,
 
 
 @pytest.mark.parametrize(
-    "field,value,error",
+    ("field", "value", "error"),
     [
         ("scopes_supported", ["profile", "offline_access"], "scopes_supported does not contain openid"),
         ("scopes_supported", ["openid", "offline_access"], "scopes_supported does not contain profile"),
@@ -629,7 +629,7 @@ async def test_config_validator_discovery_jwks_errors(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "data,error",
+    ("data", "error"),
     [
         (None, "OID_CONNECT_DATA must be set if OID_CONNECT_DISCOVERY_URL is not set"),
         ({"x": 1}, "OID_CONNECT_DATA must contain issuer as a string"),

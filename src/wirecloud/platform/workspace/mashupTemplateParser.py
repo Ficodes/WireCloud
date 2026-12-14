@@ -126,11 +126,11 @@ def _remap_component_ids(id_mapping: IdMapping, components_description: WiringCo
 
 def _create_new_behaviour(mashup_description: WiringVisualDescription, title: str, description: str) -> None:
     operators = {}
-    for key, operator in mashup_description.components.operator.items():
+    for key in mashup_description.components.operator:
         operators[key] = {}
 
     widgets = {}
-    for key, widget in mashup_description.components.widget.items():
+    for key in mashup_description.components.widget:
         widgets[key] = {}
 
     connections = []
@@ -229,7 +229,6 @@ async def fill_workspace_using_template(db: DBSession, request: Request, user_fu
             result = await get_or_add_widget_from_catalogue(db, resource.vendor, resource.name, resource.version,
                                                             resource_owner if resource_owner is not None else user_all)
 
-            widget = result[0]
             widget_resource = result[1]
 
             iwidget_data = WidgetInstanceData(
@@ -288,7 +287,7 @@ async def fill_workspace_using_template(db: DBSession, request: Request, user_fu
     # wiring
     max_id = 0
 
-    for id_ in workspace.wiring_status.operators.keys():
+    for id_ in workspace.wiring_status.operators:
         if int(id_) > max_id:
             max_id = int(id_)
 

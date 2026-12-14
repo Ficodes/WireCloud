@@ -218,7 +218,7 @@ async def validate_settings(offline: bool = False):
     validators = get_config_validators()
     for validator in validators:
         # Check if its synchronous
-        if hasattr(validator, "__call__") and not asyncio.iscoroutinefunction(validator):
+        if callable(validator) and not asyncio.iscoroutinefunction(validator):
             validator(settings, offline)
         elif asyncio.iscoroutinefunction(validator):
             await validator(settings, offline)
@@ -232,4 +232,4 @@ def validate_plugins():
             raise ValueError(f"Required app '{app}' must be in INSTALLED_APPS")
 
     if 'wirecloud.platform' in settings.INSTALLED_APPS and 'wirecloud.proxy' not in settings.INSTALLED_APPS:
-        settings.INSTALLED_APPS = list(settings.INSTALLED_APPS) + ['wirecloud.proxy']
+        settings.INSTALLED_APPS = [*settings.INSTALLED_APPS, 'wirecloud.proxy']

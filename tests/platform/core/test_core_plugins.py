@@ -203,7 +203,7 @@ def test_config_validator_directory_creation_failures(monkeypatch, tmp_path):
             raise RuntimeError("boom-widget")
 
     monkeypatch.setattr(core_plugins.os, "makedirs", _makedirs_fail_widget)
-    monkeypatch.setattr(core_plugins.os.path, "exists", lambda path: False if "widgets-fail" in path else True)
+    monkeypatch.setattr(core_plugins.os.path, "exists", lambda path: "widgets-fail" not in path)
     with pytest.raises(ValueError, match="Failed to create WIDGET_DEPLOYMENT_DIR directory"):
         validate(settings_widget_fail, False)
 
@@ -223,7 +223,7 @@ def test_config_validator_directory_creation_failures(monkeypatch, tmp_path):
     monkeypatch.setattr(
         core_plugins.os.path,
         "exists",
-        lambda path: False if ("widgets-ok" in path or "cache-fail" in path) else True,
+        lambda path: not ("widgets-ok" in path or "cache-fail" in path),
     )
     with pytest.raises(ValueError, match="Failed to create CACHE_DIR directory"):
         validate(settings_cache_fail, False)

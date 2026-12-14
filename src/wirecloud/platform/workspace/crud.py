@@ -77,7 +77,7 @@ async def get_workspace_list(db: DBSession, user: UserAll | None) -> list[Worksp
 
 
 async def create_empty_workspace(db: DBSession, title: str, user: User, allow_renaming: bool = False,
-                                 name: str = None, translate: bool = True) -> Workspace | None:
+                                 name: str | None = None, translate: bool = True) -> Workspace | None:
     if name is None or name == '':
         name = URLify(title)
 
@@ -112,11 +112,13 @@ async def get_workspace_by_id(db: DBSession, workspace_id: Id) -> Workspace | No
 async def create_workspace(db: DBSession, request: Request | None, owner: UserAll,
                            mashup: str | WgtFile | Workspace,
                            mashup_user: UserAll | None = None,
-                           new_name: str = None,
-                           new_title: str = None, preferences: dict[str, str | WorkspacePreference] = {},
+                           new_name: str | None = None,
+                           new_title: str | None = None, preferences: dict[str, str | WorkspacePreference] | None = None,
                            searchable: bool = True, public: bool = False,
                            allow_renaming: bool = False, dry_run: bool = False) -> Workspace | None:
-    if type(mashup) == str:
+    if preferences is None:
+        preferences = {}
+    if isinstance(mashup, str):
         values = mashup.split('/', 3)
         if len(values) != 3:
             raise ValueError(_('Invalid mashup id'))

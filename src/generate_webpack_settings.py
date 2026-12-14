@@ -24,6 +24,8 @@ otherwise the script writes to: <tempdir>/wirecloud_settings_js.json.
 The produced JSON contains only one key for now: `installedApps`, which is a list
 of objects: { "name": "catalogue", "module": "wirecloud.catalogue", "path": "/abs/path/to/module" }
 """
+import contextlib
+import importlib
 import json
 import logging
 import os
@@ -73,8 +75,6 @@ else:
     ]
 
 # Resolve Python modules to filesystem paths
-import importlib
-
 installed_apps = []
 seen = set()
 for app in installed_apps_raw:
@@ -104,10 +104,8 @@ for app in installed_apps_raw:
 
     # Normalize module_path to absolute path if possible
     if module_path:
-        try:
+        with contextlib.suppress(Exception):
             module_path = path.abspath(str(module_path))
-        except Exception:
-            pass
     else:
         guessed_path = path.join(ROOT, 'src', *dotted.split('.'))
         if path.isdir(guessed_path):
@@ -124,10 +122,8 @@ payload = {
 }
 
 # Ensure destination dir exists
-try:
+with contextlib.suppress(Exception):
     os.makedirs(path.dirname(out_path), exist_ok=True)
-except Exception:
-    pass
 
 with open(out_path, 'w', encoding='utf-8') as f:
     json.dump(payload, f, indent=2, ensure_ascii=False)

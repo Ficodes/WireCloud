@@ -197,7 +197,7 @@ def test_rdf_parser_wiring_and_component_error_paths(monkeypatch):
     wiring = rdflib.BNode()
     parser._graph.add((parser._rootURI, rdf_parser.WIRE_M["hasMashupWiring"], wiring))
     parser._graph.add((wiring, rdf_parser.USDL["versionInfo"], rdflib.Literal("1.0")))
-    with pytest.raises(TemplateParseException, match="Only wiring version 2.0"):
+    with pytest.raises(TemplateParseException, match=r"Only wiring version 2\.0"):
         parser._parse_wiring_info(wiring_property="hasMashupWiring")
 
     parser2 = RDFTemplateParser(rdflib.Graph())
@@ -594,7 +594,7 @@ def test_xml_parser_extra_branches_and_getters(monkeypatch):
     )
     parser_ver1._component_description = etree.Element("details")
     parser_ver1._parse_basic_info()
-    with pytest.raises(TemplateParseException, match="Only wiring version 2.0"):
+    with pytest.raises(TemplateParseException, match=r"Only wiring version 2\.0"):
         parser_ver1._parse_workspace_info()
 
     parser_bad_version = ApplicationMashupTemplateParser(
@@ -745,7 +745,7 @@ def test_rdf_and_xml_unknown_type_branches(monkeypatch):
     monkeypatch.setattr(p, "_parse_translation_catalogue", lambda: None)
     p._parse_extra_info()
 
-    g, root = _base_rdf_graph(rdf_parser.WIRE["Widget"])
+    g, _root = _base_rdf_graph(rdf_parser.WIRE["Widget"])
     p2 = RDFTemplateParser(g)
     p2._type = "other"
     with pytest.raises(AttributeError):
@@ -758,7 +758,7 @@ def test_rdf_and_xml_unknown_type_branches(monkeypatch):
     xp = ApplicationMashupTemplateParser(f'<widget xmlns="{WIRECLOUD_TEMPLATE_NS}" vendor="acme" name="w" version="1.0.0"><details/></widget>')
     xp._type = "other"
     xp._component_description = etree.Element("details")
-    with pytest.raises(Exception):
+    with pytest.raises(AttributeError):
         xp._parse_basic_info()
     xp._info = _mk_widget_info()
     monkeypatch.setattr(xp, "_parse_translation_catalogue", lambda: None)

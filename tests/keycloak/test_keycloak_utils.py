@@ -79,7 +79,7 @@ class _FlakyKtyDict(dict):
 
 
 @pytest.mark.parametrize(
-    "key_data,error",
+    ("key_data", "error"),
     [
         ({}, "Only RSA keys are supported"),
         ({"kty": "RSA"}, "Invalid RSA key data"),

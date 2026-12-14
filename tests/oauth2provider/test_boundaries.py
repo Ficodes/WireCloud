@@ -131,7 +131,7 @@ async def test_configured_clients_skip_unrelated_entries_and_allow_public_client
 
 
 async def test_token_exchange_rechecks_session_and_refresh_scope(oauth_client, db_session):
-    user, session = await login_user(db_session, oauth_client)
+    _user, session = await login_user(db_session, oauth_client)
     client_id, verifier, callback, _ = await authorize_client(oauth_client)
     # A correct code is unusable when its authorizing session has ended.
     await db_session.client.tokens.delete_one({"_id": session})

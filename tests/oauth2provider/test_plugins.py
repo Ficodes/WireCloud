@@ -77,7 +77,7 @@ def test_resource_registration_rejects_duplicates_invalid_defaults_and_disabled_
     with pytest.raises(ImproperlyConfigured, match="valid scopes"):
         register_resource(oauth_app, OAuthResource(EXAMPLE, {"read": "Read"}, "Example", ("unknown",)))
     monkeypatch.setattr(settings, "INSTALLED_APPS", ["wirecloud.commons", "wirecloud.platform"])
-    with pytest.raises(ImproperlyConfigured, match="Enable wirecloud.oauth2provider"):
+    with pytest.raises(ImproperlyConfigured, match=r"Enable wirecloud\.oauth2provider"):
         register_resource(oauth_app, OAuthResource(EXAMPLE, {"read": "Read"}, "Example"))
 
 

@@ -80,7 +80,7 @@ WIDGET_ERROR_FORMATTERS.update({
 
 
 def process_requirements(requirements: list[MACDRequirement]) -> dict[str, dict[str, str]]:
-    return dict((requirement.name, {}) for requirement in requirements)
+    return {requirement.name: {} for requirement in requirements}
 
 
 async def get_or_add_widget_from_catalogue(db: DBSession, vendor: Vendor, name: Name, version: Version,
@@ -302,7 +302,7 @@ def check_requirements(resource: MACDWidget) -> None:
 async def create_widget_from_wgt(db: DBSession, wgt_file: WgtFile, deploy_only: bool = False) -> None:
     template = wgt_deployer.deploy(wgt_file)
     if template.get_resource_type() != MACType.widget:
-        raise Exception()
+        raise ValueError('The component is not a widget')
 
     if not deploy_only:
         widget_info = template.get_resource_info()

@@ -114,8 +114,7 @@ def test_wirecloud_main_custom_openapi(monkeypatch):
     assert main.app.openapi == main.custom_openapi
 
 
-@pytest.mark.parametrize("unsupported_version", [(3, 8), (3, 9), (3, 10)])
-def test_wirecloud_main_bootstrap_guards(monkeypatch, unsupported_version):
+def test_wirecloud_main_bootstrap_adds_sources_to_path(monkeypatch):
     source_path = main.__file__
     assert isinstance(source_path, str)
     with open(source_path, encoding="utf-8") as f:
@@ -130,18 +129,6 @@ def test_wirecloud_main_bootstrap_guards(monkeypatch, unsupported_version):
     import types
 
     original_import = builtins.__import__
-    fake_sys_low = types.SimpleNamespace(version_info=unsupported_version, path=[])
-
-    def _import_low(name, globals=None, locals=None, fromlist=(), level=0):
-        if name == "sys":
-            return fake_sys_low
-        return original_import(name, globals, locals, fromlist, level)
-
-    monkeypatch.setattr(builtins, "__import__", _import_low)
-    g = {"__file__": source_path}
-    with pytest.raises(Exception, match="Python 3.11"):
-        exec(compile(bootstrap, source_path, "exec"), g, g)
-
     fake_sys = types.SimpleNamespace(version_info=(3, 11), path=[])
 
     def _import(name, globals=None, locals=None, fromlist=(), level=0):

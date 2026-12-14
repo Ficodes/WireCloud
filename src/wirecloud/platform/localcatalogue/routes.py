@@ -181,15 +181,15 @@ async def create_resource(db: DBDep, user: UserDep, request: Request,
         return build_error_response(request, 403, _('You do not have permission to install components'))
     status_code = 201
     file_contents = None
-    user_list = set([user.strip() for user in users if user != ""]) if users else set()
-    group_list = set([group.strip() for group in groups if group != ""]) if groups else set()
+    user_list = {user.strip() for user in users if user != ""} if users else set()
+    group_list = {group.strip() for group in groups if group != ""} if groups else set()
     if request.state.mimetype == "multipart/form-data":
         # Instead of using the request query parameters, we will use the form data
         form_data = await request.form(max_part_size=100 * 1024 * 1024)  # 100 MB
         force_create = form_data.get("force_create", "false").lower() == "true"
         public = form_data.get("public", "false").lower() == "true"
-        user_list = set(user.strip() for user in request.POST.get('users', '').split(',') if user != "")
-        group_list = set(group.strip() for group in request.POST.get('groups', '').split(',') if group != "")
+        user_list = {user.strip() for user in request.POST.get('users', '').split(',') if user != ""}
+        group_list = {group.strip() for group in request.POST.get('groups', '').split(',') if group != ""}
         install_embedded_resources = form_data.get("install_embedded_resources", "false").lower() == "true"
 
         if "file" not in form_data or not isinstance(form_data["file"], UploadFile):
@@ -282,9 +282,9 @@ async def create_resource(db: DBDep, user: UserDep, request: Request,
         else:
             raise
     except TemplateParseException as e:
-        msg = "Error parsing config.xml descriptor file: %s" % e
+        msg = f"Error parsing config.xml descriptor file: {e}"
 
-        details = "%s" % e
+        details = str(e)
         return build_error_response(request, 400, msg, details=details)
     except (InvalidContents, UnsupportedFeature) as e:
         details = e.details if hasattr(e, 'details') else None
@@ -536,7 +536,7 @@ async def get_workspace_resource_collection(db: DBDep, user: UserDepNoCSRF, requ
 
                 widgets.add(widget.id)
 
-    for operator_id, operator in workspace.wiring_status.operators.items():
+    for operator in workspace.wiring_status.operators.values():
         vendor, name, version = operator.name.split('/')
         resource = await get_catalogue_resource(db, vendor, name, version)
         if resource and resource.is_available_for(user):

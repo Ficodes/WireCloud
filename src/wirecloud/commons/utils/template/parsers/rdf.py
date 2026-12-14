@@ -98,19 +98,17 @@ class RDFTemplateParser:
 
     def _init(self) -> None:
         # check if is a mashup, a widget or an operator
-        for _ in self._graph.subjects(RDF['type'], WIRE['Widget']):
-            self._type = MACType.widget
-            break
-        else:
-            for _ in self._graph.subjects(RDF['type'], WIRE['Operator']):
-                self._type = MACType.operator
+        component_types = (
+            (WIRE['Widget'], MACType.widget),
+            (WIRE['Operator'], MACType.operator),
+            (WIRE_M['Mashup'], MACType.mashup),
+        )
+        for rdf_type, component_type in component_types:
+            if next(self._graph.subjects(RDF['type'], rdf_type), None) is not None:
+                self._type = component_type
                 break
-            else:
-                for _ in self._graph.subjects(RDF['type'], WIRE_M['Mashup']):
-                    self._type = MACType.mashup
-                    break
-                else:
-                    raise TemplateParseException(_('RDF document does not describe a widget, operator or mashup component'))
+        else:
+            raise TemplateParseException(_('RDF document does not describe a widget, operator or mashup component'))
 
         self._parse_basic_info()
 
@@ -256,7 +254,7 @@ class RDFTemplateParser:
             # Old and deprecated behaviour
             self._info.description = self._get_translation_field(DCTERMS, 'description', self._rootURI, 'description', required=False, type='resource', field='description')
         else:
-            self._info.longdescription = '%s' % longdescription
+            self._info.longdescription = str(longdescription)
             self._info.description = self._get_translation_field(DCTERMS, 'abstract', self._rootURI, 'description', required=False, type='resource', field='description')
 
         self._info.authors = self._parse_people_field(DCTERMS, 'creator', self._rootURI)
@@ -430,7 +428,7 @@ class RDFTemplateParser:
             type=self._get_field(WIRE, 'type', endpoint_view)
         )
 
-        return "%s/%s/%s" % (endpoint.type, endpoint.id, endpoint.endpoint)
+        return f"{endpoint.type}/{endpoint.id}/{endpoint.endpoint}"
 
     def _parse_wiring_connections(self, element: rdflib.term.Node,
                                   behaviour: WiringVisualDescription | WiringBehaviour) -> None:

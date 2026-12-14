@@ -42,7 +42,7 @@ async def test_runserver_cmd_success_and_keyboard_interrupt(monkeypatch):
 async def test_runserver_cmd_import_error(monkeypatch):
     monkeypatch.setitem(sys.modules, "uvicorn", SimpleNamespace(Config=lambda **kwargs: kwargs, Server=lambda _config: SimpleNamespace(serve=lambda: None)))
     monkeypatch.setitem(sys.modules, "wirecloud.main", SimpleNamespace())
-    with pytest.raises(Exception):
+    with pytest.raises(ImportError, match="cannot import name"):
         await commands.runserver_cmd(SimpleNamespace(host="h", port=1, reload=False, workers=1, debug=False))
 
 

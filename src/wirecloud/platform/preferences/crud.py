@@ -39,7 +39,7 @@ async def update_preferences(db: DBSession, user: User, preferences: PlatformPre
     new_preferences = []
     current_preferences = {pref.name: pref for pref in await get_user_preferences(db, user.id)}
     modified_prefs = set()
-    for name in preferences.preferences.keys():
+    for name in preferences.preferences:
         preference_data = preferences.preferences[name]
 
         if name in current_preferences:
@@ -48,10 +48,7 @@ async def update_preferences(db: DBSession, user: User, preferences: PlatformPre
             preference = PlatformPreferenceModel(
                 name=name
             )
-        if type(preference_data) == str:
-            new_value = preference_data
-        else:
-            new_value = preference_data.value
+        new_value = preference_data if isinstance(preference_data, str) else preference_data.value
 
         if preference.value != new_value:
             preference.value = new_value

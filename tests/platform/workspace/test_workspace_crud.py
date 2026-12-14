@@ -330,7 +330,6 @@ async def test_clear_and_add_workspace_access_and_create_workspace_wgt_paths(db_
 
 async def test_create_workspace_mashup_string_and_misc_helpers(db_session, monkeypatch):
     monkeypatch.setattr(crud, "_", lambda text: text)
-    owner = SimpleNamespace(id=ObjectId())
 
     class _Template:
         def __init__(self, *_args, **_kwargs):

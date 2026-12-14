@@ -159,7 +159,7 @@ def find_wirecloud_plugins() -> list[WirecloudPlugin]:
         if app == 'wirecloud.platform':
             continue
 
-        plugins_module = '%s.plugins' % app
+        plugins_module = f'{app}.plugins'
         try:
             mod = import_module(plugins_module)
         except (NameError, ImportError, SyntaxError) as exc:
@@ -168,8 +168,7 @@ def find_wirecloud_plugins() -> list[WirecloudPlugin]:
                     "No module named plugins", "No module named " + plugins_module,
                     "No module named '" + plugins_module + "'"):
                 logger.error(
-                    "Error importing %(module)s (%(error_message)s). Any WireCloud plugin available through the %(app)s app will be ignored" % {
-                        "module": plugins_module, "error_message": error_message, "app": app})
+                    f"Error importing {plugins_module} ({error_message}). Any WireCloud plugin available through the {app} app will be ignored")
                 logger.error("Backtrace: ", exc_info=True)
             continue
 
@@ -199,7 +198,7 @@ def get_plugins(app: FastAPI | None = None) -> tuple[WirecloudPlugin, ...]:
             for feature_name in plugin_features:
                 if feature_name in features:
                     raise ImproperlyConfigured(
-                        'Feature already declared by wirecloud plugin %s' % features[feature_name]['module'])
+                        f"Feature already declared by wirecloud plugin {features[feature_name]['module']}")
 
                 features[feature_name] = {
                     'module': module,
@@ -219,17 +218,17 @@ def get_plugins(app: FastAPI | None = None) -> tuple[WirecloudPlugin, ...]:
                 try:
                     mod = import_module(module)
                 except ImportError as e:
-                    raise ImproperlyConfigured('Error importing wirecloud plugin module %s: "%s"' % (module, e))
+                    raise ImproperlyConfigured(f'Error importing wirecloud plugin module {module}: "{e}"')
 
                 try:
                     plugin = getattr(mod, attr)(app)
                 except AttributeError:
                     raise ImproperlyConfigured(
-                        'Module "%s" does not define a "%s" instanciable Wirecloud plugin' % (module, attr))
+                        f'Module "{module}" does not define a "{attr}" instanciable Wirecloud plugin')
             elif inspect.isclass(entry):
                 plugin = entry(app)
             else:
-                raise ImproperlyConfigured('Error importing wirecloud plugin. Invalid plugin entry: "%s"' % entry)
+                raise ImproperlyConfigured(f'Error importing wirecloud plugin. Invalid plugin entry: "{entry}"')
 
             add_plugin(plugin.__module__, plugin)
 
@@ -420,13 +419,13 @@ def get_proxy_processors() -> tuple[Any, ...]:
             try:
                 mod = import_module(module)
             except ImportError as e:
-                raise ImproperlyConfigured('Error importing proxy processor module %s: "%s"' % (module, e))
+                raise ImproperlyConfigured(f'Error importing proxy processor module {module}: "{e}"')
 
             try:
                 processor = getattr(mod, attr)()
             except AttributeError:
                 raise ImproperlyConfigured(
-                    'Module "%s" does not define a "%s" instanciable processor processor' % (module, attr))
+                    f'Module "{module}" does not define a "{attr}" instanciable processor processor')
 
             processors.append(processor)
 
@@ -546,10 +545,7 @@ def build_url_template(urltemplate: URLTemplate, kwargs: list[str] | None = None
     if kwargs is None:
         kwargs = []
 
-    if prefix is not None and prefix != '' and prefix[-1] == '/':
-        prefix = prefix[:-1]
-    else:
-        prefix = ''
+    prefix = prefix[:-1] if prefix is not None and prefix != '' and prefix[-1] == '/' else ''
 
     template = prefix + urltemplate.urlpattern
     template = template.replace(':path', '')

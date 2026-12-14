@@ -147,22 +147,20 @@ ignore = [
     # Pending: existing code that does not follow these rules yet and needs
     # manual changes. Remove entries as they are fixed; new code is checked
     # against every other rule.
-    "E402", "E501", "E701", "E721", "E722",
-    "F402", "F403", "F405", "F811", "F821", "F841",
-    "B004", "B006", "B007", "B011", "B017", "B904", "B905",
+    "E501",
+    "F403", "F405", "F811",
+    "B904",
     "S101", "S102", "S105", "S106", "S110", "S314", "S324", "S603", "S608", "S701",
-    "SIM101", "SIM102", "SIM103", "SIM105", "SIM108", "SIM115", "SIM117", "SIM118", "SIM201", "SIM210", "SIM211", "SIM401",
-    "UP031", "UP036", "UP042",
     "RUF100",  # noqa comments for pending rules look unused until those are enabled
-    "RUF005", "RUF013", "RUF015", "RUF043", "RUF059",
-    "PT006", "PT015", "PT017", "PT022",
     "ASYNC109", "ASYNC230", "ASYNC240", "ASYNC250",
-    "C401", "C402", "C403", "C408", "C409", "C416",
-    "PIE794", "PIE810",
 ]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S108", "PT011", "PT018", "E501"]
+# Imports after adjusting sys.path (and, in conftest.py, after replacing the MongoDB client).
+"conftest.py" = ["E402"]
+"manage.py" = ["E402"]
+"src/manage.py" = ["E402"]
 # Transliteration table: look-alike characters on purpose.
 "src/wirecloud/commons/utils/urlify.py" = ["RUF001"]
 

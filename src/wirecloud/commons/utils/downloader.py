@@ -43,7 +43,7 @@ async def download_http_content(url: str) -> bytes:
         raise ValueError(_('Invalid schema: %(schema)s') % {"schema": parsed_url.scheme})
 
     headers = {
-        'User-Agent': 'Mozilla/5.0 (%(system)s %(machine)s;U) Wirecloud/%(wirecloud_version)s python-httpx/%(httpx_version)s' % VERSIONS,
+        'User-Agent': 'Mozilla/5.0 ({system} {machine};U) Wirecloud/{wirecloud_version} python-httpx/{httpx_version}'.format(**VERSIONS),
         'Accept': '*/*',
         'Accept-Language': 'en-gb,en;q=0.8,*;q=0.7',
         'Accept-Charset': 'utf-8;q=1,*;q=0.2',

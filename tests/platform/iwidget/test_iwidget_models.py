@@ -1,6 +1,7 @@
 
 from types import SimpleNamespace
 
+import pytest
 from bson import ObjectId
 
 from wirecloud.platform.iwidget import models
@@ -99,7 +100,5 @@ async def test_widget_instance_set_variable_value(monkeypatch, db_session):
     async def _none():
         return None
 
-    try:
+    with pytest.raises(ValueError, match="Widget not found"):
         await instance.set_variable_value(db_session, "text_var", "x", user)
-    except ValueError as exc:
-        assert "Widget not found" in str(exc)

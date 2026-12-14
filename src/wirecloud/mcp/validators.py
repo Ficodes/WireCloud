@@ -15,16 +15,12 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
-import sys
 from urllib.parse import urlsplit
 
 from wirecloud.platform.plugins import ImproperlyConfigured
 
 
 def validate_mcp_settings(settings: object, offline: bool = False) -> None:
-    if sys.version_info < (3, 11):
-        raise ImproperlyConfigured("The MCP plugin requires Python 3.11 or newer")
-
     public_url = getattr(settings, "MCP_PUBLIC_URL", "")
     parsed = urlsplit(public_url)
     if (

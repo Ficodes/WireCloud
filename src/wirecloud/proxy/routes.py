@@ -17,6 +17,7 @@
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import inspect
 import logging
@@ -80,7 +81,7 @@ async def parse_request_headers(request: Request | WebSocket, request_data: Prox
             # Only take into account request body if the request has a
             # Content-Length header (we don't support chunked requests)
             request_data.data = request.stream()
-            request_data.headers["Content-Length"] = "%s" % header[1]
+            request_data.headers["Content-Length"] = str(header[1])
         elif header_name == 'cookie':
             cookie_parser = SimpleCookie(str(header[1]))
             if request_data.is_ws:
@@ -99,24 +100,24 @@ async def parse_context_from_referer(db: DBSession, user: UserAll | None, reques
                                      request_method: str = "GET") -> ProxyRequestData:
     referrer = request.headers.get('Referer')
     if referrer is None:
-        raise Exception()
+        raise ValueError('Missing Referer header')
 
     parsed_referrer = urlparse(referrer)
     if request.url.netloc != parsed_referrer[1]:
-        raise Exception()
+        raise ValueError('Referer from another host')
 
     referer_view = resolve_url_name(parsed_referrer.path)
     if referer_view is not None and referer_view[0] == 'wirecloud.workspace_view':
         workspace = await get_workspace_by_username_and_name(db, referer_view[1]['owner'], referer_view[1]['name'])
         if workspace is None or not await workspace.is_accessible_by(db, user):
-            raise Exception()
+            raise ValueError('Inaccessible workspace')
     elif referer_view is not None and (referer_view[0] == 'wirecloud.showcase_media' or referer_view[0] == 'wirecloud|proxy'):
         if request_method not in ('GET', 'POST', 'WS'):
-            raise Exception()
+            raise ValueError('Method not allowed without a workspace')
 
         workspace = None
     else:
-        raise Exception()
+        raise ValueError('Referer is not a WireCloud page')
 
     component_type = request.headers.get("Wirecloud-Component-Type", None)
     component_id = request.headers.get("Wirecloud-Component-Id", None)
@@ -135,7 +136,7 @@ async def parse_context_from_query(db: DBSession, user: UserAll | None, request:
     if workspace_id is not None:
         workspace = await get_workspace_by_id(db, Id(workspace_id))
         if workspace is None or not await workspace.is_accessible_by(db, user):
-            raise Exception()
+            raise ValueError('Inaccessible workspace')
     elif query_params.get('__wirecloud_workspace_owner') is not None and query_params.get('__wirecloud_workspace_name') is not None:
         workspace = await get_workspace_by_username_and_name(
             db, query_params['__wirecloud_workspace_owner'], query_params['__wirecloud_workspace_name'])
@@ -143,7 +144,7 @@ async def parse_context_from_query(db: DBSession, user: UserAll | None, request:
             raise ValueError('Inaccessible workspace')
     else:
         if request_method not in ('GET', 'POST', 'WS'):
-            raise Exception()
+            raise ValueError('Method not allowed without a workspace')
 
         workspace = None
 
@@ -228,10 +229,8 @@ class Proxy:
                     await request.accept(subprotocol=upstream.protocol, headers=response_headers)
                 except RuntimeError:
                     await upstream.close(code=1014, message=b'Client disconnected')
-                    try:
+                    with contextlib.suppress(RuntimeError):
                         await request.close(code=1014, reason='Client disconnected')
-                    except RuntimeError:
-                        pass
                     return
                 pending = {asyncio.create_task(self.read_ws_from_client(request)),
                            asyncio.create_task(self.read_ws_from_server(upstream))}
@@ -274,7 +273,7 @@ class Proxy:
 
         # Build the Via header
         protocol_version = request.scope.get('http_version', '1.1')
-        via_header = "%s %s (Wirecloud-python-Proxy/2.0)" % (protocol_version, get_current_domain(request))
+        via_header = f"{protocol_version} {get_current_domain(request)} (Wirecloud-python-Proxy/2.0)"
         if 'via' in request_data.headers:
             request_data.headers['via'] += ', ' + via_header
         else:

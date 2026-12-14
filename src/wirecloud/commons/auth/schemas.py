@@ -16,7 +16,7 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field, field_serializer
@@ -94,7 +94,7 @@ class Session(BaseModel):
     token_data: dict = Field(default_factory=dict)
 
 
-class UserTokenType(str, Enum):
+class UserTokenType(StrEnum):
     bearer = 'bearer'
 
 

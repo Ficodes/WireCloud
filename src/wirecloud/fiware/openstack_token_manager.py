@@ -43,14 +43,16 @@ async def first_step_openstack(url: str, idm_token: str) -> str:
         "Content-Type": "application/json"
     }
 
-    async with aiohttp.ClientSession() as session:
-        async with session.post(url, json=payload, headers=headers, ssl=getattr(settings, "WIRECLOUD_HTTPS_VERIFY", True)) as response:
-            if response.status != 200 and response.status != 201:
-                raise Exception(f"Error in OpenStack authentication: {response.status} {await response.text()}")
-            token = response.headers.get("X-Subject-Token")
-            if not token:
-                raise Exception("No token received from OpenStack")
-            return token
+    async with (
+        aiohttp.ClientSession() as session,
+        session.post(url, json=payload, headers=headers, ssl=getattr(settings, "WIRECLOUD_HTTPS_VERIFY", True)) as response,
+    ):
+        if response.status != 200 and response.status != 201:
+            raise Exception(f"Error in OpenStack authentication: {response.status} {await response.text()}")
+        token = response.headers.get("X-Subject-Token")
+        if not token:
+            raise Exception("No token received from OpenStack")
+        return token
 
 
 async def get_projects(url: str, general_token: str, username: str) -> dict:
@@ -61,12 +63,14 @@ async def get_projects(url: str, general_token: str, username: str) -> dict:
 
     payload = {"user.id": username}
 
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url, headers=headers, params=payload, ssl=getattr(settings, "WIRECLOUD_HTTPS_VERIFY", True)) as response:
-            if response.status != 200:
-                raise Exception(f"Error retrieving projects: {response.status} {await response.text()}")
-            projects = await response.json()
-            return projects
+    async with (
+        aiohttp.ClientSession() as session,
+        session.get(url, headers=headers, params=payload, ssl=getattr(settings, "WIRECLOUD_HTTPS_VERIFY", True)) as response,
+    ):
+        if response.status != 200:
+            raise Exception(f"Error retrieving projects: {response.status} {await response.text()}")
+        projects = await response.json()
+        return projects
 
 
 async def get_project_permissions(url: str, token: str) -> dict:
@@ -75,12 +79,14 @@ async def get_project_permissions(url: str, token: str) -> dict:
         "Accept": "application/json"
     }
 
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url, headers=headers, ssl=getattr(settings, "WIRECLOUD_HTTPS_VERIFY", True)) as response:
-            if response.status != 200:
-                raise Exception(f"Error retrieving project permissions: {response.status} {await response.text()}")
-            permissions = await response.json()
-            return permissions
+    async with (
+        aiohttp.ClientSession() as session,
+        session.get(url, headers=headers, ssl=getattr(settings, "WIRECLOUD_HTTPS_VERIFY", True)) as response,
+    ):
+        if response.status != 200:
+            raise Exception(f"Error retrieving project permissions: {response.status} {await response.text()}")
+        permissions = await response.json()
+        return permissions
 
 
 async def get_openstack_project_token(url: str, project_id: str, idm_token: str) -> str:
@@ -104,14 +110,16 @@ async def get_openstack_project_token(url: str, project_id: str, idm_token: str)
         "Content-Type": "application/json"
     }
 
-    async with aiohttp.ClientSession() as session:
-        async with session.post(url, json=payload, headers=headers, ssl=getattr(settings, "WIRECLOUD_HTTPS_VERIFY", True)) as response:
-            if response.status != 200 and response.status != 201:
-                raise Exception(f"Error in OpenStack project authentication: {response.status} {await response.text()}")
-            token = response.headers.get("X-Subject-Token")
-            if not token:
-                raise Exception("No project token received from OpenStack")
-            return token
+    async with (
+        aiohttp.ClientSession() as session,
+        session.post(url, json=payload, headers=headers, ssl=getattr(settings, "WIRECLOUD_HTTPS_VERIFY", True)) as response,
+    ):
+        if response.status != 200 and response.status != 201:
+            raise Exception(f"Error in OpenStack project authentication: {response.status} {await response.text()}")
+        token = response.headers.get("X-Subject-Token")
+        if not token:
+            raise Exception("No project token received from OpenStack")
+        return token
 
 
 class OpenStackTokenManager:

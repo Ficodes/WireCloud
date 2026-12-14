@@ -65,7 +65,7 @@ def graph_layers(
             edges[source].add(target)
             incoming[target] += 1
     layers = dict.fromkeys(nodes, 0)
-    pending = {node for node in nodes}
+    pending = set(nodes)
     ready = [node for node in nodes if incoming[node] == 0]
     heapify(ready)
     while pending:

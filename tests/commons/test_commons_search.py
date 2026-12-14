@@ -191,7 +191,7 @@ async def test_clean_and_search_functions(monkeypatch):
     none_user_groups = await search.search_user_groups("al", 1, 10, order_by=("missing",))
     assert none_user_groups is None
 
-    clean_mux = captured["clean"] if "clean" in captured else None
+    clean_mux = captured.get("clean")
     if clean_mux is None:
         async def _build_with_clean(index, body, pagenum, max_results, clean, request=None):
             return clean({"_index": search.GROUPS_INDEX, "_source": {"name": "Org", "is_organization": True}})

@@ -32,6 +32,7 @@ Contents:
                           from a list of candidates.
 """
 
+import contextlib
 from functools import reduce
 
 
@@ -150,11 +151,9 @@ def best_match(supported: list[str], header: str) -> str:
     """
     parsed_header = []
     for range in header.split(','):
-        try:
+        # Ignore invalid media ranges
+        with contextlib.suppress(InvalidMimeType):
             parsed_header.append(parse_media_range(range))
-        except InvalidMimeType:
-            # Ingore invalid media range
-            pass
 
     weighted_matches = []
     for mime_type in supported:

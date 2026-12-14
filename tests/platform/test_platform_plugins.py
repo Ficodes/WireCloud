@@ -263,7 +263,7 @@ def test_get_plugins_string_entries_and_platform_core(monkeypatch):
 
 def test_get_active_features_calls_get_plugins_when_cache_is_empty(monkeypatch):
     plugins.clear_cache()
-    monkeypatch.setattr(plugins, "get_plugins", lambda _app=None: tuple())
+    monkeypatch.setattr(plugins, "get_plugins", lambda _app=None: ())
     monkeypatch.setattr(plugins, "_wirecloud_features", {"x": {"module": "m", "version": "1"}})
     assert plugins.get_active_features() == {"x": {"module": "m", "version": "1"}}
 
@@ -372,14 +372,14 @@ async def test_proxy_processors_and_url_template_builder(monkeypatch):
         plugins.get_proxy_processors()
 
     plugins.clear_cache()
-    monkeypatch.setattr(plugins, "_wirecloud_proxy_processors", tuple())
+    monkeypatch.setattr(plugins, "_wirecloud_proxy_processors", ())
     monkeypatch.setattr(plugins, "get_proxy_processors", lambda: (_ for _ in ()).throw(RuntimeError("should not happen")))
     assert plugins.get_request_proxy_processors() == ()
     assert plugins.get_response_proxy_processors() == ()
 
     plugins.clear_cache()
-    monkeypatch.setattr(plugins, "get_proxy_processors", lambda: tuple())
+    monkeypatch.setattr(plugins, "get_proxy_processors", lambda: ())
     assert plugins.get_request_proxy_processors() == ()
     plugins.clear_cache()
-    monkeypatch.setattr(plugins, "get_proxy_processors", lambda: tuple())
+    monkeypatch.setattr(plugins, "get_proxy_processors", lambda: ())
     assert plugins.get_response_proxy_processors() == ()

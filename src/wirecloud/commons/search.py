@@ -203,10 +203,7 @@ async def calculate_pagination(index: str, body: dict, pagenum: int, max_results
     if total % max_results != 0:
         pagecount += 1
 
-    if pagenum > pagecount:
-        pagenum = max(1, pagecount)
-    else:
-        pagenum = pagenum
+    pagenum = max(1, pagecount) if pagenum > pagecount else pagenum
 
     offset = (pagenum - 1) * max_results
     return offset, pagecount, pagenum, total

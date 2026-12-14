@@ -53,7 +53,7 @@ class TemplateParser:
     _parser = None
     parsers = (ApplicationMashupTemplateParser, JSONTemplateParser, RDFTemplateParser)
 
-    def __init__(self, template: str | bytes | dict | etree.Element | rdflib.Graph, base: str = None):
+    def __init__(self, template: str | bytes | dict | etree.Element | rdflib.Graph, base: str | None = None):
         self.base = base
 
         for parser in self.parsers:
@@ -193,7 +193,7 @@ class TemplateParser:
             for resource in tab_entry.resources:
                 dependencies.add('/'.join([resource.vendor, resource.name, resource.version]))
 
-        for id_, op in info.wiring.operators.items():
+        for op in info.wiring.operators.values():
             dependencies.add(op.name)
 
         return dependencies

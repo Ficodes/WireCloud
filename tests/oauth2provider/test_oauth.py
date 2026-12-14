@@ -169,7 +169,7 @@ async def test_pkce_callback_resource_and_scope_validation(oauth_client, db_sess
 
 async def test_denial_browser_binding_and_anonymous_redirect(oauth_client, oauth_app, db_session):
     await login_user(db_session, oauth_client)
-    client_id, _, callback, form = await authorize_client(oauth_client, approve=False)
+    _client_id, _, callback, form = await authorize_client(oauth_client, approve=False)
     assert callback["error"] == "access_denied" and "code" not in callback
     _, _, _, form = await authorize_client(oauth_client)
     async with AsyncClient(transport=ASGITransport(app=oauth_app), base_url="http://localhost") as other:

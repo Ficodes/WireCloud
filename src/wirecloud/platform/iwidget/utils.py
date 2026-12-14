@@ -161,10 +161,7 @@ async def set_initial_values(db: DBSession, iwidget: WidgetInstance,
                              initial_values: dict[str, str | WidgetVariables], iwidget_info: MACDWidget,
                              user: User) -> None:
     for vardef in (iwidget_info.preferences + iwidget_info.properties):
-        if vardef.name in initial_values:
-            initial_value = initial_values[vardef.name]
-        else:
-            initial_value = None
+        initial_value = initial_values.get(vardef.name)
         await iwidget.set_variable_value(db, vardef.name, process_initial_value(vardef, initial_value), user)
 
 
@@ -193,7 +190,7 @@ def first_id_widget_instance(widgets: dict[str, WidgetInstance]) -> int:
     return i
 
 async def save_widget_instance(db: DBSession, workspace: Workspace, iwidget: WidgetInstanceDataCreate, user: UserAll, tab: Tab,
-                       initial_variable_values: dict[str, WidgetVariables] = None,
+                       initial_variable_values: dict[str, WidgetVariables] | None = None,
                        commit: bool = True, resource_owner: UserAll | None = None) -> WidgetInstance:
 
     new_iwidget = WidgetInstance(

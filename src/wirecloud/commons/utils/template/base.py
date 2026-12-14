@@ -136,25 +136,13 @@ def convert_legacy_layout(top: float, left: float, width: float, height: float, 
     coordinates cannot be mapped to a specific column/row, so the position is left to auto-placement and the
     size is estimated assuming a 100px-wide column / a 40px-tall row."""
 
-    if relx:
-        x = round(left * 12 / 20)
-    else:
-        x = None
+    x = round(left * 12 / 20) if relx else None
 
-    if relwidth:
-        w = max(1, round(width * 12 / 20))
-    else:
-        w = max(1, round(width / 100))
+    w = max(1, round(width * 12 / 20)) if relwidth else max(1, round(width / 100))
 
-    if rely:
-        y = round(top * 12 / 40)
-    else:
-        y = None
+    y = round(top * 12 / 40) if rely else None
 
-    if relheight:
-        h = max(1, round(height * 12 / 40))
-    else:
-        h = max(1, round(height / 40))
+    h = max(1, round(height * 12 / 40)) if relheight else max(1, round(height / 40))
 
     result = {
         'x': x,

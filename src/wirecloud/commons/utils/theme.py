@@ -130,12 +130,12 @@ def get_available_themes(lang: str) -> list[dict[str, str]]:
         locale_path = os.path.join(os.path.dirname(theme_module.__file__), 'locale')
         try:
             translation = gt.translation(theme, locale_path, languages=[lang])
-        except:
+        except Exception:
             translation = gt.NullTranslations()
 
         result.append({
             "value": theme,
-            "label": theme_module.label(lang, translation) if type(theme_module.label) != str else theme_module.label
+            "label": theme_module.label(lang, translation) if not isinstance(theme_module.label, str) else theme_module.label
         })
 
     return result

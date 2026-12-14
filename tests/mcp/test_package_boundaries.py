@@ -1,13 +1,10 @@
 """Archive integrity, recursive limits, and inline transfer boundaries."""
 import base64
 import io
-import sys
 import zipfile
 
 import pytest
 
-if sys.version_info < (3, 11):
-    pytest.skip("MCP requires Python 3.11+", allow_module_level=True)
 pytest.importorskip("mcp.server")
 
 from fastapi import HTTPException

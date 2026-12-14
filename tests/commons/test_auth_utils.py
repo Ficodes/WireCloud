@@ -18,6 +18,7 @@
 from datetime import UTC, datetime, timedelta
 
 import jwt
+import pytest
 from bson import ObjectId
 
 from wirecloud import settings
@@ -26,7 +27,7 @@ from wirecloud.commons.auth.schemas import UserAll
 from wirecloud.database import Id
 
 
-def _request_with_token(token: str = None, csrf_token: str = None, header_csrf: str = None):
+def _request_with_token(token: str | None = None, csrf_token: str | None = None, header_csrf: str | None = None):
     from starlette.requests import Request
 
     query_parts = []
@@ -294,24 +295,15 @@ async def test_make_oidc_provider_request_error_paths(monkeypatch):
     monkeypatch.setattr(utils, "_", lambda text: text)
     unreachable = _FakeAiohttpSession(request_error=True)
     monkeypatch.setattr(utils.aiohttp, "ClientSession", lambda: unreachable)
-    try:
+    with pytest.raises(Exception, match="not reachable"):
         await utils.make_oidc_provider_request("https://idp.example/token")
-        assert False, "Expected exception"
-    except Exception as exc:
-        assert "not reachable" in str(exc)
 
     bad_status = _FakeAiohttpSession(response=_FakeAiohttpResponse(500))
     monkeypatch.setattr(utils.aiohttp, "ClientSession", lambda: bad_status)
-    try:
+    with pytest.raises(Exception, match="valid response"):
         await utils.make_oidc_provider_request("https://idp.example/token")
-        assert False, "Expected exception"
-    except Exception as exc:
-        assert "valid response" in str(exc)
 
     bad_json = _FakeAiohttpSession(response=_FakeAiohttpResponse(200, json_error=True))
     monkeypatch.setattr(utils.aiohttp, "ClientSession", lambda: bad_json)
-    try:
+    with pytest.raises(Exception, match="valid response"):
         await utils.make_oidc_provider_request("https://idp.example/token")
-        assert False, "Expected exception"
-    except Exception as exc:
-        assert "valid response" in str(exc)

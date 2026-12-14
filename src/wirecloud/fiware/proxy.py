@@ -78,10 +78,7 @@ def replace_header_name(request: ProxyRequestData, headers: list[str], token: st
         if header_name is None:
             continue
 
-        if header_name == "Authorization":
-            header_value = f"Bearer {token}"
-        else:
-            header_value = token
+        header_value = f"Bearer {token}" if header_name == "Authorization" else token
 
         request.headers[header_name] = header_value
         return

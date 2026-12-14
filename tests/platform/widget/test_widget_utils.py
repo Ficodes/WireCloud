@@ -419,7 +419,7 @@ async def test_create_widget_from_wgt(monkeypatch, db_session):
             return "/widgets/acme/test/1.0/index.html"
 
     monkeypatch.setattr(utils.wgt_deployer, "deploy", lambda _wgt_file: _Template("other"))
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="not a widget"):
         await utils.create_widget_from_wgt(db_session, object())
 
     monkeypatch.setattr(utils.wgt_deployer, "deploy", lambda _wgt_file: _Template(utils.MACType.widget))

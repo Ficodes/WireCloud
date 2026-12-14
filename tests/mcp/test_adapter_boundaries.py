@@ -2,7 +2,6 @@
 import base64
 import io
 import json
-import sys
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,8 +9,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-if sys.version_info < (3, 11):
-    pytest.skip("MCP requires Python 3.11+", allow_module_level=True)
 pytest.importorskip("mcp.server")
 
 from fastapi import HTTPException
@@ -262,7 +259,7 @@ async def test_layout_handles_repeated_and_missing_resource_descriptors(scene, d
     assert any(patch["value"] == {"x": 1000, "y": 500} for patch in patches)
 
 
-@pytest.mark.parametrize("doc,files,expected", [
+@pytest.mark.parametrize(("doc", "files", "expected"), [
     ("docs/guide", {"docs/guide/index.md": "# Directory guide"}, "# Directory guide"),
     ("docs/guide.md", {"docs/guide.md": "x" * 65537}, "x" * 65536),
     ("docs/missing.md", {}, None),
@@ -344,7 +341,7 @@ async def test_remote_embedded_dependencies_must_be_installed_explicitly(scene, 
     # Validate the adapter policy even if a custom descriptor parser exposes a remote dependency.
     original = packages.validate_package
     def remote(content):
-        package, info = original(content)
+        package, _info = original(content)
         return package, SimpleNamespace(embedded=[SimpleNamespace(src="https://packages.example/dependency.wgt")])
     monkeypatch.setattr(packages, "validate_package", remote)
     with assert_http(422, "remote embedded dependencies explicitly"):

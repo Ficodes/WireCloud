@@ -420,7 +420,7 @@ async def get_resource_changelog(db: DBDep,
             doc_code = download_local_file(doc_path).decode('utf-8')
         except Exception:
             msg = _('Error opening the changelog file')
-            doc_code = '<div class="margin-top: 10px"><p>%s</p></div>' % msg
+            doc_code = f'<div class="margin-top: 10px"><p>{msg}</p></div>'
 
     doc_pre_html = markdown.markdown(doc_code, output_format='xhtml',
                                      extensions=['markdown.extensions.codehilite', 'markdown.extensions.fenced_code'])
@@ -484,7 +484,7 @@ async def get_resource_user_guide(db: DBDep,
     if resource_info.doc.startswith(('http://', 'https://')):
         doc_code = _('You can find the userguide of this component in this external <a target="_blank" href="%s">link</a>') % \
                    resource_info.doc
-        doc_code = '<div style="margin-top: 10px"><p>%s</p></div>' % doc_code
+        doc_code = f'<div style="margin-top: 10px"><p>{doc_code}</p></div>'
     else:
         doc_relative_path = url2pathname(resource_info.doc)
         doc_base_url = force_trailing_slash(urljoin(resource.get_template_url(request=request, for_base=True),
@@ -502,7 +502,7 @@ async def get_resource_user_guide(db: DBDep,
                 doc_code = download_local_file(doc_path).decode('utf-8')
             except Exception:
                 msg = _('Error opening the userguide file')
-                doc_code = '<div class="margin-top: 10px"><p>%s</p></div>' % msg
+                doc_code = f'<div class="margin-top: 10px"><p>{msg}</p></div>'
 
     doc_pre_html = markdown.markdown(doc_code, output_format='xhtml',
                                      extensions=['markdown.extensions.codehilite', 'markdown.extensions.fenced_code'])

@@ -111,7 +111,7 @@ def test_get_javascript_catalogue_with_translations(monkeypatch):
         raise ModuleNotFoundError(name)
 
     def _exists(path):
-        return path.endswith("defaulttheme.js.mo") or path.endswith("/wirecloud/fake/locale")
+        return path.endswith(("defaulttheme.js.mo", "/wirecloud/fake/locale"))
 
     monkeypatch.setattr(tags, "import_module", _import_module)
     monkeypatch.setattr(tags.os.path, "exists", _exists)
@@ -156,9 +156,7 @@ def test_get_javascript_catalogue_theme_parent_and_plugin_errors(monkeypatch):
     def _exists(path):
         if path.endswith("/wirecloud/fake/locale"):
             return True
-        if path.endswith("/wirecloud/skip/locale"):
-            return True
-        return False
+        return path.endswith("/wirecloud/skip/locale")
 
     monkeypatch.setattr(tags.os.path, "exists", _exists)
     monkeypatch.setattr(tags.os.path, "isdir", lambda path: path.endswith("/wirecloud/fake/locale"))

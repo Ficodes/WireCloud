@@ -131,8 +131,7 @@ def mock_mongo_client():
 @pytest.fixture
 async def db_session(mock_mongo_client):
     fake_session = _FakeClientSession(mock_mongo_client)
-    session = PyMongoSession(fake_session, use_transactions=False)  # type: ignore[arg-type]
-    yield session
+    return PyMongoSession(fake_session, use_transactions=False)  # type: ignore[arg-type]
 
 
 @pytest.fixture
