@@ -19,7 +19,7 @@
 /* globals Wirecloud */
 
 
-(function () {
+(function (utils) {
 
     "use strict";
 
@@ -226,4 +226,4 @@
     };
 
     Wirecloud.ui.Tutorial = Tutorial;
-})();
+})(Wirecloud.Utils);

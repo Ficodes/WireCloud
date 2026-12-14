@@ -12,12 +12,15 @@ const setupTutorial = () => {
         return scheduled.length;
     };
 
-    global.utils = {
-        gettext: (text) => text,
-    };
+    // Tutorial.js must take its helpers from Wirecloud.Utils: a global
+    // `utils` hid a ReferenceError that broke every tutorial in the browser
+    delete global.utils;
 
     global.Wirecloud = {
         ui: {},
+        Utils: {
+            gettext: (text) => text,
+        },
     };
 
     loadLegacyScript('src/wirecloud/commons/static/js/wirecloud/ui/Tutorial.js');
