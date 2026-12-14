@@ -150,11 +150,15 @@ class ApplicationMashupTemplateParser:
     _component_description: etree.Element | None = None
     _parsed: bool = False
 
-    _translation_indexes: dict[str, list[MACDTranslationIndexUsage]] = {}
+    _translation_indexes: dict[str, list[MACDTranslationIndexUsage]]
 
     _type: MACType
 
     def __init__(self, template: bytes | str | etree.Element):
+        # Per instance: a class-level dict would collect the indexes of every
+        # document parsed by the process
+        self._translation_indexes = {}
+
         if isinstance(template, bytes):
             self._doc = etree.fromstring(template)
         elif isinstance(template, str):

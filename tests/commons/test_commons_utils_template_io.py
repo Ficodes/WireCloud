@@ -12,6 +12,7 @@ from wirecloud.commons.utils.template.parsers.xml import (
     WIRECLOUD_TEMPLATE_NS,
     ApplicationMashupTemplateParser,
 )
+from wirecloud.commons.utils.template.schemas import macdschemas
 from wirecloud.commons.utils.template.schemas.macdschemas import MACDMashup, MACDWidget
 from wirecloud.commons.utils.template.writers import xml as xml_writer
 from wirecloud.platform.wiring.schemas import WiringOperatorPreference
@@ -181,3 +182,28 @@ def test_rdf_parser_init_branches(monkeypatch):
     parser = rdf_parser.RDFTemplateParser(g)
     with pytest.raises(TemplateParseException, match="does not describe a widget, operator or mashup"):
         parser._init()
+
+
+def _translated_widget_xml(name, index):
+    return (
+        f'<widget xmlns="{WIRECLOUD_TEMPLATE_NS}" vendor="acme" name="{name}" version="1.0.0">'
+        f"<details><title>__MSG_{index}__</title><email>a@example.com</email></details>"
+        '<contents src="index.html"/><rendering width="1" height="1"/>'
+        '<translations default="en"><translation lang="en">'
+        f'<msg name="{index}">Title</msg>'
+        "</translation></translations>"
+        "</widget>"
+    )
+
+
+def test_xml_parser_translation_indexes_are_not_shared_between_documents(monkeypatch):
+    monkeypatch.setattr(xml_parser, "_", lambda text: text)
+    monkeypatch.setattr(macdschemas, "_", lambda text: text)
+
+    first = ApplicationMashupTemplateParser(_translated_widget_xml("first", "firstTitle"))
+    first._init()
+    second = ApplicationMashupTemplateParser(_translated_widget_xml("second", "secondTitle"))
+    second._init()
+
+    assert set(first.get_resource_info().translation_index_usage) == {"firstTitle"}
+    assert set(second.get_resource_info().translation_index_usage) == {"secondTitle"}
