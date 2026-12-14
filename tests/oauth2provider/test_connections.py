@@ -23,13 +23,11 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 from lxml import html
 
-from oauth2provider.test_oauth import (  # noqa: F401  (pytest fixtures)
+from oauth2provider.test_oauth import (
     AUDIENCE,
     authorize_client,
     exchange,
     login_user,
-    oauth_app,
-    oauth_client,
 )
 from wirecloud.database import DBSession
 from wirecloud.oauth2provider import crud, service

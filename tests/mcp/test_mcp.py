@@ -3,7 +3,6 @@ import base64
 import io
 import json
 import zipfile
-from unittest.mock import AsyncMock
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -14,17 +13,14 @@ from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
 from starlette.requests import Request
 
-from oauth2provider.test_oauth import (  # noqa: F401  (pytest fixtures)
+from oauth2provider.test_oauth import (
     AUDIENCE,
     authorize_client,
     exchange,
     login_user,
-    oauth_app,
-    oauth_client,
 )
 from wirecloud import settings
 from wirecloud.commons.auth.crud import invalidate_token
-from wirecloud.commons.utils.wgt import WgtDeployer
 from wirecloud.database import DBSession, Id
 from wirecloud.mcp.adapter import WireCloudAdapter
 from wirecloud.mcp.packages import consume_upload, decode_package, store_upload, validate_package
@@ -51,32 +47,6 @@ def package(kind="widget", version="1.0.0", unsafe_path=None):
         if unsafe_path:
             archive.writestr(unsafe_path, "bad")
     return output.getvalue()
-
-
-@pytest.fixture
-async def mcp_setup(oauth_app, monkeypatch, db_session, tmp_path):
-    oauth_app.state.oauth2_resources.pop(AUDIENCE)
-    existing_workspaces = [item["_id"] async for item in db_session.client.workspaces.find({}, {"_id": 1})]
-    monkeypatch.setattr(settings, "MCP_PUBLIC_URL", AUDIENCE, raising=False)
-    monkeypatch.setattr(settings, "SECRET_KEY", "0123456789abcdef0123456789abcdef")
-    await db_session.client.catalogue_resources.delete_many({"vendor": "test"})
-    from wirecloud.platform.workspace import utils as workspace_utils
-    monkeypatch.setattr(workspace_utils, "SECRET_KEY", "0123456789abcdef0123456789abcdef")
-    from wirecloud.catalogue import utils as catalogue_utils
-    from wirecloud.commons import search
-    from wirecloud.platform.widget import utils as widget_utils
-    monkeypatch.setattr(search, "es_client", AsyncMock())
-    monkeypatch.setattr(catalogue_utils, "wgt_deployer", WgtDeployer(str(tmp_path / "catalogue")))
-    from wirecloud.platform.workspace import routes as workspace_routes
-    monkeypatch.setattr(workspace_routes, "wgt_deployer", catalogue_utils.wgt_deployer)
-    monkeypatch.setattr(widget_utils, "wgt_deployer", WgtDeployer(str(tmp_path / "widgets")))
-    plugin = WirecloudMCPPlugin(oauth_app)
-    from asgi_lifespan import LifespanManager
-    try:
-        async with LifespanManager(oauth_app):
-            yield oauth_app, plugin
-    finally:
-        await db_session.client.workspaces.delete_many({"_id": {"$nin": existing_workspaces}})
 
 
 async def token_for_client(client, db, scopes=None):

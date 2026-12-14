@@ -10,12 +10,10 @@ pytest.importorskip("mcp.server")
 
 from test_mcp import (
     adapter,
-    mcp_setup,  # noqa: F401  (pytest fixtures)
     package,
     token_for_client,
 )
 
-from oauth2provider.test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 from wirecloud.database import Id
 from wirecloud.platform.workspace.crud import get_workspace_by_id
 

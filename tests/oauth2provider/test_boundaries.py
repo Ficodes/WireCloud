@@ -6,7 +6,6 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi import Request
-from test_oauth import oauth_app, oauth_client  # noqa: F401  (pytest fixtures)
 
 from oauth2provider.test_edge_cases import metadata_transport
 from oauth2provider.test_oauth import (

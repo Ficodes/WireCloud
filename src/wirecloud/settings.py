@@ -17,12 +17,13 @@
 
 import sys
 
+# The deployment settings module defines the configuration: import all of it
 try:
-    from settings import *
+    from settings import *  # noqa: F403
 except ImportError:
     # Try adding the project root to the path
     from pathlib import Path
     project_root = Path(__file__).parent.parent.resolve()
     sys.path.insert(0, str(project_root))
 
-    from settings import *
+    from settings import *  # noqa: F403

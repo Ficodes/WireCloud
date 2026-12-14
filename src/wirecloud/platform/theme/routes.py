@@ -27,7 +27,6 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 import os
-from urllib.request import Request
 
 import jinja2
 from fastapi import APIRouter, Path, Query, Request, Response
