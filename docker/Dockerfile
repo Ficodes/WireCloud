@@ -1,4 +1,7 @@
-FROM python:3.11-slim AS builder
+# The builder output (a pure-Python wheel with the compiled frontend, and the
+# exported requirements) does not depend on the target architecture: build it on
+# the build machine's platform so multi-platform images only emulate the runtime stage.
+FROM --platform=$BUILDPLATFORM python:3.11-slim AS builder
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -25,7 +28,9 @@ RUN uv export --locked --no-emit-project -o /wheels/requirements.txt \
     && uv export --locked --no-emit-project --extra mcp -o /wheels/requirements-mcp.txt
 
 FROM python:3.11-slim AS runtime
-ARG WIRECLOUD_INSTALL_MCP=false
+# The MCP extra is installed by default; the plugin is only enabled when
+# wirecloud.mcp is listed in WIRECLOUD_INSTALLED_APPS. Build with false to leave it out.
+ARG WIRECLOUD_INSTALL_MCP=true
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

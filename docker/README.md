@@ -36,34 +36,42 @@ docker compose -f docker/docker-compose.yml exec wirecloud python -m manage crea
 
 ## Published images
 
-Each published release builds regular and MCP variants for `linux/amd64` and
-`linux/arm64` in one configurable repository. The default is Docker Hub:
+CI publishes one image for `linux/amd64` and `linux/arm64` to
+`registry.ficodes.com/ficodes/wirecloud`:
+
+- every push to `main` updates `main` and adds `sha-<commit>` (for example,
+  `sha-dc9a028`);
+- every published release adds its version (`2.1.0`) and, unless it is a
+  prerelease, the `2.1`, `2` and `latest` aliases.
 
 ```bash
-docker pull fiware/wirecloud:2.0.0
-docker pull fiware/wirecloud:2.0.0-mcp
+docker pull registry.ficodes.com/ficodes/wirecloud:2.1.0
 ```
 
-The regular image installs the base application. The `-mcp` image also installs
-the MCP SDK and its tested dependency constraints using
-`WIRECLOUD_INSTALL_MCP=true`. Enable `wirecloud.oauth2provider` and `wirecloud.mcp`
-in the deployment's `WIRECLOUD_INSTALLED_APPS` and configure their public URLs as
-described in the [MCP guide](../docs/mcp.md#docker).
-
-Stable releases also update major/minor aliases and `latest` for the regular
-image, with matching `-mcp` aliases for the MCP image (for example, `2.0-mcp`,
-`2-mcp`, and `latest-mcp`). Prereleases publish only their full version tags,
-with and without `-mcp`; they do not replace stable aliases. CI keeps the two
-variants' build caches separate.
-
-Check the release notes for the canonical location when the repository's
-publishing configuration overrides this default.
+The image includes the optional MCP dependencies, but the MCP plugin stays
+disabled until `wirecloud.oauth2provider` and `wirecloud.mcp` are added to
+`WIRECLOUD_INSTALLED_APPS`; see the [MCP guide](../docs/mcp.md#docker). To build an
+image without them, pass `--build-arg WIRECLOUD_INSTALL_MCP=false`.
 
 For a deployment based on a published image, remove the `build` block from the
 `wirecloud` service in `docker-compose.yml` and replace its image with a pinned
-release, for example `image: fiware/wirecloud:2.0.0` or
-`image: fiware/wirecloud:2.0.0-mcp`. Keep the supplied
+release or commit, for example
+`image: registry.ficodes.com/ficodes/wirecloud:2.1.0`. Keep the supplied
 environment, ports, dependencies, and volumes.
+
+### Publishing configuration
+
+The `Publish Docker image` job of `.github/workflows/package.yml` reads:
+
+| Name | Kind | Purpose |
+| --- | --- | --- |
+| `DOCKER_REGISTRY`, `DOCKER_IMAGE` | variables | Primary registry and image. Default: `registry.ficodes.com` and `registry.ficodes.com/ficodes/wirecloud`. |
+| `DOCKER_USERNAME`, `DOCKER_TOKEN` | secrets | Credentials for the primary registry. Without them, pushes to `main` publish nothing (with a warning) and releases fail. |
+| `PUBLISH_GHCR` | variable | `true` also publishes `ghcr.io/<owner>/wirecloud`, using the workflow token. |
+| `DOCKERHUB_IMAGE` | variable | Also publishes to Docker Hub under this name (for example, `ficodes/wirecloud`). |
+| `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` | secrets | Docker Hub credentials, required when `DOCKERHUB_IMAGE` is set. |
+
+Every configured registry receives the same build with the same tags.
 
 ## Notes
 

@@ -16,21 +16,20 @@ For production, place a TLS-terminating reverse proxy or ingress in front of Wir
 
 ### Use a published Docker image
 
-Each published release provides regular and MCP image variants, both supporting
-`linux/amd64` and `linux/arm64`. Pin a release rather than relying on `latest` in
-production:
+CI publishes one image for `linux/amd64` and `linux/arm64` to
+`registry.ficodes.com/ficodes/wirecloud`. Each release adds its version tag and,
+unless it is a prerelease, the major/minor aliases and `latest`. Each push to
+`main` updates `main` and adds `sha-<commit>`. Pin a release (or a commit) rather
+than relying on `latest` or `main` in production:
 
 ```bash
-docker pull ficodes/wirecloud:2.0.0
-docker pull ficodes/wirecloud:2.0.0-mcp
+docker pull registry.ficodes.com/ficodes/wirecloud:2.1.0
 ```
 
-The `-mcp` image includes the MCP SDK and its tested dependencies. Follow the
-[MCP deployment settings](mcp.md#docker) to enable the OAuth and MCP plugins at
-runtime. Stable releases also provide `latest` and `latest-mcp`, plus major/minor
-aliases with the same suffix convention. Prereleases do not update those aliases.
-The publishing repository can be overridden by CI's `DOCKER_IMAGE` variable;
-check the release notes for its canonical location.
+The image includes the MCP SDK and its locked dependencies. The MCP plugin is
+only enabled when listed in `WIRECLOUD_INSTALLED_APPS`; follow the
+[MCP deployment settings](mcp.md#docker) to enable it. The publishing registries
+are configurable; see [published images](../docker/README.md#published-images).
 
 To use a published image with the supplied Compose stack, remove the `build`
 block from the `wirecloud` service in `docker/docker-compose.yml` and set its
@@ -39,13 +38,12 @@ image explicitly:
 ```yaml
 services:
   wirecloud:
-    image: ficodes/wirecloud:2.0.0
+    image: registry.ficodes.com/ficodes/wirecloud:2.1.0
 ```
 
 Keep the environment, dependency services, ports, and volumes from the supplied
-Compose file. Release images support `linux/amd64` and `linux/arm64`; runtime
-configuration is supplied through the same environment variables documented in
-[Configuration](configuration.md).
+Compose file. Runtime configuration is supplied through the same environment
+variables documented in [Configuration](configuration.md).
 
 ## Install from a release wheel
 
