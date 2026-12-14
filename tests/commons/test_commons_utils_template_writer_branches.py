@@ -1,5 +1,4 @@
 
-import rdflib
 
 from wirecloud.commons.utils.template.schemas.macdschemas import (
     MACDMashup,
@@ -12,12 +11,10 @@ from wirecloud.commons.utils.template.schemas.macdschemas import (
     MACDWidgetContents,
     MACType,
 )
-from wirecloud.commons.utils.template.writers import rdf as rdf_writer
 from wirecloud.commons.utils.template.writers import xml as xml_writer
 from wirecloud.platform.wiring.schemas import (
     WiringComponent,
     WiringComponents,
-    WiringVisualDescriptionConnection,
 )
 
 
@@ -68,61 +65,6 @@ def _simple_mashup():
     m.embedded = []
     m.tabs = []
     return m
-
-
-def test_rdf_writer_helper_false_branches():
-    graph = rdflib.Graph()
-    node = rdflib.BNode()
-
-    rdf_writer.add_translated_nodes(
-        graph,
-        node,
-        rdf_writer.DCTERMS,
-        "title",
-        "plain",
-        rdf_writer.MACDTranslationIndexUsage(type="resource", field="title"),
-        _simple_widget(),
-    )
-
-    components = WiringComponents(widget={"w1": {}}, operator={})
-    # replace dict item with simple object shape used by writer
-    components.widget["w1"] = type("C", (), {"collapsed": False, "position": None, "endpoints": None})()
-    rdf_writer.write_wiring_components_graph(graph, rdflib.BNode(), components, "widget")
-
-    connection = WiringVisualDescriptionConnection.model_validate(
-        {
-            "sourcename": "widget/w1/out",
-            "targetname": "operator/1/in",
-            "sourcehandle": "auto",
-            "targethandle": "auto",
-        }
-    )
-    rdf_writer.write_wiring_connections_graph(graph, rdflib.BNode(), [connection])
-
-    mashup = _simple_mashup()
-    rdf_writer.write_mashup_params(graph, rdflib.BNode(), mashup)
-    rdf_writer.write_mashup_embedded_resources(graph, rdflib.BNode(), mashup)
-
-
-def test_rdf_writer_platform_preference_property_false_paths():
-    widget = _simple_widget()
-    # ensure optional branches are skipped
-    widget.entrypoint = None
-    widget.title = ""
-    widget.description = ""
-    widget.issuetracker = ""
-    widget.license = ""
-    widget.licenseurl = ""
-    widget.doc = ""
-    widget.homepage = ""
-    widget.email = ""
-    widget.changelog = ""
-    widget.image = ""
-    widget.smartphoneimage = ""
-
-    rdf_text = rdf_writer.write_rdf_description(widget)
-    assert "PlatformPreference" in rdf_text
-    assert "PlatformStateProperty" in rdf_text
 
 
 def test_xml_writer_false_paths_for_prefs_and_props():
@@ -230,72 +172,3 @@ def test_xml_writer_mashup_false_condition_branches():
     xml_writer.write_mashup_wiring_tree(target2, mashup2)
     assert "readonly=\"true\"" in xml_writer.etree.tostring(target2).decode()
 
-
-def test_rdf_writer_remaining_branch_conditions():
-    graph = rdflib.Graph()
-    resource_uri = rdflib.URIRef("http://example.com/m")
-    mashup = _simple_mashup()
-    mashup.params = [
-        type("Param", (), {"name": "p1", "label": "", "type": "text", "description": "", "readonly": False, "default": "", "value": None, "required": True})()
-    ]
-    rdf_writer.write_mashup_params(graph, resource_uri, mashup)
-
-    tab = type("Tab", (), {"name": "t", "title": "", "preferences": {}, "resources": []})()
-    mashup.tabs = [tab]
-    rdf_writer.write_mashup_resources_graph(graph, resource_uri, mashup)
-
-    mashup.wiring.operators = {
-        "1": type("Op", (), {"name": "acme/op/1.0.0", "preferences": {"x": type("Pr", (), {"value": None, "readonly": False, "hidden": False})()}})()
-    }
-    mashup.wiring.connections = [
-        type(
-            "Conn",
-            (),
-            {
-                "readonly": False,
-                "source": type("E", (), {"type": type("T", (), {"value": "widget"})(), "id": "1", "endpoint": "out"})(),
-                "target": type("E", (), {"type": type("T", (), {"value": "operator"})(), "id": "2", "endpoint": "in"})(),
-            },
-        )()
-    ]
-    rdf_writer.write_mashup_wiring_graph(graph, rdflib.BNode(), mashup)
-
-    # write_mashup_resources_graph branches
-    resource = MACDMashupResource.model_validate(
-        {
-            "id": "r1",
-            "vendor": "acme",
-            "name": "w",
-            "version": "1.0.0",
-            "title": "Widget",
-            "readonly": True,
-            "layouts": {"0": {"x": 1, "y": 2, "w": 1, "h": 1}},
-            "preferences": {"p": {"value": "v", "readonly": True, "hidden": True}},
-            "properties": {"k": {"value": "x", "readonly": True}},
-        }
-    )
-    resource2 = MACDMashupResource.model_validate(
-        {
-            "id": "r2",
-            "vendor": "acme",
-            "name": "w",
-            "version": "1.0.0",
-            "title": "Widget2",
-            "readonly": False,
-            "layouts": {"0": {"x": 1, "y": 2, "w": 1, "h": 1}},
-            "preferences": {"p2": {"value": None, "readonly": False, "hidden": False}},
-            "properties": {"k2": {"value": None, "readonly": False}},
-        }
-    )
-    mashup.tabs = [type("Tab2", (), {"name": "t2", "title": "", "preferences": {}, "resources": [resource, resource2]})()]
-    rdf_writer.write_mashup_resources_graph(graph, resource_uri, mashup)
-
-
-def test_rdf_writer_author_contributor_and_license_branches():
-    widget = _simple_widget()
-    widget.authors = [type("C", (), {"name": "A", "email": None, "url": None})(), type("C", (), {"name": "B", "email": "b@example.com", "url": "https://b"})()]
-    widget.contributors = [type("C", (), {"name": "C", "email": None, "url": None})(), type("C", (), {"name": "D", "email": "d@example.com", "url": "https://d"})()]
-    widget.licenseurl = "https://license.example.com"
-    widget.license = ""
-    text = rdf_writer.write_rdf_description(widget)
-    assert "license" in text

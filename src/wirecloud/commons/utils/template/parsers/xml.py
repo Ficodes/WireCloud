@@ -21,6 +21,7 @@ from lxml import etree
 from pydantic import ValidationError
 
 from wirecloud.commons.utils.template.base import (
+    RDF_NO_LONGER_SUPPORTED,
     ObsoleteFormatError,
     TemplateParseException,
     convert_legacy_layout,
@@ -77,6 +78,7 @@ with open(os.path.join(os.path.dirname(__file__), '../schemas/xml_schema.xsd'), 
 XMLSCHEMA = etree.XMLSchema(XMLSCHEMA_DOC)
 
 WIRECLOUD_TEMPLATE_NS = 'http://wirecloud.conwet.fi.upm.es/ns/macdescription/1'
+RDF_NS = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#'
 OLD_TEMPLATE_NAMESPACES = ('http://wirecloud.conwet.fi.upm.es/ns/template#', 'http://morfeo-project.org/2007/Template')
 
 MAC_VERSION_XPATH = 't:macversion'
@@ -175,6 +177,8 @@ class ApplicationMashupTemplateParser:
             raise ValueError(_("Missing document namespace"))
         elif xmlns in OLD_TEMPLATE_NAMESPACES:
             raise ObsoleteFormatError()
+        elif xmlns == RDF_NS:
+            raise ObsoleteFormatError(RDF_NO_LONGER_SUPPORTED)
         elif xmlns != WIRECLOUD_TEMPLATE_NS:
             raise ValueError(_("Invalid namespace: ") + xmlns)
 

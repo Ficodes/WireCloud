@@ -52,8 +52,11 @@ class TemplateFormatError(TemplateParseException):
 
 
 class ObsoleteFormatError(TemplateFormatError):
-    def __init__(self):
-        super().__init__('Component description uses a no longer supported format')
+    def __init__(self, msg: str = 'Component description uses a no longer supported format'):
+        super().__init__(msg)
+
+
+RDF_NO_LONGER_SUPPORTED = 'RDF component descriptions are no longer supported, use the XML or JSON format'
 
 
 class UnsupportedFeature(Exception):
