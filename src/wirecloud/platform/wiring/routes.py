@@ -297,11 +297,11 @@ async def get_operator_variables_entry(db: DBDep, request: Request, user: UserDe
     elif not resource.is_available_for(await get_user_with_all_info(db, workspace.creator)):
         return build_error_response(request, 404, _('Operator not found'))
 
-    for preference_name, preference in operator.preferences.items():
+    for preference_name in operator.preferences:
         data.preferences[preference_name] = await cache_manager.get_variable_data(db, request, 'ioperator', operator_id,
                                                                                   preference_name)
 
-    for property_name, prop in operator.properties.items():
+    for property_name in operator.properties:
         data.properties[property_name] = await cache_manager.get_variable_data(db, request, 'ioperator', operator_id,
                                                                                property_name)
 

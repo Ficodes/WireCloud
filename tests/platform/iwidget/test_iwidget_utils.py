@@ -200,7 +200,7 @@ def test_update_layouts_merge_and_delete():
     assert iwidget.layouts["1"].w == 2
 
 
-@pytest.mark.parametrize("changes, expected_dock", [
+@pytest.mark.parametrize(("changes", "expected_dock"), [
     ({"w": 7}, "left"),
     ({"w": 7, "dock": None}, None),
     ({"w": 7, "dock": "right"}, "right"),

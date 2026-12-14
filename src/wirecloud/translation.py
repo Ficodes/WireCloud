@@ -15,6 +15,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
+import contextlib
 import gettext as gt
 import inspect
 import logging
@@ -36,13 +37,12 @@ def generate_translations() -> None:
         src_path = os.path.dirname(os.path.dirname(__file__))
         locale_path = os.path.join(src_path, plugin_name.replace(".", "/"), "locale")
 
-        if not os.path.exists(locale_path) or not os.path.isdir(locale_path): continue
+        if not os.path.isdir(locale_path):
+            continue
 
         for lang in settings.LANGUAGES:
-            try:
+            with contextlib.suppress(FileNotFoundError):
                 translations[(plugin_name, lang[0])] = gt.translation(plugin_name, locale_path, languages=[lang[0]])
-            except FileNotFoundError:
-                pass
 
 
 def find_request_language() -> str | None:
@@ -52,7 +52,7 @@ def find_request_language() -> str | None:
         frame = frame_info.frame
 
         for value in frame.f_locals.values():
-            if isinstance(value, Request) or isinstance(value, WebSocket):
+            if isinstance(value, (Request, WebSocket)):
                 lang = getattr(value.state, "lang", None)
                 if lang is not None:
                     return lang

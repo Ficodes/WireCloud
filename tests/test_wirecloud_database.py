@@ -169,7 +169,7 @@ async def test_transactions_support_and_session_management(monkeypatch):
         return True
 
     gen = database.get_session()
-    sess = await gen.__anext__()
+    await gen.__anext__()
     with pytest.raises(StopAsyncIteration):
         await gen.__anext__()
     assert committed["start_tx"] >= 1

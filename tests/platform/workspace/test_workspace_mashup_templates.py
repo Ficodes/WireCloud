@@ -448,7 +448,7 @@ async def test_parser_fill_workspace_additional_branches(monkeypatch):
     await parser.fill_workspace_using_template(None, None, user_func, ws, template)
     assert changed["n"] == 1
     tab = next(iter(ws.tabs.values()))
-    assert list(tab.widgets.values())[0].readonly is True
+    assert next(iter(tab.widgets.values())).readonly is True
     assert len(ws.wiring_status.visualdescription.behaviours) >= 1
 
 
@@ -642,7 +642,7 @@ async def test_generator_process_widget_instance_and_invalid_source(monkeypatch)
     assert no_param_data.id == "w1"
 
     bad_param = {"w1": {"pref_bool": SimpleNamespace(source="invalid", status=MACDParametrizationOptionsStatus.normal, value="x")}}
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="is not a valid MACDParametrizationOptionsSource"):
         await generator.process_widget_instance(None, None, iwidget, generator.MACDMashupWiring(), bad_param, False, _Cache())
 
     bad_property_desc = SimpleNamespace(
@@ -661,7 +661,7 @@ async def test_generator_process_widget_instance_and_invalid_source(monkeypatch)
         return bad_property_resource
 
     monkeypatch.setattr(generator, "get_catalogue_resource_by_id", _bad_property_resource)
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="is not a valid MACDParametrizationOptionsSource"):
         await generator.process_widget_instance(
             None,
             None,
@@ -970,5 +970,5 @@ async def test_generator_build_json_operator_parametrization_branches(monkeypatc
             "a": SimpleNamespace(source="invalid", status=MACDParametrizationOptionsStatus.normal, value="x"),
         }
     }
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="is not a valid MACDParametrizationOptionsSource"):
         await generator.build_json_template_from_workspace(None, None, options_bad, ws)

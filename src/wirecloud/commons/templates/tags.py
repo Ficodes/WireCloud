@@ -15,6 +15,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
+import contextlib
 import gettext as gt
 import json
 import os
@@ -138,21 +139,19 @@ def get_javascript_catalogue(lang: str, theme: str) -> str:
         if not os.path.exists(locale_path) or not os.path.isdir(locale_path):
             continue
 
-        try:
+        with contextlib.suppress(FileNotFoundError):
             translations.append(gt.translation(f"{plugin_name}.js", locale_path, languages=[lang]))
-        except FileNotFoundError:
-            pass
 
     # Now, we have all GNUTranslations objects in the translations list, in order of priority (if the same
     # string is translated in multiple places, the first one in the list has priority)
     translations_dict = {}
 
     for translation in translations:
-        for key in translation._catalog.keys():
+        for key in translation._catalog:
             if len(key) == 0:
                 continue
 
-            if type(key) == str:
+            if isinstance(key, str):
                 if key not in translations_dict:
                     translations_dict[key] = translation._catalog[key]
             else:

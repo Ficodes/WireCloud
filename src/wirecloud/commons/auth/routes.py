@@ -328,20 +328,21 @@ async def oidc_login(request: Request, db: DBDep, code: str = Query(description=
     if getattr(settings, "OID_CONNECT_FULLY_SYNC_GROUPS", False):
         await remove_user_from_all_groups(db, user.id)
 
-    if 'wirecloud' in user_data and isinstance(user_data['wirecloud'], dict) and 'groups' in user_data['wirecloud']:
-        # Check that groups are a list of strings
-        if isinstance(user_data['wirecloud']['groups'], list) and all(isinstance(group, str) for group in user_data['wirecloud']['groups']):
-            for group in user_data['wirecloud']['groups']:
-                group_id = Id()
-                await create_group_if_not_exists(db, Group(_id=group_id, name=group, codename=group, path=[group_id]))
-            await add_user_to_groups_by_codename(db, user.id, user_data['wirecloud']['groups'])
+    wirecloud_data = user_data.get('wirecloud')
+    groups = wirecloud_data.get('groups') if isinstance(wirecloud_data, dict) else None
+    # Groups must be a list of strings
+    if isinstance(groups, list) and all(isinstance(group, str) for group in groups):
+        for group in groups:
+            group_id = Id()
+            await create_group_if_not_exists(db, Group(_id=group_id, name=group, codename=group, path=[group_id]))
+        await add_user_to_groups_by_codename(db, user.id, groups)
 
     await set_login_date_for_user(db, user.id)
 
     duration = (hasattr(settings, 'SESSION_AGE') and settings.SESSION_AGE) or 14 * 24 * 60 * 60  # 2 weeks
     expiration = datetime.fromtimestamp(int(datetime.now(UTC).timestamp() + duration), tz=UTC)
 
-    token_id = str(await create_token(db, expiration, user.id, token_data.get('session_state', None)))
+    token_id = str(await create_token(db, expiration, user.id, token_data.get('session_state')))
     await commit(db)
 
     token_contents = {
@@ -657,7 +658,7 @@ async def token_refresh(request: Request, db: DBDep, session: SessionDep, user: 
             except Exception as e:
                 return build_error_response(request, 502, str(e))
 
-        user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"] = token_data["refresh_token"] if "refresh_token" in token_data else None
+        user.idm_data[settings.OID_CONNECT_PLUGIN]["idm_token"] = token_data.get("refresh_token")
         await update_user(db, user)
 
     duration = (hasattr(settings, 'SESSION_AGE') and settings.SESSION_AGE) or 14 * 24 * 60 * 60  # 2 weeks
@@ -1343,7 +1344,7 @@ async def update_organization_group_entry(db: DBDep, request: Request, user: Use
         if child_group.id in parent_group.path:
             return build_error_response(request, 400, _("Cannot set this parent: it would create a circular reference"))
 
-        child_group.path = parent_group.path + [child_group.id]
+        child_group.path = [*parent_group.path, child_group.id]
         child_group.is_organization = True
 
     await update_group(db, child_group)

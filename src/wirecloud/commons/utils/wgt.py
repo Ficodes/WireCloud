@@ -91,7 +91,7 @@ class WgtFile:
         files = tuple(name for name in self._zip.namelist() if name.startswith(dir_name))
 
         if len(files) == 0:
-            raise KeyError("There is no directory named '%s' in the archive" % dir_name)
+            raise KeyError(f"There is no directory named '{dir_name}' in the archive")
 
         if not os.path.exists(output_path):
             os.makedirs(output_path)
@@ -110,9 +110,8 @@ class WgtFile:
                     folder += os.sep + namedir.replace("/", os.sep)
                     if not os.path.exists(folder) or not os.path.isdir(folder):
                         os.mkdir(folder)
-                outfile = open(os.path.join(output_path, local_name.replace("/", os.sep)), 'wb')
-                outfile.write(self._zip.read(name))
-                outfile.close()
+                with open(os.path.join(output_path, local_name.replace("/", os.sep)), 'wb') as outfile:
+                    outfile.write(self._zip.read(name))
 
     def extract(self, path: str) -> None:
         if not os.path.exists(path) or not os.path.isdir(path):
@@ -131,9 +130,8 @@ class WgtFile:
                     folder += os.sep + namedir.replace("/", os.sep)
                     if not os.path.exists(folder) or not os.path.isdir(folder):
                         os.mkdir(folder)
-                outfile = open(os.path.join(path, name.replace("/", os.sep)), 'wb')
-                outfile.write(self._zip.read(name))
-                outfile.close()
+                with open(os.path.join(path, name.replace("/", os.sep)), 'wb') as outfile:
+                    outfile.write(self._zip.read(name))
 
     def update_config(self, contents: str | bytes) -> None:
         # Encode contents if needed

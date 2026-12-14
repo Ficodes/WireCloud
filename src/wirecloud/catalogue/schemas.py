@@ -122,11 +122,10 @@ class CatalogueResource(CatalogueResourceBase, populate_by_name=True):
         has_global_view = user and user.has_perm("COMPONENT.VIEW")
         if not has_global_view:
             allowed = False
-            if self.public:
+            if self.public or (user is not None and (
+                str(user.id) in self.users or any(str(group_id) in self.groups for group_id in user.groups)
+            )):
                 allowed = True
-            elif user is not None:
-                if str(user.id) in self.users or any(str(group_id) in self.groups for group_id in user.groups):
-                    allowed = True
             return allowed
         return True
 

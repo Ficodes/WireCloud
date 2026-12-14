@@ -67,8 +67,12 @@ async def install_resource(db: DBSession, wgt_file: WgtFile, executor_user: User
 
 
 async def install_component(db: DBSession, file_contents: WgtFile, executor_user: UserAll | None = None,
-                            public: bool = False, users: list[User] = [], groups: list[Group] = [],
+                            public: bool = False, users: list[User] | None = None, groups: list[Group] | None = None,
                             restricted: bool = False) -> tuple[bool, CatalogueResource]:
+    if groups is None:
+        groups = []
+    if users is None:
+        users = []
     resource = await install_resource(db, file_contents, executor_user, restricted=restricted)
     initially_available = False
     if executor_user is not None:

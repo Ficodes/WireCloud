@@ -231,7 +231,7 @@ async def build_json_template_from_workspace(db: DBSession, request: Request | N
         resource = await get_catalogue_resource(db, vendor, name, version)
         operator_info = resource.description
         operator_params = parametrization.ioperators.get(operator_id, {})
-        for pref_index, preference in enumerate(operator_info.preferences):
+        for preference in operator_info.preferences:
             status = MACDParametrizationOptionsStatus.normal
             if preference.name in operator_params:
                 ioperator_param_desc = operator_params[preference.name]

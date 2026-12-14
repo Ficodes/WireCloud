@@ -5,6 +5,7 @@ These override the real src/settings.py so that tests don't need a live
 MongoDB, Elasticsearch or any external service.
 """
 
+import tempfile
 from os import path
 
 from aiocache import caches
@@ -12,8 +13,6 @@ from aiocache import caches
 DEBUG = True
 
 # Use a temp directory as BASEDIR so file-related settings don't break
-import tempfile
-
 BASEDIR = tempfile.gettempdir()
 
 ALLOW_ANONYMOUS_ACCESS = True

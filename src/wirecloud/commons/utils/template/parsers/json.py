@@ -45,7 +45,7 @@ class JSONTemplateParser:
 
     def __init__(self, template: str | bytes | dict):
         info: dict
-        if isinstance(template, str) or isinstance(template, bytes):
+        if isinstance(template, (str, bytes)):
             try:
                 info = json.loads(template, parse_constant=_reject_constant)
             except RecursionError:

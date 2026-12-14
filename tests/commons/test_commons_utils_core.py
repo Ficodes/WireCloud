@@ -148,7 +148,8 @@ async def test_downloader_and_encoding(monkeypatch, tmp_path):
     path.write_bytes(b"hello")
     assert downloader.download_local_file(str(path)) == b"hello"
 
-    with pytest.raises(Exception):
+    monkeypatch.setattr(downloader, "_", lambda text: text)
+    with pytest.raises(ValueError, match="Invalid schema: ftp"):
         await downloader.download_http_content("ftp://example.com/file")
 
     captured = {}

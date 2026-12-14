@@ -152,7 +152,7 @@ def serve_static(path: str, themeactive: str = settings.THEME_ACTIVE, view: str 
 
 def render_wirecloud(
     request: Request, view: str | None = None, page: str | None = None, title: str = "",
-    description: str = "", extra_context: dict = None, *, autoescape: bool = False,
+    description: str = "", extra_context: dict | None = None, *, autoescape: bool = False,
     headers: dict[str, str] | None = None,
 ):
     from wirecloud.platform.core.plugins import get_version_hash

@@ -28,12 +28,9 @@ from wirecloud.commons.utils.http import http_date
 from wirecloud.platform.workspace.schemas import WorkspaceGlobalData
 
 
-def patch_cache_headers(response: Response, timestamp: int=None, cache_timeout: int=None, etag=None) -> Response:
+def patch_cache_headers(response: Response, timestamp: int | None=None, cache_timeout: int | None=None, etag=None) -> Response:
     current_timestamp = int(time.time())
-    if timestamp is None:
-        timestamp = current_timestamp
-    else:
-        timestamp = int(timestamp / 1000)
+    timestamp = current_timestamp if timestamp is None else int(timestamp / 1000)
 
     if 'Last-Modified' not in response.headers:
         response.headers['Last-Modified'] = http_date(timestamp)

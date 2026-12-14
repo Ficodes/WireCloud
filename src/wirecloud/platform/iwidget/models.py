@@ -90,10 +90,7 @@ class WidgetInstance(BaseModel):
             from wirecloud.platform.workspace.utils import encrypt_value
             value = encrypt_value(value)
         elif vardef.type == 'boolean':
-            if isinstance(value, str):
-                value = value.strip().lower() == 'true'
-            else:
-                value = bool(value)
+            value = value.strip().lower() == 'true' if isinstance(value, str) else bool(value)
         elif vardef.type == 'number':
             value = float(value)
 

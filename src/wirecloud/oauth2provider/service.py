@@ -239,16 +239,18 @@ async def metadata_client(client_id: str) -> dict[str, Any]:
         address = addresses[0][4][0]
         host = f"[{address}]" if ":" in address else address
         url = client_id.replace(parsed.netloc, host, 1)
-        async with httpx.AsyncClient(timeout=5, follow_redirects=False) as client:
-            async with client.stream(
-                "GET", url, headers={"Host": parsed.netloc}, extensions={"sni_hostname": parsed.hostname}
-            ) as response:
-                response.raise_for_status()
-                content = bytearray()
-                async for chunk in response.aiter_bytes():
-                    content.extend(chunk)
-                    if len(content) > 65536:
-                        raise ValueError()
+        async with (
+            httpx.AsyncClient(timeout=5, follow_redirects=False) as client,
+            client.stream(
+            "GET", url, headers={"Host": parsed.netloc}, extensions={"sni_hostname": parsed.hostname}
+        ) as response,
+        ):
+            response.raise_for_status()
+            content = bytearray()
+            async for chunk in response.aiter_bytes():
+                content.extend(chunk)
+                if len(content) > 65536:
+                    raise ValueError()
         import json
 
         data = json.loads(content)

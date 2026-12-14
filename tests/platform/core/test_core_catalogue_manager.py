@@ -6,7 +6,7 @@ import pytest
 
 sys.modules.setdefault("wirecloud.catalogue.search", SimpleNamespace(add_resource_to_index=None))
 
-from wirecloud.platform.core.catalogue_manager import WirecloudCatalogueManager
+from wirecloud.platform.core.catalogue_manager import WirecloudCatalogueManager  # noqa: E402
 
 
 async def test_publish_local_success(monkeypatch, db_session):

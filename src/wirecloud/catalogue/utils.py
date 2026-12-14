@@ -240,10 +240,9 @@ async def add_packaged_resource(db: DBSession, file: str | IO[bytes], user: User
     if close_wgt:
         wgt_file.close()
 
-    f = open(local_wgt, "wb")
     file.seek(0)
-    f.write(file.read())
-    f.close()
+    with open(local_wgt, "wb") as f:
+        f.write(file.read())
 
     if not deploy_only:
         for key, value in overrides.items():

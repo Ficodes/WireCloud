@@ -76,7 +76,4 @@ async def delete_market_by_name(db: DBSession, user: User, name: str) -> bool:
 
     await commit(db)
 
-    if result.deleted_count == 0:
-        return False
-
-    return True
+    return result.deleted_count != 0

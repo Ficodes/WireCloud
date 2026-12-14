@@ -378,7 +378,7 @@ def build_rdf_graph(template_info: MACD) -> rdflib.Graph:
         resource_uri = rdflib.URIRef(WIRE_M[uri])
         graph.add((resource_uri, rdflib.RDF.type, WIRE_M['Mashup']))
     else:
-        raise Exception('Unsupported resource type: %s' % template_info.type.value)
+        raise Exception(f'Unsupported resource type: {template_info.type.value}')
 
     # Macversion
     graph.add((resource_uri, WIRE['macVersion'], rdflib.Literal(str(template_info.macversion))))

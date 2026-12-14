@@ -41,7 +41,7 @@ class CaseInsensitiveDict(MutableMapping):
     behavior is undefined.
     """
 
-    def __init__(self, data: dict = None, **kwargs):
+    def __init__(self, data: dict | None = None, **kwargs):
         self._store = OrderedDict()
         if data is None:
             data = {}

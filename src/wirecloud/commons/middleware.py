@@ -15,6 +15,8 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
+import contextlib
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from starlette.datastructures import Headers, QueryParams
@@ -53,12 +55,9 @@ def get_language_from_req_data(accept_lang_header: str | None, lang_param: str |
         for lang in accept_lang_header.split(","):
             parts = lang.strip().split(";")
             quality = 1.0
-            if len(parts) == 2:
-                if parts[1].strip().startswith("q="):
-                    try:
-                        quality = float(parts[1].strip()[2:])
-                    except ValueError:
-                        pass
+            if len(parts) == 2 and parts[1].strip().startswith("q="):
+                with contextlib.suppress(ValueError):
+                    quality = float(parts[1].strip()[2:])
             language = _match_available_language(parts[0].strip())
             if language is not None and quality > 0:
                 languages.append((language, quality))

@@ -52,13 +52,13 @@ if TYPE_CHECKING:
 def remove_widget_from_wiring_status(id: str, status: Wiring) -> Wiring:
     def has_model_widget(connection: WiringConnection) -> bool:
         def check_endpoint(endpoint: WiringConnectionEndpoint) -> bool:
-            return endpoint.type == WiringType.widget and ("%s" % endpoint.id) == id
+            return endpoint.type == WiringType.widget and str(endpoint.id) == id
 
         return check_endpoint(connection.source) or check_endpoint(connection.target)
 
     def has_view_widget(connection: WiringVisualDescriptionConnection) -> bool:
         def check_endpoint(endpoint: str) -> bool:
-            c_type, c_id, e_name = tuple(endpoint.split('/'))
+            c_type, c_id, _e_name = tuple(endpoint.split('/'))
             return c_type == 'widget' and c_id == id
 
         return check_endpoint(connection.sourcename) or check_endpoint(connection.targetname)
@@ -82,7 +82,7 @@ def remove_widget_from_wiring_status(id: str, status: Wiring) -> Wiring:
 
 
 def get_endpoint_name(endpoint: WiringConnectionEndpoint):
-    return "%s/%s/%s" % (endpoint.type, endpoint.id, endpoint.endpoint)
+    return f"{endpoint.type}/{endpoint.id}/{endpoint.endpoint}"
 
 
 def rename_component_type(component_type: str) -> WiringType:
@@ -129,7 +129,7 @@ async def get_operator_api_files(request: Request, theme: str) -> list[str]:
     operator_api_files = await cache.get(key)
 
     if operator_api_files is None or settings.DEBUG:
-        operator_api_files = tuple([get_absolute_static_url(f"static/js/main-{theme}-operator.js", request=request, versioned=True)])
+        operator_api_files = (get_absolute_static_url(f"static/js/main-{theme}-operator.js", request=request, versioned=True),)
         await cache.set(key, operator_api_files)
 
     return list(operator_api_files)
@@ -175,7 +175,7 @@ def check_same_wiring(object1, object2) -> bool:
             if not check_same_wiring(object1[key], object2[key]):
                 return False
         else:
-            if not object1[key] == object2[key]:
+            if object1[key] != object2[key]:
                 return False
 
     return True
@@ -221,9 +221,10 @@ async def check_multiuser_wiring(db: DBSession, request: Request, user: UserAll,
                 preference_secure = False
 
             # Only multiuser variables can be updated
-            if not preference_secure or can_update_secure:
-                if old_preference != new_preference and old_preference.value.users[str(workspace.creator)] != new_preference.value:
-                    return build_error_response(request, 403, _('You are not allowed to update this workspace'))
+            if ((not preference_secure or can_update_secure)
+                    and old_preference != new_preference
+                    and old_preference.value.users[str(workspace.creator)] != new_preference.value):
+                return build_error_response(request, 403, _('You are not allowed to update this workspace'))
 
             operator.preferences[preference_name] = old_preference
 

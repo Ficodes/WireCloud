@@ -16,6 +16,7 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 import argparse
+import contextlib
 import os
 from collections.abc import Callable
 from pathlib import Path
@@ -44,10 +45,8 @@ async def runserver_cmd(args: argparse.Namespace) -> None:
         log_level="debug" if args.debug else "info"
     )
     server = uvicorn.Server(config)
-    try:
+    with contextlib.suppress(KeyboardInterrupt):
         await server.serve()
-    except KeyboardInterrupt:
-        pass
 
 
 def _get_modules_to_process(wirecloud_path: Path, settings) -> list:
@@ -67,7 +66,7 @@ def _get_modules_to_process(wirecloud_path: Path, settings) -> list:
     themes_path = wirecloud_path / "themes"
     if themes_path.exists():
         for theme_dir in themes_path.iterdir():
-            if theme_dir.is_dir() and not theme_dir.name.startswith('_') and not theme_dir.name == '__pycache__':
+            if theme_dir.is_dir() and not theme_dir.name.startswith('_') and theme_dir.name != '__pycache__':
                 modules_to_process.append({
                     'name': f'wirecloud.themes.{theme_dir.name}',
                     'path': theme_dir,
@@ -89,7 +88,7 @@ def _extract_messages(module_path: Path, extraction_methods: list, keywords: dic
             keywords=keywords,
             comment_tags=['TRANSLATORS:']
         ):
-            filename, lineno, message, comments, context = extracted
+            filename, lineno, message, _comments, _context = extracted
 
             # Skip empty messages
             if not message or (isinstance(message, tuple) and not message[0]):
@@ -373,7 +372,7 @@ def compiletranslations_cmd(args: argparse.Namespace) -> None:
         module_compiled = 0
 
         # Process each language
-        for lang_code, lang_name in languages_to_compile:
+        for lang_code, _lang_name in languages_to_compile:
             lang_dir = locale_path / lang_code / "LC_MESSAGES"
 
             # Skip if language directory doesn't exist

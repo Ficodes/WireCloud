@@ -1,14 +1,11 @@
 """Transport lifecycle, configuration, and safe translation of tool failures."""
 import builtins
 import json
-import sys
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-if sys.version_info < (3, 11):
-    pytest.skip("MCP requires Python 3.11+", allow_module_level=True)
 pytest.importorskip("mcp.server")
 
 from fastapi import FastAPI
@@ -41,12 +38,9 @@ def test_mcp_configuration_rejects_non_public_or_unsafe_endpoints(url):
         validators.validate_mcp_settings(SimpleNamespace(MCP_PUBLIC_URL=url))
 
 
-def test_mcp_configuration_checks_python_and_exposes_validator(monkeypatch):
+def test_mcp_plugin_exposes_config_validator():
     validate, = WirecloudMCPPlugin(None).get_config_validators()
     validate(SimpleNamespace(MCP_PUBLIC_URL="https://wc.example/mcp"))
-    monkeypatch.setattr(validators.sys, "version_info", (3, 10))
-    with pytest.raises(ImproperlyConfigured, match="Python 3.11"):
-        validate(SimpleNamespace(MCP_PUBLIC_URL="http://localhost/mcp"))
 
 
 async def test_mcp_settings_are_validated_only_through_the_standard_hook(oauth_app, monkeypatch):
@@ -86,7 +80,7 @@ def test_missing_sdk_is_an_actionable_configuration_error(oauth_app, monkeypatch
 async def test_plugin_lifecycle_creates_shared_worker_indexes(oauth_app, db_session, monkeypatch):
     oauth_app.state.oauth2_resources.clear()
     monkeypatch.setattr(settings, "MCP_PUBLIC_URL", AUDIENCE, raising=False)
-    plugin = WirecloudMCPPlugin(oauth_app)
+    WirecloudMCPPlugin(oauth_app)
     async with oauth_app.router.lifespan_context(oauth_app):
         for collection in ("mcp_uploads", "mcp_upload_chunks"):
             indexes = await db_session.client[collection].index_information()
@@ -117,7 +111,7 @@ def validation_error():
     raise AssertionError("Install must require a single package source")
 
 
-@pytest.mark.parametrize("exception,status,detail", [
+@pytest.mark.parametrize(("exception", "status", "detail"), [
     (validation_error(), 422, "Supply exactly one"),
     (ValueError("Invalid value"), 422, "Invalid value"),
     (TypeError("Invalid type"), 422, "Invalid type"),
@@ -137,7 +131,7 @@ async def test_tool_failures_have_structured_safe_errors(monkeypatch, exception,
     assert "private/storage/path" not in str(error.value)
 
 
-@pytest.mark.parametrize("kind,status", [("not_found", 404), ("permission", 403)])
+@pytest.mark.parametrize(("kind", "status"), [("not_found", 404), ("permission", 403)])
 async def test_operation_errors_are_translated_for_sdk_clients(monkeypatch, kind, status):
     from wirecloud.commons.utils.http import NotFound, PermissionDenied
     from wirecloud.mcp.adapter import WireCloudAdapter

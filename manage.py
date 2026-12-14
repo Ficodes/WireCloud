@@ -16,6 +16,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
+import asyncio
 import sys
 from pathlib import Path
 
@@ -25,8 +26,6 @@ if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
 # Import and run the main function from manage
-import asyncio
-
 from src.manage import main
 
 if __name__ == "__main__":

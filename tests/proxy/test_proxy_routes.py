@@ -135,7 +135,7 @@ async def test_parse_context_from_referer_paths(monkeypatch, db_session):
     await routes.parse_context_from_referer(db_session, None, req, "GET")
 
     bad_req = _FakeRequest(url="https://wirecloud.example.org/x", headers={"Referer": "https://other.example.org/x"})
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="another host"):
         await routes.parse_context_from_referer(db_session, None, bad_req, "GET")
 
 
@@ -173,7 +173,7 @@ async def test_parse_context_from_query_paths(monkeypatch, db_session):
     assert ctx2.workspace is None
 
     req3 = _FakeRequest(url="https://wirecloud.example.org/p?x=1", query_params={"x": "1"})
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="Method not allowed"):
         await routes.parse_context_from_query(db_session, None, req3, "PUT")
 
 
@@ -240,20 +240,20 @@ async def test_parse_context_from_referer_extra_errors(monkeypatch, db_session):
     monkeypatch.setattr(routes, "ProxyRequestData", lambda **kwargs: SimpleNamespace(**kwargs))
 
     req = _FakeRequest(url="https://wirecloud.example.org/x", headers={})
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="Missing Referer"):
         await routes.parse_context_from_referer(db_session, None, req, "GET")
 
     monkeypatch.setattr(routes, "resolve_url_name", lambda _path: ("wirecloud.showcase_media", {}))
     req2 = _FakeRequest(url="https://wirecloud.example.org/x", headers={"Referer": "https://wirecloud.example.org/p"})
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="Method not allowed"):
         await routes.parse_context_from_referer(db_session, None, req2, "PUT")
 
     monkeypatch.setattr(routes, "resolve_url_name", lambda _path: None)
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="not a WireCloud page"):
         await routes.parse_context_from_referer(db_session, None, req2, "GET")
 
     monkeypatch.setattr(routes, "resolve_url_name", lambda _path: ("wirecloud.unknown", {}))
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="not a WireCloud page"):
         await routes.parse_context_from_referer(db_session, None, req2, "GET")
 
     async def _none_workspace(*_args, **_kwargs):
@@ -261,7 +261,7 @@ async def test_parse_context_from_referer_extra_errors(monkeypatch, db_session):
 
     monkeypatch.setattr(routes, "resolve_url_name", lambda _path: ("wirecloud.workspace_view", {"owner": "alice", "name": "main"}))
     monkeypatch.setattr(routes, "get_workspace_by_username_and_name", _none_workspace)
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="Inaccessible workspace"):
         await routes.parse_context_from_referer(db_session, None, req2, "GET")
 
 
@@ -281,7 +281,7 @@ async def test_parse_context_from_query_inaccessible_workspace(monkeypatch, db_s
         url="https://wirecloud.example.org/p?__wirecloud_workspace_id=507f1f77bcf86cd799439011",
         query_params={"__wirecloud_workspace_id": "507f1f77bcf86cd799439011"},
     )
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError, match="Inaccessible workspace"):
         await routes.parse_context_from_query(db_session, None, req, "GET")
 
 

@@ -1018,7 +1018,7 @@ async def _migrate_catalogue_resources(
                     short_name=resource['short_name'],
                     version=resource['version'],
                     type=CatalogueResourceType(resource['type']),
-                    public=resource['public'] if type(resource['public']) == bool else (str(resource['public']).lower() == "true" or str(resource['public']).lower() == "1"),
+                    public=resource['public'] if isinstance(resource['public'], bool) else (str(resource['public']).lower() == "true" or str(resource['public']).lower() == "1"),
                     creation_date=_as_datetime(resource['creation_date']) or datetime.now(UTC),
                     template_uri=resource['template_uri'],
                     popularity=float(resource['popularity'] or 0.0),
@@ -1114,7 +1114,7 @@ async def _migrate_catalogue_resources(
 
 
 def _migrate_prop_users(field: dict[str, Any], user_id_mapping: dict[int, str]) -> None:
-    for prop_name, prop_value in field.items():
+    for prop_value in field.values():
         if 'users' not in prop_value:
             prop_value['users'] = {}
 
@@ -1127,7 +1127,7 @@ def _migrate_prop_users(field: dict[str, Any], user_id_mapping: dict[int, str]) 
 
 
 def _migrate_prop_value_users(field: dict[str, Any], user_id_mapping: dict[int, str]) -> None:
-    for prop_name, prop_value in field.items():
+    for prop_value in field.values():
         if 'value' not in prop_value:
             prop_value['value'] = {}
         if 'users' not in prop_value['value']:
@@ -1179,7 +1179,7 @@ def _migrate_preference_rows(rows: list[dict]) -> list[dict]:
         pref_list.append({
             "name": name,
             "value": value,
-            "inherit": p['inherit'] if type(p['inherit']) == bool else (str(p['inherit']).lower() == "true" or str(p['inherit']).lower() == "1")
+            "inherit": p['inherit'] if isinstance(p['inherit'], bool) else (str(p['inherit']).lower() == "true" or str(p['inherit']).lower() == "1")
         })
 
     return pref_list
@@ -1392,7 +1392,7 @@ async def _migrate_workspaces(
 
                     old_tab_id_to_new[tab_data['id']] = tab.id
 
-                    tab.visible = tab_data['visible'] if type(tab_data['visible']) == bool else (str(tab_data['visible']).lower() == "true" or str(tab_data['visible']).lower() == "1")
+                    tab.visible = tab_data['visible'] if isinstance(tab_data['visible'], bool) else (str(tab_data['visible']).lower() == "true" or str(tab_data['visible']).lower() == "1")
                     await new_db_session.client.workspaces.update_one(
                         {"_id": ObjectId(new_workspace.id)},
                         {"$set": {f"tabs.{tab.id}.visible": tab.visible}}
@@ -1463,14 +1463,14 @@ async def _migrate_workspaces(
                                     "zIndex": int(positions['widget']['zIndex']) if 'zIndex' in positions['widget'] else 0,
                                     "height": int(positions['widget']['height']) if 'height' in positions['widget'] else 10,
                                     "width": int(positions['widget']['width']) if 'width' in positions['widget'] else 10,
-                                    "minimized": positions['widget']['minimized'] if 'minimized' in positions['widget'] else False,
-                                    "titlevisible": positions['widget']['titlevisible'] if 'titlevisible' in positions['widget'] else True,
-                                    "fulldragboard": positions['widget']['fulldragboard'] if 'fulldragboard' in positions['widget'] else False,
-                                    "relx": positions['widget']['relx'] if 'relx' in positions['widget'] else True,
-                                    "rely": positions['widget']['rely'] if 'rely' in positions['widget'] else False,
-                                    "relwidth": positions['widget']['relwidth'] if 'relwidth' in positions['widget'] else True,
-                                    "relheight": positions['widget']['relheight'] if 'relheight' in positions['widget'] else False,
-                                    "anchor": positions['widget']['anchor'] if 'anchor' in positions['widget'] else "top-left",
+                                    "minimized": positions['widget'].get('minimized', False),
+                                    "titlevisible": positions['widget'].get('titlevisible', True),
+                                    "fulldragboard": positions['widget'].get('fulldragboard', False),
+                                    "relx": positions['widget'].get('relx', True),
+                                    "rely": positions['widget'].get('rely', False),
+                                    "relwidth": positions['widget'].get('relwidth', True),
+                                    "relheight": positions['widget'].get('relheight', False),
+                                    "anchor": positions['widget'].get('anchor', "top-left"),
                                 }
                             })
 
@@ -1562,7 +1562,7 @@ async def _migrate_workspaces(
                         if 'operators' not in wiring_status:
                             wiring_status['operators'] = {}
 
-                        for operator_id, operator in wiring_status['operators'].items():
+                        for operator in wiring_status['operators'].values():
                             _migrate_prop_value_users(operator['preferences'], user_id_mapping)
                             _migrate_prop_value_users(operator['properties'], user_id_mapping)
 

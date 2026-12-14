@@ -81,7 +81,7 @@ def test_validate_and_set_defaults_optional_defaults_and_valid_oidc(monkeypatch,
 
 
 @pytest.mark.parametrize(
-    "mutator, message",
+    ("mutator", "message"),
     [
         (lambda v: v.update({"DEBUG": "x"}), "DEBUG must be a boolean"),
         (lambda v: v.update({"BASEDIR": ""}), "BASEDIR is required"),
@@ -137,7 +137,7 @@ def test_validate_and_set_defaults_languages_zero_len_branch(monkeypatch, tmp_pa
 
 
 @pytest.mark.parametrize(
-    "mutator, message",
+    ("mutator", "message"),
     [
         (lambda v: v.update({"OID_CONNECT_CLIENT_ID": ""}), "OID_CONNECT_CLIENT_ID is required"),
         (lambda v: v.update({"OID_CONNECT_CLIENT_SECRET": ""}), "OID_CONNECT_CLIENT_SECRET is required"),
@@ -186,7 +186,7 @@ async def test_validate_settings_and_validate_plugins(monkeypatch, tmp_path):
     assert called["async"] == 1
 
     monkeypatch.setattr(settings_validator.settings, "INSTALLED_APPS", ["wirecloud.catalogue"], raising=False)
-    with pytest.raises(ValueError, match="wirecloud.commons"):
+    with pytest.raises(ValueError, match=r"wirecloud\.commons"):
         settings_validator.validate_plugins()
 
     monkeypatch.setattr(

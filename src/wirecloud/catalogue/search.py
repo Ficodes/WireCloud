@@ -16,7 +16,7 @@
 # along with Wirecloud.  If not, see <http://www.gnu.org/licenses/>.
 
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urljoin
 
 from elasticsearch._async.helpers import async_bulk
@@ -28,6 +28,10 @@ from wirecloud.catalogue.schemas import CatalogueResource, get_template_url
 from wirecloud.commons.auth.schemas import UserAll
 from wirecloud.commons.utils.version import Version
 from wirecloud.database import DBSession
+
+if TYPE_CHECKING:
+    # wirecloud.commons.search imports this module
+    from wirecloud.commons.search import SearchResponse
 
 RESOURCES_INDEX = 'resources'
 RESOURCE_CONTENT_FIELDS = ["name^1.5", "vendor", "version", "type", "title^1.5", "description", "endpoint_descriptions"]

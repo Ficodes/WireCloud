@@ -285,10 +285,7 @@ class VariableValueCacheManager:
                                 var_name) -> CacheVariableData:
         values = await self.get_variable_values(db, request)
         entry = values[component_type][str(component_id)][var_name]
-        if entry.secure and entry.value != '':
-            value = '********'
-        else:
-            value = entry.value
+        value = '********' if entry.secure and entry.value != '' else entry.value
 
         return CacheVariableData(
             name=var_name,
@@ -328,7 +325,7 @@ def first_id_tab(tabs: dict[str, Tab]) -> int:
         i += 1
     return i
 
-async def create_tab(db: DBSession, user: User | None, title: str, workspace: Workspace, name: str = None,
+async def create_tab(db: DBSession, user: User | None, title: str, workspace: Workspace, name: str | None = None,
                      allow_renaming: bool = False) -> Tab:
     if name is None or name.strip() == '':
         name = URLify(title)

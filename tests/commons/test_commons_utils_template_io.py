@@ -68,7 +68,7 @@ def test_xml_writer_helpers():
     assert xml_writer.process_option(opts, "enabled", type="boolean") == "true"
     assert xml_writer.process_option(opts, "people", type="people") == ""
     assert xml_writer.process_option(opts, "missing") is None
-    with pytest.raises(Exception):
+    with pytest.raises(Exception, match="Missing missing option"):
         xml_writer.process_option(opts, "missing", required=True)
 
     root = etree.Element("root")
@@ -179,5 +179,5 @@ def test_rdf_parser_init_branches(monkeypatch):
 
     g = rdflib.Graph()
     parser = rdf_parser.RDFTemplateParser(g)
-    with pytest.raises(UnboundLocalError):
+    with pytest.raises(TemplateParseException, match="does not describe a widget, operator or mashup"):
         parser._init()

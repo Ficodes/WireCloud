@@ -420,17 +420,18 @@ def test_template_value_processor():
     assert "%(missing.val)" in out
 
 
-def test_json_writer_helpers_and_output():
+def test_json_writer_helpers_and_output(monkeypatch):
+    monkeypatch.setattr(json_writer, "_", lambda text: text)
     data = {"title": "", "desc": "x", "authors": []}
     json_writer.remove_empty_string_fields(("title",), data)
     assert "title" not in data
-    with pytest.raises(Exception):
+    with pytest.raises(Exception, match="Invalid value for field desc"):
         json_writer.remove_empty_string_fields(("desc",), {"desc": 3})
 
     arr = {"authors": []}
     json_writer.remove_empty_array_fields(("authors",), arr)
     assert "authors" not in arr
-    with pytest.raises(Exception):
+    with pytest.raises(Exception, match="Invalid value for field authors"):
         json_writer.remove_empty_array_fields(("authors",), {"authors": "x"})
 
     widget = MACDWidget.model_validate(_widget_info_dict())

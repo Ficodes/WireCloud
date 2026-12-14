@@ -235,7 +235,7 @@ async def create_workspace_preferences(db: DBDep, request: Request, user: UserDe
             return build_error_response(request, 403, _("You do not have permission to share this workspace"))
         save_workspace = True
         save_public = True
-        if type(preferences['public']) == str:
+        if isinstance(preferences['public'], str):
             workspace.public = preferences['public'].strip().lower() == 'true'
         else:
             workspace.public = preferences['public'].value.strip().lower() == 'true'
@@ -243,8 +243,8 @@ async def create_workspace_preferences(db: DBDep, request: Request, user: UserDe
 
     if 'requireauth' in preferences:
         save_workspace = True
-        if type(preferences['requireauth']) == str:
-            workspace.requireauth =  preferences['requireauth'].strip().lower() == 'true'
+        if isinstance(preferences['requireauth'], str):
+            workspace.requireauth = preferences['requireauth'].strip().lower() == 'true'
         else:
             workspace.requireauth = preferences['requireauth'].value.strip().lower() == 'true'
         del preferences['requireauth']

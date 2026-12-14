@@ -387,7 +387,7 @@ async def get_username_by_id(db: DBSession, user_id: Id) -> str | None:
     return user.get("username")
 
 
-async def get_user_preferences(db: DBSession, user_id: Id, name: str = None) -> list[PlatformPreferenceModel] | None:
+async def get_user_preferences(db: DBSession, user_id: Id, name: str | None = None) -> list[PlatformPreferenceModel] | None:
     query = {"_id": ObjectId(user_id)}
     user = await db.client.users.find_one(query)
 

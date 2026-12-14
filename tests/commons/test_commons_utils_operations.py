@@ -22,7 +22,7 @@ async def test_operation_defaults_and_explicit_arguments():
     }
 
 
-@pytest.mark.parametrize("result, expected", [
+@pytest.mark.parametrize(("result", "expected"), [
     (None, {"ok": True}),
     (Response(status_code=204), {"ok": True}),
     (JSONResponse({"created": "resource"}, status_code=201), {"created": "resource"}),
@@ -35,7 +35,7 @@ async def test_operation_success_responses(result, expected):
     assert await invoke_operation(operation, None, None, None) == expected
 
 
-@pytest.mark.parametrize("response, status, detail", [
+@pytest.mark.parametrize(("response", "status", "detail"), [
     (JSONResponse({"description": "Already installed"}, status_code=409), 409, {"description": "Already installed"}),
     (Response("<html>Bad gateway</html>", status_code=502), 502, {"description": "WireCloud operation failed"}),
     (Response("unexpected text"), 500, "Unexpected operation response"),

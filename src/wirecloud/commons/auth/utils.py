@@ -98,7 +98,7 @@ async def get_token_contents(token: Annotated[str, Depends(login_scheme)], reque
         return None
 
     if token_contents["csrf_required"] and csrf:
-        csrf_token = request.headers["X-CSRF-Token"] if "X-CSRF-Token" in request.headers else None
+        csrf_token = request.headers.get("X-CSRF-Token")
         if csrf_token is None:
             csrf_token = request.query_params.get('csrf_token')
         if csrf_token is None:
@@ -254,7 +254,7 @@ async def make_oidc_provider_request(endpoint: str, data: dict | None = None, au
             params=query,
             ssl=getattr(settings, "WIRECLOUD_HTTPS_VERIFY", True),
         )
-    except:
+    except Exception:
         await session.close()
         raise Exception(_("OIDC provider is not reachable"))
 
@@ -267,7 +267,7 @@ async def make_oidc_provider_request(endpoint: str, data: dict | None = None, au
     if res.status != 204:  # 204 No Content
         try:
             response_data = await res.json()
-        except:
+        except Exception:
             await session.close()
             raise Exception(_("OIDC provider has not returned a valid response"))
 

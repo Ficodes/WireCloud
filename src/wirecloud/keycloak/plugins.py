@@ -262,7 +262,7 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                             allow_redirects=True,
                             ssl=getattr(settings, "WIRECLOUD_HTTPS_VERIFY", True),
                         )
-                    except:
+                    except Exception:
                         await session.close()
                         raise ValueError("OID_CONNECT_DISCOVERY_URL is not valid or reachable")
 
@@ -272,7 +272,7 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
 
                     try:
                         data = await res.json()
-                    except:
+                    except Exception:
                         await session.close()
                         raise ValueError("OID_CONNECT_DISCOVERY_URL is not valid or reachable")
 
@@ -302,13 +302,13 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                     if "grant_types_supported" not in data:
                         raise ValueError("OID_CONNECT_DISCOVERY_URL does not contain grant_types_supported")
 
-                    if type(data["scopes_supported"]) != list:
+                    if not isinstance(data["scopes_supported"], list):
                         raise ValueError("OID_CONNECT_DISCOVERY_URL scopes_supported is not a list")
 
-                    if type(data["response_types_supported"]) != list:
+                    if not isinstance(data["response_types_supported"], list):
                         raise ValueError("OID_CONNECT_DISCOVERY_URL response_types_supported is not a list")
 
-                    if type(data["grant_types_supported"]) != list:
+                    if not isinstance(data["grant_types_supported"], list):
                         raise ValueError("OID_CONNECT_DISCOVERY_URL grant_types_supported is not a list")
 
                     if "openid" not in data["scopes_supported"]:
@@ -338,7 +338,7 @@ class WirecloudKeycloakPlugin(WirecloudPlugin):
                         except Exception as e:
                             raise ValueError(f"Exception while requesting OIDC jwks_uri: {e!s}")
 
-                        if "keys" not in keys_data or type(keys_data["keys"]) != list:
+                        if "keys" not in keys_data or not isinstance(keys_data["keys"], list):
                             raise ValueError("OIDC provider jwks_uri does not contain keys")
 
                         for key_data in keys_data["keys"]:

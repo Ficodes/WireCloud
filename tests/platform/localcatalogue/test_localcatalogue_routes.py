@@ -13,6 +13,7 @@ from starlette.requests import Request
 
 from wirecloud import main as main_module
 from wirecloud.commons.auth.utils import get_user_csrf, get_user_no_csrf
+from wirecloud.commons.utils.http import NotFound
 from wirecloud.commons.utils.template import TemplateParseException, UnsupportedFeature
 from wirecloud.commons.utils.template.schemas.macdschemas import MACD
 from wirecloud.commons.utils.wgt import InvalidContents
@@ -1014,14 +1015,14 @@ async def test_delete_resources_helper(db_session, monkeypatch):
         return None
 
     monkeypatch.setattr(routes, "get_user_catalogue_resource", _none)
-    with pytest.raises(Exception):
+    with pytest.raises(NotFound):
         await routes.delete_resources(db_session, user, request, "acme", "widget", "1.0.0", False, False)
 
     async def _empty(*_args, **_kwargs):
         return []
 
     monkeypatch.setattr(routes, "get_user_catalogue_resources", _empty)
-    with pytest.raises(Exception):
+    with pytest.raises(NotFound):
         await routes.delete_resources(db_session, user, request, "acme", "widget", None, False, False)
 
     resources = [
