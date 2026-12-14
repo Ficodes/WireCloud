@@ -20,19 +20,18 @@ from copy import deepcopy
 from typing import Any
 from urllib.parse import urljoin
 
-import rdflib
 from lxml import etree
 from pydantic import (
     BaseModel,
 )
 
 from wirecloud.commons.utils.template.base import (
+    RDF_NO_LONGER_SUPPORTED,
     ObsoleteFormatError,
     TemplateFormatError,
     TemplateParseException,
 )
 from wirecloud.commons.utils.template.parsers.json import JSONTemplateParser
-from wirecloud.commons.utils.template.parsers.rdf import RDFTemplateParser
 from wirecloud.commons.utils.template.parsers.xml import ApplicationMashupTemplateParser
 from wirecloud.commons.utils.template.schemas.macdschemas import (
     MACD,
@@ -48,6 +47,17 @@ from wirecloud.translation import find_request_language
 
 __all__ = ('ObsoleteFormatError', 'TemplateFormatError', 'TemplateParseException', 'TemplateParser')
 
+# RDF/XML is reported by the XML parser; Turtle/N3 documents are recognised
+# by their leading directives (optionally preceded by comments)
+TURTLE_RE = re.compile(rb'\A\s*(?:#[^\n]*\n\s*)*(?:@prefix|@base|prefix|base)\s', re.IGNORECASE)
+
+
+def _looks_like_turtle(template: Any) -> bool:
+    if isinstance(template, str):
+        template = template.encode('utf-8')
+    return isinstance(template, bytes) and TURTLE_RE.match(template) is not None
+
+
 BASIC_URL_FIELDS = ['doc', 'image', 'smartphoneimage']
 
 
@@ -62,9 +72,9 @@ def absolutize_url_field(value: str, base_url: str) -> str:
 class TemplateParser:
     _doc = None
     _parser = None
-    parsers = (ApplicationMashupTemplateParser, JSONTemplateParser, RDFTemplateParser)
+    parsers = (ApplicationMashupTemplateParser, JSONTemplateParser)
 
-    def __init__(self, template: str | bytes | dict | etree.Element | rdflib.Graph, base: str | None = None):
+    def __init__(self, template: str | bytes | dict | etree.Element, base: str | None = None):
         self.base = base
 
         for parser in self.parsers:
@@ -85,6 +95,8 @@ class TemplateParser:
                 pass
 
         if self._parser is None:
+            if _looks_like_turtle(template):
+                raise ObsoleteFormatError(RDF_NO_LONGER_SUPPORTED)
             raise TemplateFormatError('No valid parser found')
 
         self._parser._init()

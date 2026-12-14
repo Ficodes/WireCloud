@@ -1,12 +1,16 @@
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import rdflib
 from lxml import etree
 
-from wirecloud.commons.utils.template.base import ObsoleteFormatError, TemplateParseException
-from wirecloud.commons.utils.template.parsers import rdf as rdf_parser
+from wirecloud.commons.utils.template.base import (
+    ObsoleteFormatError,
+    TemplateFormatError,
+    TemplateParseException,
+)
+from wirecloud.commons.utils.template.parsers import TemplateParser
 from wirecloud.commons.utils.template.parsers import xml as xml_parser
 from wirecloud.commons.utils.template.parsers.xml import (
     WIRECLOUD_TEMPLATE_NS,
@@ -15,7 +19,10 @@ from wirecloud.commons.utils.template.parsers.xml import (
 from wirecloud.commons.utils.template.schemas import macdschemas
 from wirecloud.commons.utils.template.schemas.macdschemas import MACDMashup, MACDWidget
 from wirecloud.commons.utils.template.writers import xml as xml_writer
+from wirecloud.commons.utils.wgt import WgtFile
 from wirecloud.platform.wiring.schemas import WiringOperatorPreference
+
+BUNDLED_WGTS = sorted((Path(__file__).parents[2] / "src" / "wirecloud").rglob("*.wgt"))
 
 
 def _widget_info_dict():
@@ -163,25 +170,34 @@ def test_xml_parser_widget_macversion_1_rejects_scripts(monkeypatch):
         parser.get_resource_info()
 
 
-def test_rdf_parser_init_branches(monkeypatch):
-    rdf_parser._ = lambda text: text
+@pytest.mark.parametrize(
+    "document",
+    [
+        b'<?xml version="1.0"?><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/>',
+        "# Widget description\n@prefix wire: <http://wirecloud.conwet.fi.upm.es/ns/widget#> .\n",
+        b"PREFIX wire: <http://wirecloud.conwet.fi.upm.es/ns/widget#>\n",
+    ],
+    ids=["rdf-xml", "turtle", "sparql-style-prefix"],
+)
+def test_rdf_descriptions_are_rejected_with_a_clear_error(document):
+    with pytest.raises(ObsoleteFormatError, match="RDF component descriptions are no longer supported"):
+        TemplateParser(document)
 
-    with pytest.raises(ValueError, match="Invalid template type"):
-        rdf_parser.RDFTemplateParser(123)
 
-    with pytest.raises(ValueError, match="XML document does not contain"):
-        rdf_parser.RDFTemplateParser(b"<widget/>")
+def test_unknown_descriptions_are_not_reported_as_rdf():
+    with pytest.raises(TemplateFormatError, match="No valid parser found") as exc_info:
+        TemplateParser(b"not a component description")
+    assert not isinstance(exc_info.value, ObsoleteFormatError)
 
-    with pytest.raises(ValueError, match="Invalid namespace"):
-        rdf_parser.RDFTemplateParser(b'<RDF xmlns="http://invalid/ns"></RDF>')
 
-    with pytest.raises(ValueError, match="Invalid root element"):
-        rdf_parser.RDFTemplateParser(b'<widget xmlns="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></widget>')
-
-    g = rdflib.Graph()
-    parser = rdf_parser.RDFTemplateParser(g)
-    with pytest.raises(TemplateParseException, match="does not describe a widget, operator or mashup"):
-        parser._init()
+@pytest.mark.parametrize("wgt_path", BUNDLED_WGTS, ids=lambda path: path.name)
+def test_bundled_packages_use_a_supported_description_format(wgt_path):
+    wgt = WgtFile(str(wgt_path))
+    try:
+        info = TemplateParser(wgt.get_template()).get_resource_info()
+    finally:
+        wgt.close()
+    assert info.vendor and info.name and info.version
 
 
 def _translated_widget_xml(name, index):

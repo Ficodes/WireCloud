@@ -24,7 +24,6 @@ dependencies = [
     "PyJWT[crypto]>=2.10.0",
     "aiohttp",
     "jinja2",
-    "rdflib",
     "pycryptodome",
     "requests",
     "jsonpatch",

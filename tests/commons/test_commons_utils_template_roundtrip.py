@@ -1,14 +1,10 @@
 
 from types import SimpleNamespace
 
-import pytest
-
 from wirecloud.commons.utils.template.parsers import TemplateParser
 from wirecloud.commons.utils.template.parsers.json import JSONTemplateParser
-from wirecloud.commons.utils.template.parsers.rdf import RDFTemplateParser
 from wirecloud.commons.utils.template.parsers.xml import ApplicationMashupTemplateParser
 from wirecloud.commons.utils.template.schemas.macdschemas import MACType
-from wirecloud.commons.utils.template.writers import rdf as rdf_writer
 from wirecloud.commons.utils.template.writers import xml as xml_writer
 
 
@@ -321,54 +317,6 @@ def test_xml_roundtrip_widget_operator_mashup(monkeypatch):
     }
 
 
-def test_rdf_roundtrip_widget_operator_mashup(monkeypatch):
-    from wirecloud.commons.utils.template.parsers import rdf as rdf_parser
-
-    rdf_parser._ = lambda text: text
-    RDFTemplateParser._translations = {}
-    RDFTemplateParser._translation_indexes = {}
-
-    widget_info = _json_info(_widget_payload())
-    operator_info = _json_info(_operator_payload())
-    mashup_info = _json_info(_mashup_payload())
-
-    mashup_parsed = None
-    for info in (widget_info, operator_info, mashup_info):
-        rdf_text = rdf_writer.write_rdf_description(info)
-        parser = RDFTemplateParser(rdf_text)
-        parser._init()
-        parsed = parser.get_resource_info()
-
-        assert parsed.type == info.type
-        assert parsed.vendor == info.vendor
-        assert parsed.name == info.name
-        assert parsed.version == info.version
-
-        if info is mashup_info:
-            mashup_parsed = parsed
-
-    assert len(mashup_info.wiring.visualdescription.behaviours) == 1
-
-    # 'layouts' round-trip through RDF: omitted x/y stay None, non-default booleans survive
-    layouts = mashup_parsed.tabs[0].resources[0].layouts
-    assert layouts["0"].model_dump() == {
-        "x": 10, "y": 20, "w": 2, "h": 3,
-        "minimized": True, "titlevisible": False, "fulldragboard": True, "visible": True,
-        "dock": "right", "dock_mode": "push", "dock_open": True,
-    }
-    assert layouts["2"].model_dump() == {
-        "x": None, "y": None, "w": 12, "h": 8,
-        "minimized": False, "titlevisible": True, "fulldragboard": False, "visible": False,
-        "dock": None, "dock_mode": "overlay", "dock_open": False,
-    }
-
-
-def test_rdf_writer_unsupported_resource_type():
-    dummy = SimpleNamespace(type=SimpleNamespace(value="unknown"), vendor="acme", name="x", version="1.0.0")
-    with pytest.raises(Exception, match="Unsupported resource type"):
-        rdf_writer.build_rdf_graph(dummy)
-
-
 def test_template_value_processor_even_percent_escape():
     from wirecloud.commons.utils.template.parsers import TemplateValueProcessor
 
@@ -386,14 +334,3 @@ def test_template_parser_get_resource_type_and_xml_list_options():
     xml_text = xml_writer.write_xml_description(info)
     assert "<option" in xml_text
 
-
-def test_rdf_writer_options_and_nondefault_contenttype():
-    info = _json_info(_widget_payload())
-    info.contents.contenttype = "text/plain"
-    info.contents.charset = "iso-8859-1"
-    info.preferences[0].type = "list"
-    info.preferences[0].options = [SimpleNamespace(label="Option A", value="a")]
-
-    rdf_text = rdf_writer.write_rdf_description(info)
-    assert "hasOption" in rdf_text
-    assert "charset=ISO-8859-1" in rdf_text
