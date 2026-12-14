@@ -85,25 +85,21 @@ jobs:
         run: gh release upload "$RELEASE_TAG" dist/*.whl --clobber --repo "$GITHUB_REPOSITORY"
 
   publish_docker_image:
-    name: Publish Docker image (${{ matrix.variant }})
-    if: github.event_name == 'release'
+    name: Publish Docker image
+    # Every push to main (tags `main` and `sha-<commit>`) and every published release (version tags)
+    if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs: build_wheel
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - variant: regular
-            install_mcp: "false"
-            tag_suffix: ""
-          - variant: mcp
-            install_mcp: "true"
-            tag_suffix: "-mcp"
     permissions:
       contents: read
+      packages: write  # only used by the optional GHCR mirror
     env:
-      DOCKER_REGISTRY: ${{ vars.DOCKER_REGISTRY || 'docker.io' }}
-      DOCKER_IMAGE: ${{ vars.DOCKER_IMAGE || 'fiware/wirecloud' }}
+      # Primary registry; the repository variables can point it elsewhere
+      DOCKER_REGISTRY: ${{ vars.DOCKER_REGISTRY || 'registry.ficodes.com' }}
+      DOCKER_IMAGE: ${{ vars.DOCKER_IMAGE || 'registry.ficodes.com/ficodes/wirecloud' }}
+      # Optional public mirrors, off unless configured
+      PUBLISH_GHCR: ${{ vars.PUBLISH_GHCR || 'false' }}
+      DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE || '' }}
 
     steps:
       - name: Checkout
@@ -111,52 +107,87 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Select registry credentials
-        id: registry_credentials
+      - name: Select target images
+        id: targets
         env:
           DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
           DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
         run: |
-          if [ "$DOCKER_REGISTRY" != "docker.io" ] && [[ "$DOCKER_IMAGE" != "$DOCKER_REGISTRY/"* ]]; then
-            echo "::error::DOCKER_IMAGE must start with $DOCKER_REGISTRY/ for the configured registry"
+          images=()
+
+          if [[ "$DOCKER_IMAGE" != "$DOCKER_REGISTRY/"* ]]; then
+            echo "::error::DOCKER_IMAGE must start with $DOCKER_REGISTRY/"
             exit 1
+          fi
+          if [ -n "$DOCKER_USERNAME" ] && [ -n "$DOCKER_TOKEN" ]; then
+            images+=("$DOCKER_IMAGE")
+            echo "primary=true" >> "$GITHUB_OUTPUT"
+          elif [ -n "$DOCKER_USERNAME$DOCKER_TOKEN" ]; then
+            echo "::error::DOCKER_USERNAME and DOCKER_TOKEN must be configured together"
+            exit 1
+          elif [ "$EVENT_NAME" = "release" ]; then
+            echo "::error::DOCKER_USERNAME and DOCKER_TOKEN are required to publish a release to $DOCKER_REGISTRY"
+            exit 1
+          else
+            echo "::warning::DOCKER_USERNAME and DOCKER_TOKEN are not configured: not publishing to $DOCKER_REGISTRY"
           fi
 
-          if [ -n "$DOCKER_USERNAME" ] || [ -n "$DOCKER_TOKEN" ]; then
-            if [ -z "$DOCKER_USERNAME" ] || [ -z "$DOCKER_TOKEN" ]; then
-              echo "::error::DOCKER_USERNAME and DOCKER_TOKEN must be configured together"
-              exit 1
-            fi
-            echo "source=generic" >> "$GITHUB_OUTPUT"
-          elif [ "$DOCKER_REGISTRY" = "docker.io" ]; then
-            if [ -z "$DOCKERHUB_USERNAME" ] || [ -z "$DOCKERHUB_TOKEN" ]; then
-              echo "::error::Configure DOCKER_USERNAME and DOCKER_TOKEN, or the Docker Hub fallback secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN"
-              exit 1
-            fi
-            echo "source=dockerhub" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::DOCKER_USERNAME and DOCKER_TOKEN are required for the configured registry $DOCKER_REGISTRY"
-            exit 1
+          if [ "$PUBLISH_GHCR" = "true" ]; then
+            images+=("ghcr.io/$(echo "$REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')/wirecloud")
+            echo "ghcr=true" >> "$GITHUB_OUTPUT"
           fi
+
+          if [ -n "$DOCKERHUB_IMAGE" ]; then
+            if [ -z "$DOCKERHUB_USERNAME" ] || [ -z "$DOCKERHUB_TOKEN" ]; then
+              echo "::error::DOCKERHUB_IMAGE is set but DOCKERHUB_USERNAME and DOCKERHUB_TOKEN are not"
+              exit 1
+            fi
+            images+=("docker.io/$DOCKERHUB_IMAGE")
+            echo "dockerhub=true" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [ "${#images[@]}" -eq 0 ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "images<<EOF"
+            printf '%s\n' "${images[@]}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Set up QEMU
+        if: steps.targets.outputs.publish == 'true'
         uses: docker/setup-qemu-action@v4
 
       - name: Set up Docker Buildx
+        if: steps.targets.outputs.publish == 'true'
         uses: docker/setup-buildx-action@v4
 
-      - name: Log in with configured registry credentials
-        if: steps.registry_credentials.outputs.source == 'generic'
+      - name: Log in to the primary registry
+        if: steps.targets.outputs.primary == 'true'
         uses: docker/login-action@v4
         with:
           registry: ${{ env.DOCKER_REGISTRY }}
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_TOKEN }}
 
-      - name: Log in with Docker Hub fallback credentials
-        if: steps.registry_credentials.outputs.source == 'dockerhub'
+      - name: Log in to GitHub Container Registry
+        if: steps.targets.outputs.ghcr == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        if: steps.targets.outputs.dockerhub == 'true'
         uses: docker/login-action@v4
         with:
           registry: docker.io
@@ -164,27 +195,29 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Generate image metadata
+        if: steps.targets.outputs.publish == 'true'
         id: docker_meta
         uses: docker/metadata-action@v6
         with:
-          images: ${{ env.DOCKER_IMAGE }}
+          images: ${{ steps.targets.outputs.images }}
           flavor: latest=false
           tags: |
-            type=semver,pattern={{version}},value=${{ github.event.release.tag_name }},suffix=${{ matrix.tag_suffix }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ github.event.release.tag_name }},enable=${{ !github.event.release.prerelease }},suffix=${{ matrix.tag_suffix }}
-            type=semver,pattern={{major}},value=${{ github.event.release.tag_name }},enable=${{ !github.event.release.prerelease }},suffix=${{ matrix.tag_suffix }}
-            type=raw,value=latest,enable=${{ !github.event.release.prerelease }},suffix=${{ matrix.tag_suffix }}
+            type=raw,value=main,enable=${{ github.event_name == 'push' }}
+            type=sha,prefix=sha-,format=short
+            type=semver,pattern={{version}},value=${{ github.event.release.tag_name }},enable=${{ github.event_name == 'release' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ github.event.release.tag_name }},enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
+            type=semver,pattern={{major}},value=${{ github.event.release.tag_name }},enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
+            type=raw,value=latest,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
 
       - name: Build and publish Docker image
+        if: steps.targets.outputs.publish == 'true'
         uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/Dockerfile
-          build-args: |
-            WIRECLOUD_INSTALL_MCP=${{ matrix.install_mcp }}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.docker_meta.outputs.tags }}
           labels: ${{ steps.docker_meta.outputs.labels }}
-          cache-from: type=gha,scope=wirecloud-${{ matrix.variant }}
-          cache-to: type=gha,mode=max,scope=wirecloud-${{ matrix.variant }}
+          cache-from: type=gha,scope=wirecloud
+          cache-to: type=gha,mode=max,scope=wirecloud

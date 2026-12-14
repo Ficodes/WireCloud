@@ -62,19 +62,10 @@ that enable transactions require a MongoDB replica set. Connect the MCP client t
 
 ### Docker
 
-Published releases provide an image with the MCP dependencies under the `-mcp`
-tag suffix, for example `2.0.0-mcp`; stable releases also update `latest-mcp`.
-See [published images](installation.md#use-a-published-docker-image) for repository
-selection and use with Compose.
-
-To build the image from source with the optional dependencies installed:
-
-```bash
-docker compose -f docker/docker-compose.yml build --build-arg WIRECLOUD_INSTALL_MCP=true
-docker compose -f docker/docker-compose.yml up -d
-```
-
-The build argument installs the `mcp` extra with the locked dependency versions. Configure:
+The Docker image, both the [published one](installation.md#use-a-published-docker-image)
+and one built from `docker/Dockerfile`, installs the `mcp` extra with the locked
+dependency versions. The plugin stays disabled until it is listed in the
+installed apps. Configure:
 
 ```text
 WIRECLOUD_INSTALLED_APPS=wirecloud.commons,wirecloud.platform,wirecloud.catalogue,wirecloud.proxy,wirecloud.fiware,wirecloud.keycloak,wirecloud.oauth2provider,wirecloud.mcp
