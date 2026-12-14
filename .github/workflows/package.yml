@@ -96,7 +96,7 @@ jobs:
     env:
       # Primary registry; the repository variables can point it elsewhere
       DOCKER_REGISTRY: ${{ vars.DOCKER_REGISTRY || 'registry.ficodes.com' }}
-      DOCKER_IMAGE: ${{ vars.DOCKER_IMAGE || 'registry.ficodes.com/ficodes/wirecloud' }}
+      DOCKER_IMAGE: ${{ vars.DOCKER_IMAGE || 'registry.ficodes.com/wirecloud/wirecloud' }}
       # Optional public mirrors, off unless configured
       PUBLISH_GHCR: ${{ vars.PUBLISH_GHCR || 'false' }}
       DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE || '' }}

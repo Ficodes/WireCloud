@@ -17,13 +17,13 @@ For production, place a TLS-terminating reverse proxy or ingress in front of Wir
 ### Use a published Docker image
 
 CI publishes one image for `linux/amd64` and `linux/arm64` to
-`registry.ficodes.com/ficodes/wirecloud`. Each release adds its version tag and,
+`registry.ficodes.com/wirecloud/wirecloud`. Each release adds its version tag and,
 unless it is a prerelease, the major/minor aliases and `latest`. Each push to
 `main` updates `main` and adds `sha-<commit>`. Pin a release (or a commit) rather
 than relying on `latest` or `main` in production:
 
 ```bash
-docker pull registry.ficodes.com/ficodes/wirecloud:2.1.0
+docker pull registry.ficodes.com/wirecloud/wirecloud:2.1.0
 ```
 
 The image includes the MCP SDK and its locked dependencies. The MCP plugin is
@@ -38,7 +38,7 @@ image explicitly:
 ```yaml
 services:
   wirecloud:
-    image: registry.ficodes.com/ficodes/wirecloud:2.1.0
+    image: registry.ficodes.com/wirecloud/wirecloud:2.1.0
 ```
 
 Keep the environment, dependency services, ports, and volumes from the supplied

@@ -37,7 +37,7 @@ docker compose -f docker/docker-compose.yml exec wirecloud python -m manage crea
 ## Published images
 
 CI publishes one image for `linux/amd64` and `linux/arm64` to
-`registry.ficodes.com/ficodes/wirecloud`:
+`registry.ficodes.com/wirecloud/wirecloud`:
 
 - every push to `main` updates `main` and adds `sha-<commit>` (for example,
   `sha-dc9a028`);
@@ -45,7 +45,7 @@ CI publishes one image for `linux/amd64` and `linux/arm64` to
   prerelease, the `2.1`, `2` and `latest` aliases.
 
 ```bash
-docker pull registry.ficodes.com/ficodes/wirecloud:2.1.0
+docker pull registry.ficodes.com/wirecloud/wirecloud:2.1.0
 ```
 
 The image includes the optional MCP dependencies, but the MCP plugin stays
@@ -56,7 +56,7 @@ image without them, pass `--build-arg WIRECLOUD_INSTALL_MCP=false`.
 For a deployment based on a published image, remove the `build` block from the
 `wirecloud` service in `docker-compose.yml` and replace its image with a pinned
 release or commit, for example
-`image: registry.ficodes.com/ficodes/wirecloud:2.1.0`. Keep the supplied
+`image: registry.ficodes.com/wirecloud/wirecloud:2.1.0`. Keep the supplied
 environment, ports, dependencies, and volumes.
 
 ### Publishing configuration
@@ -65,7 +65,7 @@ The `Publish Docker image` job of `.github/workflows/package.yml` reads:
 
 | Name | Kind | Purpose |
 | --- | --- | --- |
-| `DOCKER_REGISTRY`, `DOCKER_IMAGE` | variables | Primary registry and image. Default: `registry.ficodes.com` and `registry.ficodes.com/ficodes/wirecloud`. |
+| `DOCKER_REGISTRY`, `DOCKER_IMAGE` | variables | Primary registry and image. Default: `registry.ficodes.com` and `registry.ficodes.com/wirecloud/wirecloud`. |
 | `DOCKER_USERNAME`, `DOCKER_TOKEN` | secrets | Credentials for the primary registry. Without them, pushes to `main` publish nothing (with a warning) and releases fail. |
 | `PUBLISH_GHCR` | variable | `true` also publishes `ghcr.io/<owner>/wirecloud`, using the workflow token. |
 | `DOCKERHUB_IMAGE` | variable | Also publishes to Docker Hub under this name (for example, `ficodes/wirecloud`). |
