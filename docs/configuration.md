@@ -62,7 +62,7 @@ The `mysql` and `postgresql` names accepted by parts of settings validation are 
 | `WIRECLOUD_ES_PASSWORD` | empty | Optional basic-auth password. |
 | `WIRECLOUD_ES_SECURE` | `false` | Use HTTPS to connect to Elasticsearch. |
 
-Search indexes are derived data. After restoring MongoDB or performing a migration, run `python -m manage rebuildsearchindexes`.
+Search indexes are derived data. WireCloud creates any missing index, with its mappings and filled from MongoDB, when the server starts and when `populate` runs; existing indexes are left untouched. After restoring MongoDB, performing a migration or upgrading to a release that changes the search mappings, run `python -m manage rebuildsearchindexes` to recreate them all.
 
 ## Persistent paths and cache
 

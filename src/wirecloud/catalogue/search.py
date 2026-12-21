@@ -287,15 +287,11 @@ def prepare_resource_for_indexing(resource: CatalogueResource) -> ResourceOut:
     )
 
 
-async def rebuild_resource_index(db: DBSession):
-    from wirecloud.commons.search import es_client
+async def rebuild_resource_index(db: DBSession, recreate: bool = True) -> None:
+    from wirecloud.commons.search import es_client, prepare_index
 
-    if await es_client.indices.exists(index=RESOURCES_INDEX):
-        await es_client.indices.delete(index=RESOURCES_INDEX)
-
-    await es_client.indices.create(index=RESOURCES_INDEX, body={
-        "settings": {"index": {"max_ngram_diff": 18}, "analysis": RESOURCE_MAPPINGS["settings"]["analysis"]},
-        "mappings": RESOURCE_MAPPINGS["mappings"]})
+    if not await prepare_index(RESOURCES_INDEX, RESOURCE_MAPPINGS, recreate):
+        return
 
     data = await get_all_catalogue_resources(db)
     actions = [{'_index': RESOURCES_INDEX, '_id': str(resource.id),
